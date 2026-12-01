@@ -5,15 +5,17 @@
 - id: corrdiff-nyc
   title: CorrDiff NYC Downscaling Data
   summary: >-
-    Hourly ERA5 and HRRR fields with CorrDiff inputs, targets and outputs for the New York City region.
+    Hourly ERA5, HRRR and CorrDiff fields for training and testing AI downscaling over New York City.
   description: >-
-    Training data and results from experiments that downscale ERA5 over the New York City region with
-    CorrDiff, a generative diffusion model. The store has 46 hourly groups on a 128 x 128 grid: ERA5 fields
-    interpolated to the HRRR grid, HRRR reference fields, and model inputs, targets and outputs. Each group
-    covers one year or part of one; the 1945 to 2005 groups use one year per decade, and groups ending in
-    2021_1 and 2021_2 are partial copies of 2021. Outputs have an extra dimension of 3 or 10 generated
-    samples. The code on this page opens one group; change the group name for another, such as input_1945. The
-    original NetCDF files are read in place.
+    CorrDiff is a generative diffusion model that turns coarse weather data into kilometer-scale detail. This
+    dataset holds the inputs and results of LEAP experiments that apply it to the New York City region: ERA5
+    reanalysis fields interpolated to the HRRR grid, HRRR reference fields, and the model's inputs, targets
+    and outputs, all hourly on a 128 x 128 grid. It is useful for training and evaluating downscaling models
+    over a dense coastal city. The store has 46 groups, each covering one year or part of one. From 1945 to
+    2005 there is one year per decade, and groups ending in 2021_1 and 2021_2 are partial copies of 2021.
+    Outputs carry an extra dimension of 3 or 10 generated samples. The original NetCDF files are read in
+    place. The code on this page opens one group; change the group name, for example to input_1945, to open
+    another.
   source_url: https://github.com/leap-stc/corrdiff_feedstock
   spatial_domain: New York City
   coverage: regional
@@ -98,11 +100,14 @@
   summary: >-
     Daily, gap-free 0.05° global sea surface temperature and sea ice from the UK Met Office, 1982 to 2023.
   description: >-
-    A daily, gap-free analysis of global foundation sea surface temperature and sea ice concentration at
-    0.05°, made by the UK Met Office from more than 25 satellite sensors and in situ measurements. This is the
-    reprocessed version, made for climate work; the published evaluation finds a possible cool bias after the
-    1991 Pinatubo eruption. LEAP's copy is one Zarr store of the version distributed by NASA PO.DAAC, 1982 to
-    2023. Temperatures are in kelvin, each with an estimated error, and a mask marks land, sea, lake and ice.
+    OSTIA is the UK Met Office's daily, gap-free map of global sea surface temperature and sea ice
+    concentration at 0.05°. It blends more than 25 satellite sensors with ship and buoy measurements and
+    estimates the foundation temperature, the temperature just below the layer the sun warms during the day.
+    This is the reprocessed version, made for climate studies rather than daily forecasting. Each temperature
+    comes with an estimated error, and a mask marks land, sea, lake and ice. LEAP's copy is one Zarr store of
+    the version distributed by NASA PO.DAAC, 1982 to 2023; Copernicus Marine now extends the record to
+    mid-2026. Temperatures are in kelvin. The producers' evaluation finds a possible cool bias after the 1991
+    Pinatubo eruption.
   source_url: https://github.com/leap-stc/OSTIA_REP
   license: other
   license_text: Open data, no restrictions (NASA EOSDIS)
@@ -132,7 +137,7 @@
   domain:
     - ocean
   kind:
-    - observations
+    - analysis
   labels:
     analysed_sst: Analysed sea surface temperature
     analysis_error: Estimated error standard deviation of analysed_sst
@@ -151,12 +156,15 @@
     Monthly 1° surface ocean CO2 and air-sea CO2 flux from machine-learning-corrected ocean models, 1959 to
     2022.
   description: >-
-    LDEO-HPD (Lamont-Doherty Earth Observatory Hybrid Physics Data) estimates surface ocean CO2 and air-sea
-    CO2 exchange on a monthly 1° grid. A gradient boosting model learns the mismatch between ocean
-    biogeochemical models and observations, then corrects the model fields everywhere. Before 1982, when
-    observations are sparse, the correction is a climatology of the mismatches. The monthly store covers 1959
-    to 2022. The annual store, 1990 to 2018, holds both measured and reconstructed values. The flux is
-    positive into the ocean. This copy was made for LEAP's ocean carbon sink data story.
+    The ocean takes up about a quarter of the CO2 that people emit, but measurements of surface ocean CO2 are
+    sparse. LDEO-HPD (Lamont-Doherty Earth Observatory Hybrid Physics Data) fills the gaps. A gradient
+    boosting model learns where ocean biogeochemical models disagree with observations of the partial
+    pressure of CO2 (pCO2), then corrects the model fields everywhere, giving monthly 1° maps of pCO2 and
+    air-sea CO2 flux. Before 1982, when observations are scarce, the correction is a climatology of past
+    mismatches, so early decades are less constrained. The monthly store covers 1959 to 2022, and the annual
+    store, 1990 to 2018, holds both measured and reconstructed values. Positive flux means CO2 moving into
+    the ocean. LEAP made this copy for its ocean carbon sink data story; the producers have since released
+    versions that run to 2025.
   source_url: https://github.com/carbonplan/ocean-carbon-sink-data-feedstock
   license: CC-BY-4.0
   providers:
@@ -190,7 +198,7 @@
     - carbon
     - ocean
   kind:
-    - observations
+    - derived
   labels:
     fgco2: Air-sea CO2 flux, positive into the ocean
   stores:
@@ -207,12 +215,14 @@
   summary: >-
     ECMWF hourly global reanalysis at 0.25° from 1940, on single, pressure and model levels.
   description: >-
-    ERA5 is the ECMWF global reanalysis of the atmosphere, land surface and ocean waves, produced for the
-    Copernicus Climate Change Service. This entry links to the analysis-ready hourly 0.25° copy in Google
-    Research's ARCO-ERA5 project. One store has 273 surface and pressure-level variables on 37 levels; the
-    other has 14 variables on 137 model levels. The time axis runs from 1900 to 2050, but data exist only
-    between the store attributes valid_time_start (1940-01-01) and valid_time_stop. Final data arrive about
-    three months behind real time, and preliminary ERA5T data sooner (valid_time_stop_era5t).
+    ERA5 is ECMWF's reconstruction of the global atmosphere, land surface and ocean waves, hour by hour since
+    1940. It combines a weather model with historical observations, which makes it the standard reference for
+    past weather and a common training set for machine learning weather models. ECMWF produces it for the
+    Copernicus Climate Change Service. This entry points to ARCO-ERA5, Google Research's analysis-ready copy
+    at 0.25°. One store has 273 surface and pressure-level variables on 37 levels; the other has 14 variables
+    on 137 model levels. Final data arrive about three months behind real time, and preliminary ERA5T data
+    sooner. The time axis runs from 1900 to 2050, but data exist only between the store attributes
+    valid_time_start (1940-01-01) and valid_time_stop, or valid_time_stop_era5t for ERA5T.
   source_url: https://github.com/leap-stc/arco-era5_feedstock
   license: CC-BY-4.0
   providers:
@@ -256,12 +266,14 @@
   summary: >-
     Daily ocean surface and atmosphere output from a preindustrial run of a climate model with a 0.1° ocean.
   description: >-
-    Output from the preindustrial control run of GFDL CM2.6, a coupled climate model whose 0.1° ocean grid
-    resolves mesoscale eddies, with the miniBLING ocean biogeochemistry model. The ocean store has daily
-    surface temperature, salinity, currents, sea level and biogeochemistry for model years 181 to 200. The
-    atmosphere store has daily fields on a 0.5° x 0.625° grid for model years 120 to 200. Years are model
-    years, not calendar dates. The stores do not name the forcing; preindustrial is how the CM2-O-miniBLING
-    control is described elsewhere.
+    GFDL CM2.6 is a coupled climate model with a 0.1° ocean, fine enough to resolve mesoscale eddies, the
+    swirling currents tens of kilometers across. This is its preindustrial control run, coupled to the
+    simplified miniBLING ocean biogeochemistry model, so it shows how the climate system varies with no human
+    influence. The ocean store has daily surface temperature, salinity, currents, sea level and
+    biogeochemistry for model years 181 to 200. The atmosphere store has daily fields on a 0.5° x 0.625° grid
+    for model years 120 to 200. Years are model years, not calendar dates. The stores do not name the
+    forcing; preindustrial is how published work describes the CM2-O-miniBLING control. No data license was
+    found.
   source_url: https://github.com/leap-stc/cm2o_feedstock
   spatial_resolution: 0.1° ocean, 0.5° x 0.625° atmosphere
   license: other
@@ -328,11 +340,13 @@
   summary: >-
     Daily 1° global precipitation merged from satellites and rain gauges, 1996 to early 2025.
   description: >-
-    The Global Precipitation Climatology Project (GPCP) daily climate data record, version 1.3: global
-    precipitation at 1°, merged from satellite estimates and rain gauges. It is made at the University of
-    Maryland and published by NOAA NCEI. LEAP's copy is one Icechunk store, 1 October 1996 to 28 February
-    2025, and is not extended as NOAA adds months. The latitude and longitude values label one edge of each
-    cell; the lat_bounds and lon_bounds variables give both edges.
+    The Global Precipitation Climatology Project (GPCP) daily record is a long-running global estimate of
+    rain and snow at 1°. It merges satellite estimates with rain gauge measurements, which makes it a common
+    benchmark for climate models and for studies of heavy precipitation. This is version 1.3 of the climate
+    data record, made at the University of Maryland and published by NOAA NCEI. LEAP's copy is one Icechunk
+    store from 1 October 1996 to 28 February 2025; it does not grow as NOAA adds months. At 1°, it captures
+    large storms but not local downpours. The latitude and longitude values label one edge of each cell; the
+    lat_bounds and lon_bounds variables give both edges.
   source_url: https://github.com/leap-stc/gpcp-feedstock
   license: other
   license_text: No constraints on data access or use (NOAA NCEI)
@@ -376,13 +390,14 @@
     Ocean CO2 from three Earth system model ensembles, sampled like real observations, to test
     reconstructions.
   description: >-
-    A testbed for methods that fill gaps in sparse ocean CO2 observations. Monthly surface fields from three
-    Earth system model ensembles, at 1° from 1982 to early 2017, come with copies sampled where and when the
-    SOCAT observations were made (variables ending in _socat), so a reconstruction can be scored everywhere.
-    There is one store each for CESM (24 members), CanESM2 (25) and GFDL ESM2M (24); the published testbed has
-    25 members of each of four models. All three have pCO2, sea surface temperature and salinity, mixed layer
-    depth, chlorophyll, wind and sea ice; only CESM has the air-sea CO2 flux. The CanESM2 files also carry the
-    CCCma data license.
+    How well can we map ocean CO2 from sparse measurements? This testbed answers that inside climate models,
+    where the true answer is known everywhere. Monthly surface fields from three Earth system model
+    ensembles, at 1° from 1982 to early 2017, come with copies sampled only where and when the SOCAT ship
+    observations were made (variables ending in _socat). A method trained on the sampled copy can then be
+    scored against the full field. There is one store each for CESM (24 members), CanESM2 (25) and GFDL ESM2M
+    (24); the published testbed has 25 members from each of four models, including MPI. All three have pCO2,
+    sea surface temperature and salinity, mixed layer depth, chlorophyll, wind and sea ice; only CESM has the
+    air-sea CO2 flux. The CanESM2 files also carry the CCCma data license.
   source_url: https://github.com/leap-stc/large-ensemble-pCO2-testbed-feedstock
   license: CC-BY-4.0
   providers:
@@ -435,12 +450,14 @@
   summary: >-
     Daily and monthly 0.25° plant carbon uptake (GPP) and ecosystem respiration, 2001 to 2021.
   description: >-
-    Global gross primary production (carbon taken up by plants) and ecosystem respiration at 0.25°, daily and
-    monthly from 2001 to 2021. An ensemble of neural networks is trained on 206 FLUXNET2015 tower sites with a
-    meta-learning method meant for places with few measurements, such as the tropics and drylands. Inputs are
-    ERA5 weather and MODIS leaf area and vegetation index. Each flux comes as the ensemble mean and the
-    ensemble spread (variables ending in _std). The daily and monthly stores use different names for latitude
-    and longitude.
+    MetaFlux estimates how much carbon plants take up through photosynthesis (gross primary production, GPP)
+    and how much ecosystems release through respiration, globally at 0.25°, daily and monthly from 2001 to
+    2021. Flux towers measure these exchanges directly, but there are few of them, especially in the tropics
+    and drylands. MetaFlux, made at Columbia University, trains an ensemble of neural networks on 206
+    FLUXNET2015 tower sites with meta-learning, a method designed to generalize from few examples, then
+    applies them everywhere using ERA5 weather and MODIS leaf area and vegetation index. Each flux comes as
+    an ensemble mean and spread (variables ending in _std); the spread is a rough guide to where the model is
+    less certain. The daily and monthly stores use different names for latitude and longitude.
   source_url: https://github.com/leap-stc/metaflux_feedstock
   license: CC-BY-4.0
   providers:
@@ -467,7 +484,7 @@
     - carbon
     - land
   kind:
-    - observations
+    - derived
   labels:
     GPP: Gross primary production, ensemble mean
     GPP_std: Gross primary production, ensemble spread
@@ -494,12 +511,13 @@
   summary: >-
     Machine learning inputs from a multi-scale climate simulation: 384 columns every 20 minutes for 8 years.
   description: >-
-    Model inputs from ClimSim, a dataset for training machine learning emulators of the small-scale physics
-    inside a multi-scale climate model. This is the low-resolution version: 384 atmospheric columns with 60
-    levels, every 20 minutes for 8 model years in a calendar without leap days. LEAP's copy merges the input
-    files (named mli) into one store. It does not include the matching output files needed as training
-    targets; those are in the original on Hugging Face. The grid is unstructured: columns have an index (ncol)
-    but no latitude or longitude here.
+    ClimSim is a benchmark for training machine learning models to stand in for the small-scale physics, such
+    as clouds and convection, that climate models cannot resolve directly. It comes from a multi-scale
+    climate model (E3SM-MMF) that runs a small cloud-resolving model inside each grid column. This is the
+    low-resolution version: 384 atmospheric columns with 60 levels, every 20 minutes for 8 model years in a
+    calendar without leap days. LEAP's copy merges the input files (named mli) into one store. It does not
+    include the matching output files needed as training targets; those are in the original on Hugging Face.
+    Columns have an index (ncol) but no latitude or longitude here.
   source_url: https://github.com/leap-stc/climsim_feedstock
   coverage: global
   time_resolution: 20 minutes
@@ -544,17 +562,20 @@
   summary: >-
     12-hourly 3D ocean fields at 1/48° for one region of the global LLC4320 simulation, 2011 to 2012.
   description: >-
-    One region of LLC4320, a global 1/48° ocean simulation run with MITgcm at NASA JPL. Fields are 12-hourly
-    averages from September 2011 to November 2012 for the top 690 m (45 levels): temperature, salinity,
-    velocity, boundary layer depth, surface heat flux and wind stress. It is one of 12 regions prepared to
-    study ocean submesoscale mixing. Check the location before use: the source names this region Agulhas, but
-    its coordinates cover 125°W to 110°W and 55°S to 40°S, in the southeast Pacific. The grid is the
-    curvilinear model grid, and the original Zarr chunks are read in place.
+    LLC4320 is a global ocean simulation at 1/48° (about 2 km), run with MITgcm at NASA JPL. At that
+    resolution it captures submesoscale eddies and fronts, features a few kilometers across that shape mixing
+    in the ocean surface layer. This store is one of 12 regions cut from it to study that mixing: 12-hourly
+    averages of temperature, salinity, velocity, boundary layer depth, surface heat flux and wind stress for
+    the top 690 m (45 levels), September 2011 to November 2012. The grid is the curvilinear model grid, and
+    the original Zarr chunks are read in place. No data license was found. Check the location before use: the
+    source names this region Agulhas, but its coordinates cover 125°W to 110°W and 55°S to 40°S, in the
+    southeast Pacific.
   source_url: https://github.com/leap-stc/LLC4320_12h_3D-regions_feedstock
   spatial_domain: Southeast Pacific (labelled Agulhas)
   coverage: regional
   spatial_resolution: 1/48°
-  license: CC-BY-NC-4.0
+  license: other
+  license_text: Not stated
   providers:
     - name: NASA JPL
       roles:
@@ -594,12 +615,14 @@
   summary: >-
     Daily 0.05° rainfall for 50°S to 50°N from infrared satellite data and rain gauges, 1981 to 2024.
   description: >-
-    CHIRPS (Climate Hazards Center InfraRed Precipitation with Station data) version 2.0: daily rainfall at
-    0.05° between 50°S and 50°N, made by the UC Santa Barbara Climate Hazards Center with the US Geological
-    Survey for drought monitoring. It combines a rainfall climatology, infrared observations of cold clouds
-    and station data. The producer notes that satellite-only estimates are biased in complex terrain and that
-    rural gauges are sparse. LEAP's copy is one Zarr store, 1 January 1981 to 31 October 2024, and is not
-    updated. Version 3 is available, and production of version 2 ends after December 2026.
+    CHIRPS (Climate Hazards Center InfraRed Precipitation with Station data) is a daily rainfall record at
+    0.05° for 50°S to 50°N, built for drought monitoring and food security early warning. The UC Santa
+    Barbara Climate Hazards Center makes it with the US Geological Survey by combining a rainfall
+    climatology, infrared satellite observations of cold cloud tops and rain gauge data. Its long record and
+    fine grid make it widely used where gauges are few. This is version 2.0. LEAP's copy is one Zarr store, 1
+    January 1981 to 31 October 2024, and is not updated. Production of version 2 ends after December 2026;
+    version 3 covers 60°S to 60°N. The producers note that satellite estimates are biased over complex
+    terrain and that rural gauges are sparse.
   source_url: https://github.com/leap-stc/chirps_feedstock
   license: other
   license_text: Public domain
@@ -638,12 +661,14 @@
   summary: >-
     General Ocean Turbulence Model output for training neural networks of ocean boundary layer mixing.
   description: >-
-    Training data for a neural network that predicts how strongly turbulence mixes the ocean surface boundary
-    layer, from the General Ocean Turbulence Model (GOTM). Each sample has forcing terms, such as wind stress,
-    heat flux and latitude, and a 16-point vertical profile; there is no map grid or calendar time. The raw
-    store has 2.5 million samples. The shape function (SF) store has 1.3 million, with adjusted boundary layer
-    depths and samples limited to heat flux below 610 W/m2, wind stress up to 1.2 N/m2 and layer depth between
-    5 and 750 m. Extra test data are in a text file linked on this page.
+    Climate models cannot resolve the turbulence that mixes the top of the ocean, so they estimate it with
+    simple rules. This dataset trains a neural network to do that job: it predicts the profile of mixing
+    strength through the ocean surface boundary layer from a few forcing terms. Samples come from the General
+    Ocean Turbulence Model (GOTM). Each has inputs such as wind stress, heat flux and latitude, and a
+    16-point vertical profile; there is no map grid or calendar time. The raw store has 2.5 million samples.
+    The shape function (SF) store has 1.3 million, with adjusted boundary layer depths and samples limited to
+    heat flux below 610 W/m2, wind stress up to 1.2 N/m2 and layer depth between 5 and 750 m. Extra test data
+    are in a text file linked on this page.
   source_url: https://github.com/leap-stc/GOTM
   license: CC-BY-4.0
   providers:
@@ -702,12 +727,13 @@
   summary: >-
     Global 25 km surface soil moisture every 3 days, 2002 to 2020, extending the SMAP record back in time.
   description: >-
-    The Consistent AI-based Soil Moisture (CASM) dataset gives global moisture in the top soil layer every 3
-    days from 2002 to 2020 on a 25 km EASE-2 grid. Neural networks learn to reproduce NASA SMAP soil moisture
-    from SMOS and AMSR-E/2 brightness temperatures, which extends the record to 13 years before SMAP launched.
-    Against 367 ground stations the median correlation is 0.66, similar to SMAP. The store also has the
-    seasonal cycle and two uncertainty estimates. The data cover 55°S to 80°N, and the grid is not evenly
-    spaced in latitude.
+    Soil moisture controls how much rain soaks in, how much runs off and how plants cope with drought. NASA's
+    SMAP satellite measures it well, but only since 2015. CASM (Consistent AI-based Soil Moisture), made at
+    Columbia University, extends that record back to 2002: neural networks learn to reproduce SMAP from the
+    older SMOS and AMSR-E/2 satellites, giving moisture in the top soil layer every 3 days on a 25 km EASE-2
+    grid through 2020. Against 367 ground stations the median correlation is 0.66, similar to SMAP itself.
+    The store also has the seasonal cycle and two uncertainty estimates. The data cover 55°S to 80°N, and the
+    grid is not evenly spaced in latitude.
   source_url: https://github.com/leap-stc/CASM
   spatial_resolution: 25 km
   license: CC-BY-4.0
@@ -737,7 +763,7 @@
     - hydrology
     - land
   kind:
-    - observations
+    - derived
   labels:
     CASM_soil_moisture: Soil moisture in the top soil layer
     data_uncertainty: Example aleatoric uncertainty for a small (<10%) perturbation of the input data
@@ -752,12 +778,13 @@
   summary: >-
     Gap-filled, smoothed 0.05° global leaf area index every 8 days, 2002 to 2020.
   description: >-
-    Global leaf area index (the area of leaves per area of ground) every 8 days from 2002 to 2020 at 0.05°.
-    Sun Yat-sen University reprocessed the MODIS version 6.1 product for land surface and climate models,
-    filling gaps and reducing noise. LEAP's copy combines the yearly files into one Zarr store; the producer's
+    Leaf area index is the area of leaves per area of ground, a key input for land surface and climate
+    models. The standard MODIS product is noisy and has gaps from clouds and snow. Sun Yat-sen University
+    reprocessed MODIS version 6.1 to fill those gaps and reduce the noise, giving global values every 8 days
+    at 0.05°. LEAP's copy combines the yearly files from 2002 to 2020 into one Zarr store; the producer's
     series now runs from 2000 to 2025. Data before July 2002 come from the Terra satellite only, so the
-    authors advise starting trend studies in 2003. The producer's page states no license for these files; the
-    authors published the monthly 0.5° version under CC BY 4.0.
+    authors advise starting trend studies in 2003. The producer's page states no license; the authors
+    published a monthly 0.5° version under CC BY 4.0.
   source_url: https://github.com/leap-stc/MODIS-LAI
   license: other
   license_text: Not stated (authors' monthly 0.5° version is CC BY 4.0)
@@ -802,18 +829,19 @@
   summary: >-
     Daily temperature, salinity and vertical velocity at 60 m and 600 m from a 1/60° ocean simulation.
   description: >-
-    Daily fields from eNATL60, a 1/60° NEMO ocean simulation of the North Atlantic run by Ocean Next and the
-    MEOM group at IGE, Grenoble. The domain reaches from about 6°N to the polar circle and includes the Gulf
-    of Mexico, the Mediterranean and the Black Sea. The two stores hold temperature, salinity and vertical
-    velocity at 60 m and at 600 m from the run with explicit tides (BLBT02), July 2009 to June 2010. The 600 m
-    store has no time coordinate. Positions are two-dimensional (nav_lat and nav_lon) on the curvilinear grid.
-    The 60 m source files are CC0; no license was found for the 600 m files.
+    eNATL60 is a simulation of the North Atlantic on a 1/60° grid (about 1 to 2 km), fine enough to resolve
+    small eddies, fronts and internal tides. It was run with the NEMO ocean model by Ocean Next and the MEOM
+    group at IGE, Grenoble. The domain reaches from about 6°N to the polar circle and includes the Gulf of
+    Mexico, the Mediterranean and the Black Sea. LEAP's two stores hold daily temperature, salinity and
+    vertical velocity at 60 m and 600 m depth from the run with tides (BLBT02), July 2009 to June 2010.
+    Positions are two-dimensional (nav_lat and nav_lon) on the curvilinear grid, and the 600 m store has no
+    time coordinate. One month of the 60 m files is on Zenodo under CC0; no license was found for the rest.
   source_url: https://github.com/leap-stc/eNATL_feedstock
   spatial_domain: North Atlantic
   coverage: regional
   spatial_resolution: 1/60°
   license: other
-  license_text: CC0 (60 m); not stated (600 m)
+  license_text: CC0 (July 2009 60 m sample on Zenodo); not stated for the rest
   providers:
     - name: MEOM group, IGE Grenoble
       roles:
@@ -865,12 +893,14 @@
   summary: >-
     Monthly 1° land water storage anomalies from the GRACE satellites, 2002 to 2017.
   description: >-
-    Monthly changes in water stored on land, in meters of equivalent water thickness, from the GRACE satellite
-    gravity mission. This is the JPL RL06 version 04 land product at 1°, relative to the 2005 to 2010 mean,
-    with an uncertainty field. Stripes are removed and a 300 km smoothing filter is applied. Filtering weakens
-    the signal; the cited paper corrects for this with gridded gain factors, which are not in this store. It
-    covers April 2002 to June 2017 (163 months, with gaps) and holds GRACE data only, not the follow-on
-    mission, GRACE-FO.
+    GRACE was a pair of satellites that measured small changes in Earth's gravity, which over land come
+    mostly from water moving in and out of soils, aquifers, snow and ice. This dataset turns those
+    measurements into monthly changes in water stored on land at 1°, in meters of equivalent water thickness,
+    relative to the 2005 to 2010 mean, with an uncertainty field. It is the JPL RL06 version 04 land product,
+    used to track drought and groundwater loss. Stripes are removed and a 300 km smoothing filter is applied,
+    which weakens the signal; the cited paper corrects for this with gridded gain factors that are not in
+    this store. It covers April 2002 to June 2017 (163 months, with gaps) and holds GRACE data only, not the
+    follow-on mission, GRACE-FO.
   source_url: https://github.com/leap-stc/GRACE-GRACE-FO-TWS
   license: other
   license_text: Open data, no restrictions (NASA EOSDIS)
@@ -917,12 +947,14 @@
   summary: >-
     Global 25 km L-band vegetation optical depth every 18 days, 2002 to 2020.
   description: >-
-    Global L-band vegetation optical depth, an indicator of vegetation water content and biomass, every 18
-    days from 2002 to 2020 at 25 km, from Columbia University and INRAE Bordeaux. A neural network reproduces
-    the combined SMOS and SMAP product (SMOSMAP-IB) from SMOS, AMSR-E and AMSR-2 brightness temperatures and
-    the CASM soil moisture dataset. The store has the full signal and the residual after removing the seasonal
-    cycle, each with a standard deviation from the network ensemble. It covers 52°S to 76°N on the EASE-2
-    grid, which is not evenly spaced in latitude.
+    Vegetation optical depth (VOD) measures how much plants dampen microwave radiation from the ground. It
+    tracks the water held in vegetation and its biomass, which makes it useful for studying drought stress
+    and forest carbon. GLAB-VOD, from Columbia University and INRAE Bordeaux, gives global L-band VOD every
+    18 days at 25 km from 2002 to 2020. A neural network learns to reproduce the combined SMOS and SMAP
+    product (SMOS-SMAP-INRAE-BORDEAUX) from SMOS, AMSR-E and AMSR-2 brightness temperatures and the CASM soil
+    moisture dataset, which carries the record back before either L-band satellite flew. The store has the
+    full signal and the residual after removing the seasonal cycle, each with a spread from the network
+    ensemble. It covers 52°S to 76°N on the EASE-2 grid, which is not evenly spaced in latitude.
   source_url: https://github.com/leap-stc/VOD-GLAB
   spatial_resolution: 25 km
   license: CC-BY-4.0
@@ -946,7 +978,7 @@
   domain:
     - land
   kind:
-    - observations
+    - derived
   labels:
     VOD: Vegetation optical depth, full signal (ensemble mean)
     VOD_residual: VOD residual (full signal minus seasonal cycle)
@@ -962,12 +994,14 @@
   summary: >-
     Twice-monthly 0.05° proxy for plant photosynthesis from calibrated AVHRR reflectance, 1982 to 2023.
   description: >-
-    LCSPP-AVHRR version 3.2 is a proxy for plant photosynthesis at 0.05°, two values per month from 1982 to
-    2023, split after day 15. A neural network trained on OCO-2 solar-induced fluorescence (SIF) is applied to
-    AVHRR reflectance calibrated against MODIS. The store has instantaneous and daily clear-sky values,
-    all-sky daily values weighted by ERA5 sunlight, and a quality flag. The authors advise using only observed
-    (flag 0) and high-quality gap-filled (flag 1) values, and say not to treat it as measured SIF or use it to
-    estimate fluorescence yield.
+    Solar-induced fluorescence (SIF) is a faint glow plants give off during photosynthesis, and satellites
+    have measured it well only since 2014. LCSPP-AVHRR builds a proxy for it that reaches back to 1982, so
+    long-term changes in plant productivity can be studied. A neural network trained on OCO-2 SIF is applied
+    to AVHRR reflectance calibrated against MODIS, giving values at 0.05° twice a month (split after day 15)
+    from 1982 to 2023. It is made at Columbia University with Seoul National University and UIUC; this is
+    version 3.2. The store has instantaneous and daily clear-sky values, all-sky daily values weighted by
+    ERA5 sunlight, and a quality flag. The authors advise using only observed (flag 0) and high-quality gap-
+    filled (flag 1) values, and say not to treat it as measured SIF or use it to estimate fluorescence yield.
   source_url: https://github.com/leap-stc/GLAB-CSIF
   time_resolution: 2 per month
   license: CC-BY-4.0
@@ -1000,7 +1034,7 @@
     - carbon
     - land
   kind:
-    - observations
+    - derived
   labels:
     lcspp_all_daily: All-sky daily mean LCSPP, weighted by ERA5 sunlight
     lcspp_clear_daily: Clear-sky daily LCSPP, adjusted by cosine of solar zenith angle
@@ -1016,11 +1050,12 @@
   summary: >-
     32 sample tiles of 1 arc-second (about 30 m) land elevation from the Shuttle Radar Topography Mission.
   description: >-
-    Land elevation at 1 arc-second (about 30 m) from the Shuttle Radar Topography Mission (SRTM), flown in
-    February 2000 by NASA with the US National Geospatial-Intelligence Agency and the German and Italian space
-    agencies. LEAP's copy is a sample, not the full product, which covers 60°N to 56°S. It holds 32 tiles of
-    1° x 1°, most of them near the equator, stacked along a tile_id dimension. Each tile has its own latitude
-    and longitude arrays, so select a tile before plotting.
+    The Shuttle Radar Topography Mission (SRTM) mapped the height of most of Earth's land in 11 days in
+    February 2000, using radar on the Space Shuttle. NASA flew it with the US National Geospatial-
+    Intelligence Agency and the German and Italian space agencies. The full product covers 60°N to 56°S at 1
+    arc-second (about 30 m) and remains a standard elevation dataset. LEAP's copy is a small sample: 32 tiles
+    of 1° x 1°, most of them near the equator, stacked along a tile_id dimension. Each tile has its own
+    latitude and longitude arrays, so select a tile before plotting.
   source_url: https://github.com/leap-stc/SRTMGL1_DEM
   coverage: 32 tiles
   spatial_resolution: 1 arc-second
@@ -1068,12 +1103,13 @@
     Daily streamflow and weather forcing for 16,299 river catchments, standardized across seven source
     datasets.
   description: >-
-    Caravan joins large-sample hydrology datasets from many countries into one standard format: daily
-    streamflow with matching weather and land surface variables from ERA5-Land. LEAP's store holds 40 daily
-    variables, 1950 to 2023, for 16,299 catchments from seven sources: CAMELS for the US, Australia, Brazil,
-    Chile and Great Britain, plus HYSETS and LamaH. The store cites Caravan version 1.5; newer versions are on
-    Zenodo. Static catchment attributes are not in the store. The authors ask users to cite the source
-    datasets too.
+    Caravan gathers river data from many countries into one standard format, so hydrology models can be
+    trained and tested across thousands of catchments at once. Each catchment has daily streamflow paired
+    with weather and land surface variables from ERA5-Land, computed the same way everywhere. It is led by
+    Google Research with partners. LEAP's store holds 40 daily variables, 1950 to 2023, for 16,299 catchments
+    from seven sources: CAMELS for the US, Australia, Brazil, Chile and Great Britain, plus HYSETS and LamaH.
+    The store cites Caravan version 1.5; version 1.6 updates the Australian catchments. Static catchment
+    attributes are not in the store. The authors ask users to cite the source datasets too.
   source_url: https://github.com/leap-stc/Caravan
   coverage: global
   license: CC-BY-4.0
@@ -1197,11 +1233,12 @@
   summary: >-
     Daily reference evapotranspiration (0.01°) and maximum temperature (0.1°) for Peru.
   description: >-
-    Two daily gridded datasets for Peru, built from quality-controlled, gap-filled weather station records.
-    PISCOeo_pm is reference evapotranspiration from the FAO Penman-Monteith equation, 1981 to 2016 at 0.01°.
-    PISCOt v1.2 is air temperature, 1981 to 2020; the paper gives a mean absolute error of 1.4 °C for daily
-    maximum temperature. LEAP's copy has one store for evapotranspiration and one for maximum temperature
-    only, at 0.1° rather than the published 0.01°.
+    PISCO is a family of gridded climate datasets for Peru from SENAMHI, the national weather service, built
+    from quality-controlled, gap-filled weather station records. LEAP has two of them. PISCOeo_pm is daily
+    reference evapotranspiration, the water a standard grass surface would lose to the air, from the FAO
+    Penman-Monteith equation, 1981 to 2016 at 0.01°. PISCOt v1.2 is daily air temperature, 1981 to 2020; the
+    paper gives a mean absolute error of 1.4 °C for daily maximum temperature. LEAP's copy holds
+    evapotranspiration and maximum temperature only, the latter at 0.1° rather than the published 0.01°.
   source_url: https://github.com/leap-stc/PISCOeo_pm
   spatial_domain: Peru
   license: CC-BY-4.0
@@ -1256,12 +1293,14 @@
   summary: >-
     Daily 0.25° CMIP6 climate projections, bias-corrected and downscaled by NASA, 1950 to 2100.
   description: >-
-    NASA Earth Exchange Global Daily Downscaled Projections (NEX-GDDP-CMIP6), version 2.0: daily CMIP6 output,
-    bias-corrected and downscaled to 0.25° for 1950 to 2100, 60°S to 90°N. Variables are temperature,
-    humidity, precipitation, radiation and wind. This Icechunk store references NASA's public NetCDF files (38
-    TB), with one group per model and scenario, such as CESM2/ssp245. There are 35 model groups, two of them
-    grids of GFDL-CM4; variables and scenarios differ between models. The code on this page opens ACCESS-CM2;
-    change the group name for another model. NASA calls the data provisional.
+    Global climate models typically run at 100 km or coarser, too coarse for most local planning. NEX-GDDP-
+    CMIP6, from NASA Earth Exchange, bias-corrects and downscales daily CMIP6 projections to 0.25° (about 25
+    km) for 1950 to 2100, 60°S to 90°N. Variables are temperature, humidity, precipitation, radiation and
+    wind, for historical runs and future emissions scenarios. This is version 2.0. Rather than copying the
+    data, this Icechunk store references NASA's public NetCDF files (38 TB), with one group per model and
+    scenario, such as CESM2/ssp245. There are 35 model groups, two of them grids of GFDL-CM4; variables and
+    scenarios differ between models. NASA calls the data provisional. The code on this page opens ACCESS-CM2;
+    change the group name for another model.
   source_url: https://github.com/virtual-zarr/nex-gddp-cmip6
   coverage: global
   license: CC0-1.0
@@ -1333,12 +1372,15 @@
     Monthly 1° radiation fluxes at the top of the atmosphere and the surface, with cloud properties, from
     2000.
   description: >-
-    Satellite estimates of the energy entering and leaving Earth: shortwave and longwave fluxes at the top of
-    the atmosphere and the surface, cloud radiative effects and cloud properties, monthly at 1°. This is CERES
-    EBAF (Energy Balanced and Filled) Edition 4.2.1 from NASA Langley. LEAP's copy covers March 2000 to March
-    2026 and adds albedo, emission and skin temperatures, climatologies, annual means and a whole-record mean,
-    each averaging period in its own group. The data for 2000 and 2026 cover only part of the year. Clear-sky
-    fluxes come in two versions: for the cloud-free areas of each cell and for the whole cell.
+    CERES EBAF tracks Earth's energy budget: the sunlight coming in, the sunlight reflected back and the heat
+    radiated to space, which together decide whether the planet warms. It gives shortwave and longwave fluxes
+    at the top of the atmosphere and at the surface, cloud radiative effects and cloud properties, monthly at
+    1°. EBAF (Energy Balanced and Filled) adjusts the satellite fluxes so the global imbalance matches the
+    heat the ocean is measured to take up, and fills clear-sky gaps. This is Edition 4.2.1 from NASA Langley.
+    LEAP's copy covers March 2000 to March 2026 and adds albedo, emission and skin temperatures,
+    climatologies, annual means and a whole-record mean, each averaging period in its own group. Data for
+    2000 and 2026 cover only part of the year. Clear-sky fluxes come in two versions: for the cloud-free
+    areas of each cell and for the whole cell.
   source_url: https://github.com/carbonplan/LEAP-atm-flux-data-viewer
   license: other
   license_text: Open data, no restrictions (NASA EOSDIS)
@@ -1441,12 +1483,13 @@
   summary: >-
     30 m global land cover and land use from Landsat, every 5 years from 2000 to 2020.
   description: >-
-    Global maps of land cover and land use at 30 m from the Landsat archive, made by the GLAD group at the
-    University of Maryland: forest extent and height, cropland, built-up land, surface water, and perennial
-    snow and ice. Accuracy is above 85% for every theme except built-up land, which the producers call
-    provisional. Forest includes trees outside forests, unlike the FAO definition, and cropland leaves out
-    tree crops and shifting cultivation. This copy, a sample Icechunk dataset hosted by Earthmover, has five
-    maps from 2000 to 2020 for 60°S to 80°N.
+    This dataset maps how Earth's land changed between 2000 and 2020 at 30 m, the size of a single Landsat
+    pixel. The GLAD group at the University of Maryland built it from the Landsat archive with machine
+    learning models for each theme: forest extent and height, cropland, built-up land, surface water, and
+    perennial snow and ice. Accuracy is above 85% for every theme except built-up land, which the producers
+    call provisional. Definitions matter: forest includes trees outside forests, unlike the FAO definition,
+    and cropland leaves out tree crops and shifting cultivation. LEAP's entry points to a sample Icechunk
+    copy hosted by Earthmover, with maps every five years from 2000 to 2020 for 60°S to 80°N.
   source_url: https://glad.umd.edu/dataset/GLCLUC2020
   coverage: global
   spatial_resolution: 30 m
@@ -1492,13 +1535,14 @@
   summary: >-
     Monthly 0.1° percentiles of soil moisture, runoff and snow for the south-central US, 1950 to 2099.
   description: >-
-    Monthly land hydrology at 0.1° over the south-central United States and northern Mexico, from NASA RASI
-    (Risk Analysis and Solutions Innovators). Each variable is stored as five percentiles: root zone soil
-    moisture, surface and subsurface runoff, snow water, snow depth and snowfall, surface temperature and
-    precipitation. NASA project slides tie RASI to its Land Information System; no paper describing this
-    dataset was found. There is one store for 1950 to 2014 and one each for SSP2-4.5 (2015 to 2099) and
-    SSP5-8.5 (2015 to 2096). The stores were made by Development Seed and reference the original files in a
-    public NASA bucket.
+    Monthly projections of land hydrology at 0.1° over the south-central United States and northern Mexico,
+    from NASA's RASI (Risk Analysis and Solutions Innovators) project. They show how soil moisture, runoff
+    and snow could change under two future emissions scenarios. Each variable is stored as five percentiles:
+    root zone soil moisture, surface and subsurface runoff, snow water, snow depth and snowfall, surface
+    temperature and precipitation. There is one store for 1950 to 2014 and one each for SSP2-4.5 (2015 to
+    2099) and SSP5-8.5 (2015 to 2096). NASA presentations tie RASI to its Land Information System, but no
+    paper describing this dataset was found, so check the methods with NASA before relying on it. The stores
+    were made by Development Seed and reference the original files in a public NASA bucket.
   source_url: https://github.com/virtual-zarr/rasi-icechunk
   spatial_domain: South-central US
   coverage: regional

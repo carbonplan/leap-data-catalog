@@ -665,6 +665,15 @@ Review of the `modernize` preview at 1920, 1366 and 390 px, compared with Earthm
 - **Fixed in #196:** sideways scroll on home (`entrySpec` ran `line()` twice, so the spec had no break points); Map section hidden without a viewer; variables table shows 20 rows then "Show all"; code scrolls instead of wrapping in strings; hero min-height removed so "Browse all" sits under the featured cards; facet values with 0 matches disabled; footer says site code is MIT.
 - **Decided:** keep stock photos on cards; no data-rendered thumbnails (user, 2026-12-01).
 - **Later, each needs a go:** compact spec line under the detail title (as Earthmover and dynamical.org do); an "Add your dataset" link; "Open in" links for examples (Colab, Earthmover); `/` to focus search; the header "Datasets" link only matters once there are more pages.
+- **Copy review (2026-12-01, in 6c):** all 25 LEAP descriptions rewritten in CarbonPlan's plain style. Each one now opens with what the dataset is and why it matters, with caveats and usage notes last (94 to 146 words). Summaries and titles are unchanged.
+- **New kind `derived`:** a model or ML product that estimates something not measured directly (metaflux, casm, glab-vod, lcspp-avhrr, ldeo-hpd). ostia is now `analysis`. Retrievals such as modis-lai, grace-tws and glad-lclu stay `observations`.
+- **License changes:** llc4320-agulhas is now "Not stated"; the CC-BY-NC-4.0 it had was the citing paper's license, not a data license. enatl60's CC0 covers only the one-month 60 m sample on Zenodo.
+- **Open:** pco2-testbed CC-BY-4.0 and gpcp "No constraints" are unverified (figshare and NCEI blocked fetches; NCEI lists a use agreement PDF). The nasa-rasi producer and method are still not documented anywhere found.
+- **Store kept over sources:** Caravan has 16,299 catchments in the store; the paper gives 6,830 (v1.4 added gauges). ClimSim low-res has 8 years in the store; the paper says 10. OSTIA ends in 2023 in the store; NASA lists data to 2024-01-01.
+- **Newer versions upstream, stores not updated:** LDEO-HPD v2026 (1959 to 2025), Caravan 1.6 (store cites 1.5), CHIRPS v3 (v2 production ends after December 2026). The descriptions say so.
+- **Not re-checked:** facts from the Nature, Wiley and AMS papers (pages blocked) come from PR 5's research.
+- **Not checked in a browser:** the `derived` facet value and card layout with the new text.
+- **dynamical.org (report only):** titles carry "virtual", which the LEAP title rule bans; variants share identical summaries. CHIRPS is listed twice: LEAP `chirps-daily` and dynamical "UCSB CHC CHIRPS analysis" (final and preliminary).
 
 ## PR 7 (4.1 + 4.2 + 5.2): icechunk 2 on OSN with time-series and viz branches
 

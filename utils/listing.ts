@@ -11,6 +11,7 @@ const DOMAINS: Record<string, string> = {
 }
 const KINDS = [
   'observations',
+  'derived',
   'analysis',
   'reanalysis',
   'forecast',

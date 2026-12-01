@@ -61,7 +61,7 @@ LEAP_PROPS = (
     'attribution', 'model_id', 'model_name', 'version', 'ongoing', 'maintainers',
 )
 DOMAINS = {'atmosphere', 'ocean', 'land', 'hydrology', 'carbon', 'cryosphere'}
-KINDS = {'observations', 'reanalysis', 'analysis', 'simulation', 'forecast', 'ML-ready'}
+KINDS = {'observations', 'derived', 'reanalysis', 'analysis', 'simulation', 'forecast', 'ML-ready'}
 # dynamical.org datacube variable fields shown on the site; the chunk and shard shapes are dropped.
 CUBE_VARIABLE_KEYS = ('dimensions', 'type', 'unit', 'long_name', 'comment')
 # dynamical.org Collection fields kept as `leap:<key>` properties.
