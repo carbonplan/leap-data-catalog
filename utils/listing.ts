@@ -21,6 +21,7 @@ const KINDS = [
 export const SOURCES: Record<string, string> = {
   leap: 'LEAP',
   dynamical: 'dynamical.org',
+  external: 'Other',
 }
 export const SORTS = {
   featured: 'Featured',
@@ -185,7 +186,7 @@ const sorters: Record<Sort, (view: View) => (a: Entry, b: Entry) => number> = {
         ...items.map(
           (f) =>
             (isSearching(view) ? f.featured : undefined) ??
-            (f.origin === 'leap' ? 1e6 : 2e6),
+            (f.origin === 'dynamical' ? 2e6 : 1e6),
         ),
       )
     return (a, b) => rank(a) - rank(b) || compareTitles(a, b)

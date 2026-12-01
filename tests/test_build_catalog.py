@@ -83,7 +83,7 @@ def test_cubes_validate(items: list[dict]) -> None:
     check = jsonschema.validators.validator_for(schema)(fields, registry=REGISTRY)
     for item in items:
         cube = json.loads(item['properties'].get('leap:cube', '{}'))
-        if item['properties']['leap:source'] == 'leap':
+        if item['properties']['leap:source'] != 'dynamical':
             assert set(cube) == set(item['assets']), item['id']  # run scripts/enrich_datasets.py for a new store
         for c in cube.values():
             check.validate(c)
@@ -124,7 +124,7 @@ def test_references_and_maintainers(items: list[dict]) -> None:
     assert [ln['title'] for ln in casm['links'] if ln['rel'] == 'cite-as'][0] == 'CASM data (Zenodo)'
     assert {'name': 'Mitra Cattry', 'github': 'mitraA90'} in casm['properties']['leap:maintainers']
     for item in items:
-        if item['properties']['leap:source'] == 'leap':
+        if item['properties']['leap:source'] != 'dynamical':
             assert any(ln['rel'] in ('cite-as', 'about') for ln in item['links']), item['id']
 
 

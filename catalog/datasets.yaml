@@ -211,6 +211,7 @@
       href: s3://carbonplan-data-viewer/demo/leap-data-stories/annual-sfco2.zarr
       format: zarr
 - id: era5
+  source: external
   title: ERA5 Reanalysis
   summary: >-
     ECMWF hourly global reanalysis at 0.25° from 1940, on single, pressure and model levels.
@@ -1289,6 +1290,7 @@
       format: icechunk
       viewer: true
 - id: nex-gddp-cmip6-virtual
+  source: external
   title: NASA NEX-GDDP-CMIP6 Climate Projections
   summary: >-
     Daily 0.25° CMIP6 climate projections, bias-corrected and downscaled by NASA, 1950 to 2100.
@@ -1479,6 +1481,7 @@
       format: icechunk
       group: climatology/mean
 - id: glad-lclu
+  source: external
   title: GLAD Land Cover and Land Use Change
   summary: >-
     30 m global land cover and land use from Landsat, every 5 years from 2000 to 2020.
@@ -1531,6 +1534,7 @@
       href: s3://icechunk-public-data/v1/glad
       format: icechunk
 - id: nasa-rasi
+  source: external
   title: NASA RASI Land Hydrology Projections
   summary: >-
     Monthly 0.1° percentiles of soil moisture, runoff and snow for the south-central US, 1950 to 2099.
