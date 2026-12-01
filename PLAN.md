@@ -21,7 +21,7 @@ Last updated: 2026-12-01
 | 5c  | Copy edit: dataset text, licenses, variable labels              | 2.2           | `modernize-05c-copy-edit`        | [x] merged into `modernize` (#195)                              |
 | 6   | Listing redesign: search, facets, featured (layout C)           | 3.1           | `modernize-06-listing`           | [x] merged into `modernize` (#192)                              |
 | 6b  | Detail page redesign                                            | 3.1           | `modernize-05-06b-enrich-detail` | [x] merged into `modernize` (#193, with 5)                      |
-| 6c  | UI review fixes (overflow, map section, variables, code wrap) | 3.1           | `modernize-06c-ui-fixes`         | [ ] draft #196                                                  |
+| 6c  | UI review fixes (overflow, map section, variables, code wrap)   | 3.1           | `modernize-06c-ui-fixes`         | [ ] draft #196                                                  |
 | 6d  | Grouped-card click target; optional per-domain photo pool       | 3.1           | -                                | [ ] not started                                                 |
 | 7   | GCS to icechunk 2 on OSN (`main` + `viz` branches), repoint     | 4.1, 4.2, 5.2 | `modernize-07-arco`              | [ ] on hold (2026-11-24)                                        |
 | 8   | Shut down the fly.io services                                   | 5.3           | -                                | [ ]                                                             |
