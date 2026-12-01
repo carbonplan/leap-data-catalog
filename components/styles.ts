@@ -66,6 +66,8 @@ export const specSx: ThemeUICSSObject = {
   fontSize: '12.5px',
   lineHeight: 1.5,
   color: 'secondary',
+  // Spec parts are joined with no-break spaces; long ones must still wrap.
+  overflowWrap: 'break-word',
 }
 
 export const plainListSx: ThemeUICSSObject = {

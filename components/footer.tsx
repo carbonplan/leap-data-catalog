@@ -39,7 +39,16 @@ export const Footer = () => {
         </Column>
         <Column start={[1, 5, 7, 7]} width={[6, 4, 5, 5]}>
           <Box sx={{ mt: [3, 0, 0, 0] }}>
-            <Text>© {new Date().getFullYear()}, LEAP-STC. MIT Licensed.</Text>
+            <Text>
+              © {new Date().getFullYear()}, LEAP-STC. Site code{' '}
+              <a
+                href='https://github.com/carbonplan/leap-data-catalog'
+                style={{ color: 'inherit' }}
+              >
+                MIT licensed
+              </a>
+              ; each dataset has its own license.
+            </Text>
             <GitSHA />
           </Box>
 

@@ -77,7 +77,7 @@ const Featured = ({ feedstocks, onBrowse }: FeaturedProps) => (
       type='button'
       onClick={onBrowse}
       sx={{
-        m: 'auto auto 0',
+        mx: 'auto',
         pt: '26px',
         px: 3,
         pb: '22px',
@@ -227,8 +227,6 @@ export const Catalog = ({ feedstocks }: CatalogProps) => {
         sx={{
           display: 'flex',
           flexDirection: 'column',
-          // 56px header
-          minHeight: searching ? 0 : 'min(calc(100svh - 56px), 960px)',
         }}
       >
         <div

@@ -255,15 +255,16 @@ export const timeRange = (f: Feedstock): string => {
 const line = (parts: string[]) =>
   parts
     .filter(Boolean)
-    .map((part) => part.replaceAll(' ', '\u00a0'))
+    // Keep each part together, but allow a break after a comma in a long part.
+    .map((part) => part.replaceAll(' ', '\u00a0').replaceAll(',\u00a0', ', '))
     .join('\u00a0· ')
 
-export const memberSpec = (f: Feedstock) =>
-  line([resolution(f), frequency(f), dates(f)])
+// line() must run once: it turns spaces inside parts into no-break spaces.
+export const memberSpec = (f: Feedstock, before: string[] = []) =>
+  line([...before, resolution(f), frequency(f), dates(f)])
 
 export const entrySpec = ({ items }: Entry): string => {
-  if (items.length === 1)
-    return line([coverage(items[0]), memberSpec(items[0])])
+  if (items.length === 1) return memberSpec(items[0], [coverage(items[0])])
   const places = new Set(items.map(coverage))
   const resolutions = [...new Set(items.map(resolution))].join(', ')
   const years = items.flatMap((f) => f.start?.slice(0, 4) ?? []).sort()

@@ -53,10 +53,22 @@ export const FilterRail: React.FC<FilterRailProps> = ({
       <fieldset key={key} sx={{ m: 0, p: 0, border: 0, minWidth: 0 }}>
         <legend sx={{ ...labelSx, p: 0, mb: '6px' }}>{label}</legend>
         {values.map(({ value, count }) => (
-          <label key={value} sx={checkSx}>
+          <label
+            key={value}
+            sx={{
+              ...checkSx,
+              ...(count === 0 &&
+                !view[key].includes(value) && {
+                  color: 'secondary',
+                  cursor: 'default',
+                }),
+            }}
+          >
             <input
               type='checkbox'
               checked={view[key].includes(value)}
+              // A selected value stays enabled so it can be cleared.
+              disabled={count === 0 && !view[key].includes(value)}
               onChange={() => onToggle(key, value)}
             />
             {key === 'domain' && <DomainDot color={domainColor([value])} />}
