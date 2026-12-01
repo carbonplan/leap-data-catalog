@@ -2,7 +2,7 @@
 
 This file holds the working plan and the context any agent or contributor needs to pick up the work. Update the status boxes as PRs land.
 
-Last updated: 2026-11-24
+Last updated: 2026-12-01
 
 ## Status
 
@@ -17,28 +17,30 @@ Last updated: 2026-11-24
 | 4   | Merge dynamical.org STAC; scheduled rebuild                     | 2.1           | `modernize-04-dynamical`         | [x] merged into modernize (#189); first CI upload 2026-11-24    |
 | 4.5 | Bug fixes from the PR 1-4 review                                | -             | `modernize-04b-fixes`            | [x] merged into `modernize` (#190)                              |
 | 4.6 | Look-back review fixes                                          | -             | `modernize-04c-review-fixes`     | [x] merged into `modernize` (#191)                              |
-| 5   | Metadata enrichment, dataset descriptions and titles            | 2.2           | `modernize-05-06b-enrich-detail` | [ ] draft #193 (with 6b), CI green, waiting for review          |
+| 5   | Metadata enrichment, dataset descriptions and titles            | 2.2           | `modernize-05-06b-enrich-detail` | [x] merged into `modernize` (#193, with 6b)                     |
+| 5c  | Copy edit: dataset text, licenses, variable labels              | 2.2           | `modernize-05c-copy-edit`        | [x] merged into `modernize` (#195)                              |
 | 6   | Listing redesign: search, facets, featured (layout C)           | 3.1           | `modernize-06-listing`           | [x] merged into `modernize` (#192)                              |
-| 6b  | Detail page redesign                                            | 3.1           | `modernize-05-06b-enrich-detail` | [ ] draft #193 (with 5), CI green, waiting for review           |
+| 6b  | Detail page redesign                                            | 3.1           | `modernize-05-06b-enrich-detail` | [x] merged into `modernize` (#193, with 5)                      |
+| 6c  | UI review fixes (overflow, map section, variables, code wrap) | 3.1           | `modernize-06c-ui-fixes`         | [ ] draft #196                                                  |
+| 6d  | Grouped-card click target; optional per-domain photo pool       | 3.1           | -                                | [ ] not started                                                 |
 | 7   | GCS to icechunk 2 on OSN (`main` + `viz` branches), repoint     | 4.1, 4.2, 5.2 | `modernize-07-arco`              | [ ] on hold (2026-11-24)                                        |
 | 8   | Shut down the fly.io services                                   | 5.3           | -                                | [ ]                                                             |
 
 Next up:
 
-1. Review and merge #193 (PR 5 and 6b). Merging rebuilds and replaces the live parquet on OSN; the Vercel preview shows the new text, variable tables and featured four only after that.
-2. After the merge, check the `modernize` preview: featured order, one LEAP and one dynamical page, one map.
-3. PR 8 can start once the user has deployed `modernize`. PR 7 stays on hold.
-
-Work stays on `modernize`; it does not merge to `main` yet.
+1. Review #196 (PR 6c) on its Vercel preview, especially map pages other than metaflux. Merge into `modernize`.
+2. PR 6d: grouped cards should expand only from the toggle line, not the whole card. Optional: about 30 stock photos picked by domain (the user wants stock photos, not data renders).
+3. Check the `modernize` preview (draft #194): featured order, one LEAP and one dynamical page, one map. The user decides when to deploy by merging #194 into `main`.
+4. PR 8 starts after that deploy. PR 7 stays on hold.
 
 Small follow-ups:
 
-- Vercel builds failed from #186 on with `404 Not Found`. Likely cause: a stale `NEXT_PUBLIC_CATALOG_URL` in the Vercel settings; the url #28 used (`catalog/datasets/consolidated-web-catalog.json`) is now 404. PR 4.6 renames the variable to `CATALOG_URL` (it is only read on the server), so the old value is ignored. Not seen in the Vercel settings directly; delete the old variable there when convenient.
-
+- Vercel builds pass again since PR 4.6 renamed the variable to `CATALOG_URL`. Delete the stale `NEXT_PUBLIC_CATALOG_URL` from the Vercel settings if it is still there.
 - eslint is pinned to 9 (PR 4.5). Go back to 10 once `eslint-config-next` supports it; dependabot will propose it before then.
 - `maplibre-gl` 5 has a critical advisory (HTML sanitizer, <=6.4.0). The viewer renders no HTML through it (no popups, no attribution). Upgrade to 6 once checked with zarr-layer.
 - `llc4320-agulhas`: the store's coordinates are in the southeast Pacific, not the Agulhas (see PR 5 notes). Ask the data's authors. Not featured until then.
 - License gaps: modis-lai (none stated for the 8-day 0.05° files; ask the contact in the store's attributes), the enatl60 600 m files, and cm26-control.
+- Unit gaps (PR 5c): pco2-testbed stores disagree on `pATM` and GFDL `SST` units, CESM `pCO2` has none; GOTM `l` has no label; Caravan streamflow has no unit.
 - zarr-layer 0.11: the `fillValue` option is ignored when drawing, and area queries on 0-360 grids read one side only. Report upstream; then drop `withFillValues`.
 - Rerun `scripts/enrich_datasets.py` by hand when a store changes (ERA5's end date moves monthly). The daily build does not run it.
 
@@ -565,13 +567,20 @@ Done when: every LEAP item has a reviewed title, summary and paragraph, at least
 - **Featured** order is `catalog/featured.yaml`: metaflux, noaa-gfs-forecast, era5, ecmwf-aifs-single-forecast (user, 2026-11-24; metaflux replaces llc4320-agulhas, see below). An unknown id fails the build.
 - **ERA5** dates come from the store's `valid_time_*` attributes; its time axis is allocated to 2050.
 - **Fixed on the way:** corrdiff-nyc and llc4320-agulhas are virtual but were not marked, so their snippets could not read data. corrdiff-nyc and nex-gddp-cmip6-virtual are datatrees, so their snippets opened an empty root; stores now name a group.
-- **Licenses changed to match the source:** casm, caravan, climsim-lowres, pco2-testbed and glab-vod to CC-BY-4.0; era5 to the Copernicus licence; ostia, grace-tws and srtm-dem to NASA EOSDIS open data; chirps-daily to public domain; modis-lai to the CC BY 4.0 of the authors' 4TU deposit, which covers the monthly 0.5° files only. The feedstock said CC BY-NC-ND for glab-vod; its Zenodo record says CC BY.
+- **Licenses changed to match the source:** casm, caravan, climsim-lowres, pco2-testbed and glab-vod to CC-BY-4.0; era5 to the Copernicus licence (CC-BY-4.0 since PR 5c); ostia, grace-tws and srtm-dem to NASA EOSDIS open data; chirps-daily to public domain; modis-lai to the CC BY 4.0 of the authors' 4TU deposit, which covers the monthly 0.5° files only. The feedstock said CC BY-NC-ND for glab-vod; its Zenodo record says CC BY.
 - **Wrong before:** grace-tws holds GRACE only, not GRACE-FO. srtm-dem is 32 sample tiles, not global. climsim-lowres has inputs only. nasa-rasi is the south-central US.
 - **llc4320-agulhas is probably mislabelled at the source.** Its coordinates span 125W-110W, 55S-40S. The sibling store `australia.zarr` spans 20E-33E at the same latitudes, which is the Agulhas. The page says so.
 - **Not listed:** CMIP6, which has no stores.
 - **glab-vod follows Zenodo (10.5281/zenodo.10306095)** in three places: the catalog, the feedstock (leap-stc/VOD-GLAB#3, merged) and the store's root attributes (`license`, `doi`, `short_description`). The store commit is snapshot `1MHN49XVY9J8N6SPV4PG`; reset `main` to `BDRETC91RDB3B90SSQTG` to undo it. Arrays are unchanged.
 - **modis-lai:** the producer's page (http only) states no license. The authors' 4TU deposit (10.4121/21858717) is CC BY 4.0 but holds the monthly 0.5° files. No support was found for the old CC0.
 - **Links not checked:** many publisher and Zenodo pages block scripts, so those DOIs were checked by metadata.
+
+### PR 5c implementation notes (2026-11-24)
+
+- **Text:** the 25 LEAP entries get one-paragraph descriptions (about 90 words) and summaries of at most 120 characters, in US spelling. dynamical.org text stays as upstream writes it.
+- **Variable labels and units:** `labels` and `units` in `datasets.yaml` override a variable in every store of the dataset; `relabel()` in `build_catalog.py` applies them and fails on an unknown variable. Stores are unchanged.
+- **Corrected on the site:** CM2.6 u-wind units (1/s to m/s), RASI SSP5-8.5 soil moisture (m m-3 to m3 m-3).
+- **Facts changed:** era5 is CC-BY-4.0 (adopted by the CDS, July 2025); ldeo-hpd is CC-BY-4.0; cm26-control is preindustrial; pco2-testbed CO2 flux is CESM only; nasa-rasi uses the Land Information System.
 
 ## PR 6 (3.1): listing redesign (search, facets, featured)
 
@@ -648,6 +657,14 @@ Done when: the three mockup pages match at 1440 and 390 px, and the shown snippe
 - **Breadcrumb** replaces the Back button and restores the list view.
 - **Coastlines:** Natural Earth 110m (public domain) in `public/`.
 - **Checked:** 74 pages at 1440 and 390 px with no errors or sideways scroll, 8 maps, 74 JSON-LD blocks, and 7 snippets opened lazily (zarr, icechunk, grouped, virtual).
+
+## PR 6c (3.1): UI review fixes (2026-12-01)
+
+Review of the `modernize` preview at 1920, 1366 and 390 px, compared with Earthmover Marketplace, dynamical.org, Planetary Computer and source.coop.
+
+- **Fixed in #196:** sideways scroll on home (`entrySpec` ran `line()` twice, so the spec had no break points); Map section hidden without a viewer; variables table shows 20 rows then "Show all"; code scrolls instead of wrapping in strings; hero min-height removed so "Browse all" sits under the featured cards; facet values with 0 matches disabled; footer says site code is MIT.
+- **Decided:** keep stock photos on cards; no data-rendered thumbnails (user, 2026-12-01).
+- **Later, each needs a go:** compact spec line under the detail title (as Earthmover and dynamical.org do); an "Add your dataset" link; "Open in" links for examples (Colab, Earthmover); `/` to focus search; the header "Datasets" link only matters once there are more pages.
 
 ## PR 7 (4.1 + 4.2 + 5.2): icechunk 2 on OSN with time-series and viz branches
 
