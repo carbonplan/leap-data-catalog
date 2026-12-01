@@ -173,6 +173,7 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
               <DataViewer
                 key={store.id}
                 url={store.url}
+                virtual={store.virtual}
                 bbox={feedstock.bbox}
               />
             </Section>

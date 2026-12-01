@@ -225,6 +225,7 @@ def test_dynamical_items(items: list[dict]) -> None:
     assert data['href'] == 'https://dynamical-noaa-gfs.s3.us-west-2.amazonaws.com/noaa-gfs-analysis/v0.1.0.icechunk'
     assert data['alternate']['s3']['href'] == 's3://dynamical-noaa-gfs/noaa-gfs-analysis/v0.1.0.icechunk'
     assert data['leap:virtual'] is False and by_id['noaa-gfs-analysis-virtual']['assets']['data']['leap:virtual']
+    assert data['leap:viewer'] is False and by_id['noaa-gfs-analysis-virtual']['assets']['data']['leap:viewer']
     wn = by_id['google-weathernext2-forecast-operational-virtual']
     assert wn['assets']['data']['href'].startswith('https://google-weathernext2.r2.dynamical.org/')
     assert 'alternate' not in wn['assets']['data']
@@ -250,6 +251,9 @@ def test_bad_input_fails_the_build(monkeypatch: pytest.MonkeyPatch) -> None:
         bc.keywords({'id': 'x', 'domain': ['space']})
     monkeypatch.setattr(bc, 'fetch_json', lambda url: {'links': []})
     with pytest.raises(ValueError, match='no child collections'):
+        bc.dynamical_collections()
+    monkeypatch.setattr(bc, 'fetch_json', lambda url: {'links': [{'rel': 'child', 'href': 'c'}], 'id': 'renamed'})
+    with pytest.raises(ValueError, match='DYNAMICAL_VIEWER ids'):
         bc.dynamical_collections()
 
 

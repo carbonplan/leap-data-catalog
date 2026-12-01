@@ -10,9 +10,10 @@ const ZarrMapViewer = dynamic(
 
 interface DataViewerProps {
   url: string
+  virtual?: boolean
   bbox: Feedstock['bbox']
 }
 
-export const DataViewer = ({ url, bbox }: DataViewerProps) => (
-  <ZarrMapViewer url={url} bbox={bbox} />
+export const DataViewer = ({ url, virtual, bbox }: DataViewerProps) => (
+  <ZarrMapViewer url={url} virtual={virtual} bbox={bbox} />
 )

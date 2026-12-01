@@ -4,6 +4,7 @@ import { dimensionRows, variableRows } from '../utils/cube.ts'
 import { jsonLd } from '../utils/json-ld.ts'
 import {
   cfDates,
+  cfDurations,
   dataRange,
   fillValue,
   mapBounds,
@@ -62,6 +63,16 @@ test('cf time: units, bigint, calendars JavaScript cannot express', () => {
   assert.equal(cfDates([1], 'days since 2000-01-01', 'noleap'), undefined)
   assert.equal(cfDates([1], 'months since 2000-01-01'), undefined)
   assert.equal(cfDates([1], 'm'), undefined)
+})
+
+test('lead times show as hours', () => {
+  assert.deepEqual(cfDurations([0, 21600, 5400n], 'seconds'), [
+    '+0 h',
+    '+6 h',
+    '+1.5 h',
+  ])
+  assert.equal(cfDurations([1], 'days since 2000-01-01'), undefined)
+  assert.equal(cfDurations([1], undefined), undefined)
 })
 
 test('colour range ignores missing values and outliers', () => {

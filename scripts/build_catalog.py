@@ -66,6 +66,15 @@ KINDS = {'observations', 'derived', 'reanalysis', 'analysis', 'simulation', 'for
 CUBE_VARIABLE_KEYS = ('dimensions', 'type', 'unit', 'long_name', 'comment')
 # dynamical.org Collection fields kept as `leap:<key>` properties.
 DYNAMICAL_PROPS = ('attribution', 'model_id', 'model_name', 'version')
+# Virtual GRIB stores on regular global lat/lon grids: the map viewer decodes one GRIB message per chunk.
+DYNAMICAL_VIEWER = frozenset({
+    'noaa-gfs-analysis-virtual', 'noaa-gfs-forecast-virtual',
+    'noaa-gefs-analysis-0-25-degree-virtual', 'noaa-gefs-forecast-10-day-0-25-degree-virtual',
+    'noaa-gefs-forecast-16-day-0-5-degree-virtual', 'noaa-gefs-forecast-35-day-0-5-degree-virtual',
+    'ecmwf-ifs-ens-forecast-15-day-0-25-degree-virtual', 'ecmwf-ifs-ens-forecast-15-day-0-1-degree-virtual',
+    'ecmwf-ifs-ens-forecast-6-day-0-25-degree-virtual', 'ecmwf-ifs-ens-forecast-6-day-0-1-degree-virtual',
+    'ecmwf-aifs-single-forecast-virtual', 'ecmwf-aifs-ens-forecast-virtual',
+})
 
 
 def https_href(href: str) -> str:
@@ -227,7 +236,10 @@ def dynamical_collections(root: str = DYNAMICAL) -> list[dict]:
     if not children:
         raise ValueError(f"no child collections in {root}")  # else the upload would drop every dynamical item
     with ThreadPoolExecutor(8) as pool:
-        return list(pool.map(fetch_json, children))
+        collections = list(pool.map(fetch_json, children))
+    if missing := DYNAMICAL_VIEWER - {c['id'] for c in collections}:
+        raise ValueError(f"DYNAMICAL_VIEWER ids not in the dynamical.org catalog: {sorted(missing)}")
+    return collections
 
 
 def dynamical_entry(c: dict, now: str) -> dict:
@@ -260,6 +272,7 @@ def dynamical_entry(c: dict, now: str) -> dict:
                 'format': 'icechunk',
                 'name': native.get('title'),
                 'virtual': 'icechunk:virtual_chunk_containers' in native,
+                'viewer': c['id'] in DYNAMICAL_VIEWER,
             }
         ],
     } | {k: summary[k] for k in ('spatial_domain', 'spatial_resolution', 'time_resolution') if k in summary}

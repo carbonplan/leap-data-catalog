@@ -25,6 +25,7 @@ Last updated: 2026-12-01
 | 6d  | Grouped-card click target; optional per-domain photo pool       | 3.1           | -                                | [ ] not started                                                 |
 | 7   | GCS to icechunk 2 on OSN (`main` + `viz` branches), repoint     | 4.1, 4.2, 5.2 | `modernize-07-arco`              | [ ] on hold (2026-11-24)                                        |
 | 8   | Shut down the fly.io services                                   | 5.3           | -                                | [ ]                                                             |
+| 9   | Map previews for 12 dynamical.org virtual GRIB stores           | 5.1           | `modernize-06c-ui-fixes`         | [ ] in #196 with 6c                                             |
 
 Next up:
 
@@ -700,6 +701,21 @@ Review of the `modernize` preview at 1920, 1366 and 390 px, compared with Earthm
 - Confirm with the user, then scale the fly apps to zero. After one quiet week, destroy them.
 
 ---
+
+## PR 9: map previews for dynamical.org virtual GRIB stores (2026-12-01)
+
+Handoff: `docs/handoff-dynamical-maps.md`. The viewer decodes GRIB chunks in the browser with `@mattnucc/gribberish` (WASM), which is loaded only when the store is virtual.
+
+- `scripts/build_catalog.py`: the `DYNAMICAL_VIEWER` set (12 ids: GFS 2, GEFS 4, IFS ENS 4, AIFS 2) sets `viewer`. The crawl raises if an id disappears upstream.
+- Install: npm skips the `wasm32` optional package on every real CPU, and a direct dependency fails with EBADPLATFORM. A `postinstall` script (`npm install --no-save --cpu=wasm32`) adds it after `npm ci` without pruning native packages or touching the lockfile. Tested with a fresh `npm ci`. Vercel runs the same hook.
+- `zarr-map-viewer.tsx`: gribberish 1.11 reads zarrita 0.5's `meta.data_type`, but zarrita 0.7 passes `dataType`. A small shim maps it; report upstream.
+- **No COOP/COEP headers needed.** The decoder works without cross-origin isolation in Chromium, Firefox and WebKit (tested with the headers stripped). So client-side navigation from `/` and the Unsplash photos are unaffected.
+- `lead_time` shows as `+6 h` (`cfDurations` in `utils/map.ts`).
+- Browser checks (Playwright, local parquet): GFS, GEFS 35-day, IFS 0.25 and 0.1, and AIFS draw in all three engines with one ranged GET per frame to the NOAA or ECMWF bucket (ECMWF goes to `storage.googleapis.com/ecmwf-open-data`). On the IFS 0.1 store a lead-time step takes about 0.4 s and the JS heap is about 130 MB, so both 0.1 stores stay in. metaflux and gpcp-daily still draw and load no WASM.
+- The "Has map" facet goes from 6 to 18 datasets (it counts datasets, not stores).
+- Averaged variables (for example `albedo_surface`, first in the GFS list) have no chunk at lead 0, so the viewer opens on `temperature_2m` when a store has it.
+- Known: on 0.1 grids the colour range is sampled near the centre, so the poles saturate.
+- Follow-ups (each needs a go): Lambert grids via proj4; WeatherNext on R2.
 
 ## Verification for every PR
 
