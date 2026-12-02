@@ -34,6 +34,9 @@ export const Header = () => {
           <Link href='/' sx={linkSx}>
             Datasets
           </Link>
+          <Link href='/access' sx={linkSx}>
+            Python access
+          </Link>
           <a href='https://leap.columbia.edu/' sx={linkSx}>
             About LEAP
           </a>

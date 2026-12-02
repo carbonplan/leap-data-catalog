@@ -1,5 +1,8 @@
 import type { Feedstock } from '@/types/types'
 
+export const CATALOG_URL =
+  'https://nyu1.osn.mghpcc.org/leap-pangeo-pipeline/catalog/catalog.parquet'
+
 // In order: a dataset's first domain sets its tint and dot.
 const DOMAINS: Record<string, string> = {
   atmosphere: '#85a2f7',

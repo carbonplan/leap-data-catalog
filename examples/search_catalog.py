@@ -11,9 +11,9 @@ CATALOG = 'https://nyu1.osn.mghpcc.org/leap-pangeo-pipeline/catalog/catalog.parq
 
 
 def show(title: str, items: list[dict]) -> None:
-    print(f"\n{title}: {len(items)} items")
+    print(f'\n{title}: {len(items)} items')
     for item in items:
-        print(f"  {item['id']}: {item['properties']['title']}")
+        print(f'  {item["id"]}: {item["properties"]["title"]}')
 
 
 def main() -> None:
@@ -39,7 +39,7 @@ def main() -> None:
     ).fetchall()
     print(f"\nDuckDB, keyword 'ocean': {len(rows)} rows")
     for id_, title in rows:
-        print(f"  {id_}: {title}")
+        print(f'  {id_}: {title}')
 
     # Find a data href; open it lazily with xarray.
     item = rustac.search_sync(CATALOG, ids=['gpcp-daily'])[0]

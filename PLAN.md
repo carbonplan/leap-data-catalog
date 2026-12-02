@@ -2,37 +2,37 @@
 
 This file holds the working plan and the context any agent or contributor needs to pick up the work. Update the status boxes as PRs land.
 
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 ## Status
 
-| #   | PR                                                              | Covers        | Branch                           | Status                                                          |
-| --- | --------------------------------------------------------------- | ------------- | -------------------------------- | --------------------------------------------------------------- |
-| 0   | Housekeeping: save the reference branch, cut `modernize`        | -             | -                                | [x]                                                             |
-| 0.5 | Design research notes (no code)                                 | 3.1           | -                                | [x] `docs/design-research.md`                                   |
-| 1   | STAC source of truth and stac-geoparquet build                  | 1.1           | `modernize-01-stac-build`        | [x] merged into `modernize` (#185, squash)                      |
-| 2   | Web app reads the STAC parquet; Python snippet; search examples | 1.2, 1.3      | `modernize-02-web-stac`          | [x] merged into `modernize` (#186)                              |
-| 3   | zarr-layer viewer on current stores, ncview-js link removed     | 5.1           | `modernize-03-viewer`            | [x] merged into `modernize` (#187)                              |
-| 3.5 | Quick UI fixes from the first review                            | -             | `modernize-03b-ui-fixes`         | [x] merged into `modernize` (#188); parquet uploaded 2026-11-23 |
-| 4   | Merge dynamical.org STAC; scheduled rebuild                     | 2.1           | `modernize-04-dynamical`         | [x] merged into modernize (#189); first CI upload 2026-11-24    |
-| 4.5 | Bug fixes from the PR 1-4 review                                | -             | `modernize-04b-fixes`            | [x] merged into `modernize` (#190)                              |
-| 4.6 | Look-back review fixes                                          | -             | `modernize-04c-review-fixes`     | [x] merged into `modernize` (#191)                              |
-| 5   | Metadata enrichment, dataset descriptions and titles            | 2.2           | `modernize-05-06b-enrich-detail` | [x] merged into `modernize` (#193, with 6b)                     |
-| 5c  | Copy edit: dataset text, licenses, variable labels              | 2.2           | `modernize-05c-copy-edit`        | [x] merged into `modernize` (#195)                              |
-| 6   | Listing redesign: search, facets, featured (layout C)           | 3.1           | `modernize-06-listing`           | [x] merged into `modernize` (#192)                              |
-| 6b  | Detail page redesign                                            | 3.1           | `modernize-05-06b-enrich-detail` | [x] merged into `modernize` (#193, with 5)                      |
-| 6c  | UI review fixes (overflow, map section, variables, code wrap)   | 3.1           | `modernize-06c-ui-fixes`         | [ ] draft #196                                                  |
-| 6d  | Grouped-card click target; optional per-domain photo pool       | 3.1           | -                                | [ ] not started                                                 |
-| 7   | GCS to icechunk 2 on OSN (`main` + `viz` branches), repoint     | 4.1, 4.2, 5.2 | `modernize-07-arco`              | [ ] on hold (2026-11-24)                                        |
-| 8   | Shut down the fly.io services                                   | 5.3           | -                                | [ ]                                                             |
-| 9   | Map previews for 12 dynamical.org virtual GRIB stores           | 5.1           | `modernize-06c-ui-fixes`         | [ ] in #196 with 6c                                             |
+| #   | PR                                                               | Covers        | Branch                           | Status                                                          |
+| --- | ---------------------------------------------------------------- | ------------- | -------------------------------- | --------------------------------------------------------------- |
+| 0   | Housekeeping: save the reference branch, cut `modernize`         | -             | -                                | [x]                                                             |
+| 0.5 | Design research notes (no code)                                  | 3.1           | -                                | [x] `docs/design-research.md`                                   |
+| 1   | STAC source of truth and stac-geoparquet build                   | 1.1           | `modernize-01-stac-build`        | [x] merged into `modernize` (#185, squash)                      |
+| 2   | Web app reads the STAC parquet; Python snippet; search examples  | 1.2, 1.3      | `modernize-02-web-stac`          | [x] merged into `modernize` (#186)                              |
+| 3   | zarr-layer viewer on current stores, ncview-js link removed      | 5.1           | `modernize-03-viewer`            | [x] merged into `modernize` (#187)                              |
+| 3.5 | Quick UI fixes from the first review                             | -             | `modernize-03b-ui-fixes`         | [x] merged into `modernize` (#188); parquet uploaded 2026-11-23 |
+| 4   | Merge dynamical.org STAC; scheduled rebuild                      | 2.1           | `modernize-04-dynamical`         | [x] merged into modernize (#189); first CI upload 2026-11-24    |
+| 4.5 | Bug fixes from the PR 1-4 review                                 | -             | `modernize-04b-fixes`            | [x] merged into `modernize` (#190)                              |
+| 4.6 | Look-back review fixes                                           | -             | `modernize-04c-review-fixes`     | [x] merged into `modernize` (#191)                              |
+| 5   | Metadata enrichment, dataset descriptions and titles             | 2.2           | `modernize-05-06b-enrich-detail` | [x] merged into `modernize` (#193, with 6b)                     |
+| 5c  | Copy edit: dataset text, licenses, variable labels               | 2.2           | `modernize-05c-copy-edit`        | [x] merged into `modernize` (#195)                              |
+| 6   | Listing redesign: search, facets, featured (layout C)            | 3.1           | `modernize-06-listing`           | [x] merged into `modernize` (#192)                              |
+| 6b  | Detail page redesign                                             | 3.1           | `modernize-05-06b-enrich-detail` | [x] merged into `modernize` (#193, with 5)                      |
+| 6c  | UI review fixes (overflow, map section, variables, code wrap)    | 3.1           | `modernize-06c-ui-fixes`         | [x] merged into `modernize` (#196)                              |
+| 6d  | Grouped-card click target; optional per-domain photo pool        | 3.1           | -                                | [ ] not started                                                 |
+| 7   | icechunk 2 on OSN (web `main`, optional `timeseries`), repoint   | 4.1, 4.2, 5.2 | `modernize-07-arco`              | [ ] on hold (2026-11-24)                                        |
+| 8   | Shut down the fly.io services                                    | 5.3           | -                                | [ ]                                                             |
+| 9   | Map previews for 12 dynamical.org virtual GRIB stores            | 5.1           | `modernize-06c-ui-fixes`         | [x] merged into `modernize` (#196, with 6c)                     |
+| 10  | Cleanup, dep bumps (maplibre 6, zarr-layer 0.12), `/access` page | 1.3           | `modernize-10-cleanup`           | [ ] local, not committed                                        |
 
 Next up:
 
-1. Review #196 (PR 6c) on its Vercel preview, especially map pages other than metaflux. Merge into `modernize`.
-2. PR 6d: grouped cards should expand only from the toggle line, not the whole card. Optional: about 30 stock photos picked by domain (the user wants stock photos, not data renders).
-3. Check the `modernize` preview (draft #194): featured order, one LEAP and one dynamical page, one map. The user decides when to deploy by merging #194 into `main`.
-4. PR 8 starts after that deploy. PR 7 stays on hold.
+1. PR 6d: grouped cards should expand only from the toggle line, not the whole card. Optional: about 30 stock photos picked by domain (the user wants stock photos, not data renders).
+2. Check the `modernize` preview (draft #194): featured order, one LEAP and one dynamical page, one map. The user decides when to deploy by merging #194 into `main`.
+3. PR 8 starts after that deploy. PR 7 stays on hold.
 
 Small follow-ups:
 
@@ -72,7 +72,7 @@ Pangeo-forge is no longer used, and the format is bespoke. The site also depends
 1. A standard STAC catalog, stored as one stac-geoparquet file, that both the site and Python users can read.
 2. The dynamical.org datasets merged in, to widen the public dataset options.
 3. Better metadata, keyword facets and fast search, with a light "featured" ranking.
-4. LEAP public datasets moved from GCS to OSN as icechunk 2 repos. Each repo has a time-series branch and a web-viz branch.
+4. LEAP public datasets moved from GCS to OSN as icechunk 2 repos. Each repo has a web-map `main` branch (pyramids where needed) and, where useful, a `timeseries` branch.
 5. A zarr-layer viewer reading icechunk directly, with the fly.io services shut down.
 
 ### What `main` looks like today
@@ -676,23 +676,76 @@ Review of the `modernize` preview at 1920, 1366 and 390 px, compared with Earthm
 - **Not checked in a browser:** the `derived` facet value and card layout with the new text.
 - **dynamical.org (report only):** titles carry "virtual", which the LEAP title rule bans; variants share identical summaries. CHIRPS is listed twice: LEAP `chirps-daily` and dynamical "UCSB CHC CHIRPS analysis" (final and preliminary).
 
-## PR 7 (4.1 + 4.2 + 5.2): icechunk 2 on OSN with time-series and viz branches
+## PR 7 (4.1 + 4.2 + 5.2): icechunk 2 on OSN with web-map and optional time-series branches
 
 **On hold (2026-11-24, user decision).** Do not start rewrites or transfers until the user says so.
 
-1. **Checklist (go/no-go gate).** Inventory every LEAP GCS store: size, zarr version, chunking, CRS, and whether it is curvilinear.
-   - Reuse the existing inventory artifact (https://claude.ai/artifact/MpdE8NrcK1sLpVN5LanS8W) where it is still valid.
-   - The user approves a per-dataset list.
+1. **Checklist (go/no-go gate).** Inventory every LEAP store: size, zarr version, chunking, CRS, and whether it is curvilinear.
+   - Done as a script; see "Storage inventory" below. The user approves a per-dataset list from it.
 2. **Migrate.** Add `scripts/migrate_dataset.py <id>`, adapting `build_pyramids.py` from the reference branch. It runs on Coiled only.
    - Output repo: `s3://leap-pangeo-pipeline/arco/<id>.icechunk`.
-   - Branch `main`: time-series chunking and sharding chosen by spacetimer. Check the spacetimer API before writing code.
-   - Branch `viz`: spatial chunks for web display. High-res rectilinear datasets get topozarr pyramids (pin `topozarr==0.2.0` or newer after checking). Curvilinear datasets get no pyramid.
+   - Branch `main`: web-map chunking by default (changed 2026-12-01, see the decision matrix below). Pyramids where the grid needs them.
+   - Optional branch `timeseries`: only for datasets where long point or regional time series are a main use.
+   - Chunk and shard shapes come from spacetimer (`spacetimer.recommend(ds, mode)`, modes `time`, `space`, `balanced`, `web`; `spacetimer.report(ds, encoding)` counts chunks read per map and per time series). https://github.com/norlandrhagen/spacetimer
+   - High-res rectilinear datasets get topozarr pyramids (`topozarr>=0.4.1`, the `arco` dependency group in `pyproject.toml`). Curvilinear datasets get no pyramid.
    - Virtualize instead of rewriting where the source chunks are already good and the original is kept (corrdiff, llc4320). Never delete the originals.
 3. **Verify.** Open both branches and compare a sample of values against the source. Record the result in `catalog/arco.json`.
 4. **Repoint.** For verified datasets only:
-   - Add icechunk assets, with `roles: [data]` for the `main` branch and `roles: [visual]` for the `viz` branch, each recording its branch.
-   - Switch the viewer to read the `viz` branch through `icechunk-js` (see the gotcha above).
+   - Add icechunk assets, with `roles: [data, visual]` for `main` and `roles: [data]` for `timeseries` where it exists, each recording its branch.
+   - The viewer reads `main` through `icechunk-js` (see the gotcha above).
 5. This PR can be split into batches of datasets if it gets too large.
+
+### Storage inventory (2026-12-01)
+
+- **Script:** `uv run scripts/inventory.py` (about 2.5 min). Metadata reads and anonymous object listings only. `--only <ids>` for some datasets, `--html-only` to rebuild the page from the saved JSON, `--out-dir` for the output folder (default: repo root, gitignored).
+  - Files: `scripts/inventory.py`, `scripts/inventory_template.html`, `tests/test_inventory.py`. Writes `inventory.json` and `inventory.html`.
+  - Scope: LEAP buckets only (bucket name starts with `leap-`: OSN `leap-pangeo-*`, GCS `leap-*`). External stores in the catalog (era5, cm26, ldeo-hpd, glad, nasa-rasi, nex-gddp) are left out.
+  - Status is a hint: `transfer` (LEAP bucket off OSN), `rewrite` (zarr v2 or icechunk v1 on OSN), `rechunk` (a stored object, the shard when sharded, over 100 MB, or every object under 1 MB), `leave` (virtual), `keep`.
+- **Page:** https://claude.ai/artifact/MpdE8NrcK1sLpVN5LanS8W (private; version 5 replaces the hand-built 2026-10-14 survey).
+- **Findings** (33 stores, all in OSN `leap-pangeo-pipeline`; the catalog points at no LEAP GCS bucket):
+  - Rewrite (zarr v2): chirps-daily (65 GB), modis-lai (16 GB), casm (11 GB). All three also have 100-330 MB chunks.
+  - Rechunk: ostia (zarr v3, 246 GB, 115-260 MB chunks). ceres-ebaf `record-mean` (0.3 MB, tiny; low priority).
+  - Leave: corrdiff-nyc and llc4320-agulhas (virtual over the originals).
+  - Keep: the rest are icechunk 2 with inner chunks of 0.5 MB or less in shards of about 100 MB. climsim, gotm, grace and enatl60-60m moved to `arco/` since October.
+  - Not listed: anonymous listing of ldeo-hpd's bucket fails; it is external anyway.
+
+### Decision matrix (ideas, 2026-12-01; not started)
+
+Per dataset, answer two questions. Default chunking is for web maps (zarr-layer); a time-series branch is the exception.
+
+1. **Pyramid?** Add topozarr multiscales when the grid is rectilinear and at least about 2048 px wide; zoomed out, a full-res global map would read hundreds of chunks.
+2. **Time-series branch?** Add a `timeseries` branch (spacetimer `time` mode) only when long point or regional time series are a main use and the web layout makes them slow. Check with `spacetimer.report` on the `main` layout first; shards may already make it fast enough.
+
+First pass from the inventory (grid is x by y):
+
+| Dataset                                          | Grid                     | Now                    | Pyramid                        | Time-series branch                    |
+| ------------------------------------------------ | ------------------------ | ---------------------- | ------------------------------ | ------------------------------------- |
+| ostia                                            | 7200 x 3600, 15340 days  | zarr v3, 115-260 MB    | yes                            | candidate (daily SST since 1982)      |
+| chirps-daily                                     | 7200 x 2000, 16010 days  | zarr v2, 115 MB        | yes                            | candidate (precip at stations/basins) |
+| modis-lai                                        | 7200 x 3600, 874 steps   | zarr v2, 104 MB        | yes                            | probably not                          |
+| lcspp-avhrr                                      | 7200 x 3600, 1008 steps  | icechunk 2, web chunks | yes (map on today, no pyramid) | probably not                          |
+| enatl60 (60m, 600m)                              | 8354 x 4729, curvilinear | icechunk 2, web chunks | no (curvilinear)               | no                                    |
+| pisco-eo                                         | 1422 x 1982, regional    | icechunk 2, web chunks | maybe (borderline)             | candidate (36 years daily)            |
+| metaflux daily                                   | 1440 x 720, 7670 days    | icechunk 2, web chunks | no                             | candidate                             |
+| gpcp-daily                                       | 360 x 180, 10378 days    | icechunk 2, web chunks | no                             | maybe (small; one shard set is cheap) |
+| casm                                             | 1298 x 511               | zarr v2, 329 MB        | no                             | maybe                                 |
+| glab-vod, pisco-tmax, grace, ceres, pco2-testbed | 1° to 0.25°              | icechunk 2, web chunks | no                             | no                                    |
+| climsim, gotm, caravan                           | not a map                | icechunk 2 / zarr v3   | n/a                            | n/a; caravan is already per-basin     |
+| srtm-dem                                         | 32 tiles of 3601 x 3601  | icechunk 2             | no (tiles, not a mosaic)       | n/a                                   |
+
+**Visualization hints (user, 2026-12-01).** Every web-map copy, pyramid or flat, gets per-variable colormap hints from topozarr (https://carbonplan.github.io/topozarr/usage/#visualization-hints).
+
+- API (topozarr 0.4.1 source; `layer_hints` exists since 0.0.6): `layer_hints={var: ZarrLayerVarConfig(colormap=..., clim=[lo, hi])}` (`topozarr.metadata`), passed to `create_pyramid(...)` or `create_geozarr_metadata(...)` for a flat store. They are written to the root group attrs as `"zarr-layer": {var: {"clim": [...], "colormap": ...}}`. Data is unchanged.
+- topozarr does not compute `clim`; we do. Use xarray's `robust=True` rule: the 2nd and 98th percentiles (`xarray.plot` `ROBUST_PERCENTILE = 2.0`), NaNs and fill values dropped. Compute it on the Coiled VM from a sample (for example a few time slices spread over the record), not the full array. Record the sample used.
+- Colormap per variable: a sequential map by default, a diverging map centered on 0 for anomalies and signed fluxes. Pick from the `@carbonplan/colormaps` names zarr-layer accepts.
+- Viewer: read `zarr-layer` hints when present; keep today's client-side 2-98 percentile of the first slice (PR 6b) as the fallback. GRACE and MetaFlux (PR 4.6 notes) are the first checks.
+- Pinned `topozarr>=0.4.1` (latest, 2026-12-01) in the `arco` dependency group: `uv run --group arco ...`. The `dev` group and CI do not install it. It needs Python 3.12+, so the requirement has a `python_version >= '3.12'` marker (the project allows 3.11).
+
+Next steps when PR 7 starts:
+
+- Run `spacetimer.report` on each candidate's current layout (lazy, local) to see chunks read per map and per time series.
+- Ask the user which datasets have time-series users before building any `timeseries` branch.
+- Add pyramid and time-series columns to `scripts/inventory.py` once the rules are settled.
 
 ## PR 8 (5.3): shut down the fly.io services
 
@@ -704,7 +757,7 @@ Review of the `modernize` preview at 1920, 1366 and 390 px, compared with Earthm
 
 ## PR 9: map previews for dynamical.org virtual GRIB stores (2026-12-01)
 
-Handoff: `docs/handoff-dynamical-maps.md`. The viewer decodes GRIB chunks in the browser with `@mattnucc/gribberish` (WASM), which is loaded only when the store is virtual.
+The viewer decodes GRIB chunks in the browser with `@mattnucc/gribberish` (WASM), which is loaded only when the store is virtual.
 
 - `scripts/build_catalog.py`: the `DYNAMICAL_VIEWER` set (12 ids: GFS 2, GEFS 4, IFS ENS 4, AIFS 2) sets `viewer`. The crawl raises if an id disappears upstream.
 - Install: npm skips the `wasm32` optional package on every real CPU, and a direct dependency fails with EBADPLATFORM. A `postinstall` script (`npm install --no-save --cpu=wasm32`) adds it after `npm ci` without pruning native packages or touching the lockfile. Tested with a fresh `npm ci`. Vercel runs the same hook.
@@ -725,6 +778,6 @@ Handoff: `docs/handoff-dynamical-maps.md`. The viewer decodes GRIB chunks in the
 
 ## Open questions
 
-- The spacetimer API and its recommended encodings (PR 7).
+- spacetimer settings per dataset (PR 7). The API is known; see the decision matrix.
 - OSN CORS preflights deny every origin except production and allow no request headers. Simple GETs work everywhere, so this only matters if a client starts sending suffix ranges or custom headers. Ask the admins to allow `Range` in preflights? (low priority)
-- Whether to keep, add a `viz` branch to, or rebuild the 8 existing single-branch ARCO repos (PR 7).
+- Whether to keep, add pyramids or a `timeseries` branch to, or rebuild the 8 existing single-branch ARCO repos (PR 7).
