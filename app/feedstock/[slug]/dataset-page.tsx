@@ -168,9 +168,16 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
             {examples.length > 0 && <LinkList links={examples} />}
           </Section>
 
-          <Section title='Map'>
-            <DataViewer key={store.id} store={store} bbox={feedstock.bbox} />
-          </Section>
+          {store.viewer && (
+            <Section title='Map'>
+              <DataViewer
+                key={store.id}
+                url={store.url}
+                virtual={store.virtual}
+                bbox={feedstock.bbox}
+              />
+            </Section>
+          )}
 
           <Section title='About'>
             <p

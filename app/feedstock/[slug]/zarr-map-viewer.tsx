@@ -1,6 +1,12 @@
 'use client'
 import { Feedstock } from '@/types/types'
-import { cfDates, dataRange, mapBounds, sampleBox } from '@/utils/map'
+import {
+  cfDates,
+  cfDurations,
+  dataRange,
+  mapBounds,
+  sampleBox,
+} from '@/utils/map'
 import {
   arraysFromStore,
   withFillValues,
@@ -54,8 +60,12 @@ async function coordLabels(store: any, coord: ArrayMeta): Promise<string[]> {
   })
   const { data } = await zarr.get(array)
   const { units, calendar } = coord.attrs ?? {}
-  const dates = cfDates(data as ArrayLike<number>, units, calendar)
-  return dates ?? Array.from(data as ArrayLike<number>, String)
+  const values = data as ArrayLike<number>
+  return (
+    cfDates(values, units, calendar) ??
+    cfDurations(values, units) ??
+    Array.from(values, String)
+  )
 }
 
 // A grid larger than this is sampled around its centre to find the colour range.
@@ -78,12 +88,31 @@ async function layerRange(
   return dataRange(result[variable.path] as number[])
 }
 
+// Virtual dynamical.org stores point at GRIB messages; the WASM decoder loads only for them.
+// shortcut: gribberish 1.11 reads zarrita 0.5's `meta.data_type`; zarrita 0.7 passes `dataType`. Drop once upstream reads both.
+const registerGrib = (registry: Map<string, () => Promise<unknown>>) =>
+  registry.set('gribberish', async () => {
+    const { GribberishCodec } = await import('@mattnucc/gribberish/zarr')
+    return {
+      fromConfig: (config: any, meta: any) =>
+        GribberishCodec.fromConfig(config, {
+          ...meta,
+          data_type: meta.data_type ?? meta.dataType,
+        }),
+    }
+  })
+
 interface ZarrMapViewerProps {
   url: string
+  virtual?: boolean
   bbox: Feedstock['bbox']
 }
 
-export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({ url, bbox }) => {
+export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
+  url,
+  virtual,
+  bbox,
+}) => {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<any>(null)
   const layerRef = useRef<any>(null)
@@ -171,10 +200,12 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({ url, bbox }) => {
         })
 
         // Load the layer class here too, so layers are built synchronously with current state.
-        const [{ IcechunkStore }, { ZarrLayer }] = await Promise.all([
-          import('icechunk-js'),
-          import('@carbonplan/zarr-layer'),
-        ])
+        const [{ IcechunkStore }, { ZarrLayer, codecRegistry }] =
+          await Promise.all([
+            import('icechunk-js'),
+            import('@carbonplan/zarr-layer'),
+          ])
+        if (virtual) registerGrib(codecRegistry)
         const store = await IcechunkStore.open(url, {
           signal: ac.signal,
         })
@@ -182,7 +213,10 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({ url, bbox }) => {
         storeRef.current = withFillValues(store)
         layerClassRef.current = ZarrLayer
         const found = arraysFromStore(store)
-        const first = found.find(renderable)
+        // Forecast stores list averaged fields first, which have no chunk at lead 0.
+        const first =
+          found.find((v) => v.name === 'temperature_2m' && renderable(v)) ??
+          found.find(renderable)
         setArrays(found)
         if (first) selectVariable(first)
         setStoreReady(true)
@@ -216,7 +250,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({ url, bbox }) => {
       mapRef.current = null
       storeRef.current = null
     }
-  }, [url, selectVariable])
+  }, [url, virtual, selectVariable])
 
   // (Re)create the layer when the variable changes.
   useEffect(() => {

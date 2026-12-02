@@ -19,6 +19,9 @@ export const CodeBlock = ({ code }: { code: string }) => {
           m: 0,
           pr: 8,
           fontSize: 1,
+          // Scroll instead of wrapping, so string literals stay on one line.
+          whiteSpace: 'pre',
+          overflowX: 'auto',
           '@media (max-width: 600px)': { pt: '52px', pr: 3 },
         },
       }}

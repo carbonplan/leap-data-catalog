@@ -35,6 +35,19 @@ export const cfDates = (
   })
 }
 
+/** Hour offsets (`+6 h`) of a duration coordinate such as a forecast lead time, or undefined if `units` is not a time unit. */
+export const cfDurations = (
+  values: ArrayLike<number | bigint>,
+  units: unknown,
+): string[] | undefined => {
+  const ms = MS[String(units).replace(/s$/, '')]
+  if (!ms) return undefined
+  return Array.from(
+    values,
+    (v) => `+${+((Number(v) * ms) / 36e5).toFixed(2)} h`,
+  )
+}
+
 /** 2nd to 98th percentile of the finite values; undefined when there is no spread. */
 export const dataRange = (values: number[]): [number, number] | undefined => {
   const finite = Float64Array.from(values.filter(Number.isFinite)).sort()

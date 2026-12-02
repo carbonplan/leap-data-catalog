@@ -147,3 +147,17 @@ test('first domain follows the fixed order', () => {
   assert.equal(domainColor(['carbon', 'ocean']), domainColor(['ocean']))
   assert.equal(domainColor(['x']), '#a9b4c4')
 })
+
+test('spec line wraps between parts and after commas, not inside parts', () => {
+  const s = entrySpec({
+    title: '',
+    items: [
+      item('x', {
+        spatialResolution: '0.1° ocean, 1° air',
+        ...years(120, 200),
+      }),
+    ],
+  })
+  assert.ok(!s.includes(' · '), s)
+  assert.ok(s.includes('ocean, 1°'), s)
+})

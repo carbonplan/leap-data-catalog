@@ -6,6 +6,7 @@ import { ReactNode, useState } from 'react'
 import { ThemeUICSSObject } from 'theme-ui'
 
 const FILTER_ABOVE = 8
+const SHOW_FIRST = 20
 
 const tableSx: ThemeUICSSObject = {
   width: '100%',
@@ -65,6 +66,7 @@ const Table = ({
 
 export const Variables = ({ cube }: { cube?: Cube }) => {
   const [query, setQuery] = useState('')
+  const [showAll, setShowAll] = useState(false)
   if (!cube)
     return (
       <p sx={{ m: 0, fontSize: 1, color: 'secondary' }}>
@@ -72,7 +74,9 @@ export const Variables = ({ cube }: { cube?: Cube }) => {
       </p>
     )
   const count = Object.keys(cube['cube:variables']).length
-  const rows = variableRows(cube, query)
+  const all = variableRows(cube, query)
+  const capped = !showAll && !query.trim() && all.length > SHOW_FIRST
+  const rows = capped ? all.slice(0, SHOW_FIRST) : all
 
   return (
     <>
@@ -125,6 +129,15 @@ export const Variables = ({ cube }: { cube?: Cube }) => {
           </tr>
         )}
       </Table>
+      {capped && (
+        <button
+          type='button'
+          onClick={() => setShowAll(true)}
+          sx={{ ...controlSx, justifySelf: 'start' }}
+        >
+          Show all {count} variables
+        </button>
+      )}
     </>
   )
 }

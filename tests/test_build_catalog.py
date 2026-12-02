@@ -83,7 +83,7 @@ def test_cubes_validate(items: list[dict]) -> None:
     check = jsonschema.validators.validator_for(schema)(fields, registry=REGISTRY)
     for item in items:
         cube = json.loads(item['properties'].get('leap:cube', '{}'))
-        if item['properties']['leap:source'] == 'leap':
+        if item['properties']['leap:source'] != 'dynamical':
             assert set(cube) == set(item['assets']), item['id']  # run scripts/enrich_datasets.py for a new store
         for c in cube.values():
             check.validate(c)
@@ -124,7 +124,7 @@ def test_references_and_maintainers(items: list[dict]) -> None:
     assert [ln['title'] for ln in casm['links'] if ln['rel'] == 'cite-as'][0] == 'CASM data (Zenodo)'
     assert {'name': 'Mitra Cattry', 'github': 'mitraA90'} in casm['properties']['leap:maintainers']
     for item in items:
-        if item['properties']['leap:source'] == 'leap':
+        if item['properties']['leap:source'] != 'dynamical':
             assert any(ln['rel'] in ('cite-as', 'about') for ln in item['links']), item['id']
 
 
@@ -225,6 +225,7 @@ def test_dynamical_items(items: list[dict]) -> None:
     assert data['href'] == 'https://dynamical-noaa-gfs.s3.us-west-2.amazonaws.com/noaa-gfs-analysis/v0.1.0.icechunk'
     assert data['alternate']['s3']['href'] == 's3://dynamical-noaa-gfs/noaa-gfs-analysis/v0.1.0.icechunk'
     assert data['leap:virtual'] is False and by_id['noaa-gfs-analysis-virtual']['assets']['data']['leap:virtual']
+    assert data['leap:viewer'] is False and by_id['noaa-gfs-analysis-virtual']['assets']['data']['leap:viewer']
     wn = by_id['google-weathernext2-forecast-operational-virtual']
     assert wn['assets']['data']['href'].startswith('https://google-weathernext2.r2.dynamical.org/')
     assert 'alternate' not in wn['assets']['data']
@@ -250,6 +251,9 @@ def test_bad_input_fails_the_build(monkeypatch: pytest.MonkeyPatch) -> None:
         bc.keywords({'id': 'x', 'domain': ['space']})
     monkeypatch.setattr(bc, 'fetch_json', lambda url: {'links': []})
     with pytest.raises(ValueError, match='no child collections'):
+        bc.dynamical_collections()
+    monkeypatch.setattr(bc, 'fetch_json', lambda url: {'links': [{'rel': 'child', 'href': 'c'}], 'id': 'renamed'})
+    with pytest.raises(ValueError, match='DYNAMICAL_VIEWER ids'):
         bc.dynamical_collections()
 
 
