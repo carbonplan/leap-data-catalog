@@ -1,5 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { CodeBlock } from '@/components/code-block'
+import Link from 'next/link'
 
 export const QueryBlock = ({ catalogUrl }: { catalogUrl: string }) => (
   <details sx={{ mt: '34px', border: '1px solid', borderColor: 'line' }}>
@@ -15,5 +16,9 @@ for item in items:
     print(item['id'], item['properties']['title'])
 `}
     />
+    <p sx={{ m: 0, px: '14px', py: '9px', fontSize: 1 }}>
+      More examples, including DuckDB and pandas:{' '}
+      <Link href='/access'>Programmatic access</Link>
+    </p>
   </details>
 )

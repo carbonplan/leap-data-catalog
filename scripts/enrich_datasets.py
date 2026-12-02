@@ -23,11 +23,10 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 import yaml
+from build_catalog import DATASETS, METADATA, S3_REGIONS, https_href
 from obstore.store import HTTPStore, S3Store
 from zarr.abc.store import Store
 from zarr.storage import ObjectStore
-
-from build_catalog import DATASETS, METADATA, S3_REGIONS, https_href
 
 OSN = 'https://nyu1.osn.mghpcc.org'
 LAT = ('lat', 'latitude', 'ylat', 'grid_yt', 'yt_ocean')
@@ -47,16 +46,22 @@ def s3_location(href: str) -> tuple[str, str, dict]:
 def icechunk_store(store: dict) -> Store:
     bucket, prefix, where = s3_location(store['href'])
     storage = icechunk.s3_storage(
-        bucket=bucket, prefix=prefix, region=where['region'], endpoint_url=where.get('endpoint'),
-        force_path_style=True, anonymous=True,
+        bucket=bucket,
+        prefix=prefix,
+        region=where['region'],
+        endpoint_url=where.get('endpoint'),
+        force_path_style=True,
+        anonymous=True,
     )
     config = icechunk.Repository.fetch_config(storage)
     containers = (config.virtual_chunk_containers if config else None) or {}
     # Same anonymous access as the catalog's snippet: coords of a virtual store may be virtual chunks too.
-    creds = icechunk.containers_credentials({
-        p: icechunk.Credentials.HttpAccess() if p.startswith('http') else icechunk.s3_anonymous_credentials()
-        for p in containers
-    })
+    creds = icechunk.containers_credentials(
+        {
+            p: icechunk.Credentials.HttpAccess() if p.startswith('http') else icechunk.s3_anonymous_credentials()
+            for p in containers
+        }
+    )
     return icechunk.Repository.open(storage, authorize_virtual_chunk_access=creds).readonly_session('main').store
 
 
@@ -90,7 +95,7 @@ def zarr_kwargs(store: dict) -> dict:
 def iso(t: object) -> str:
     """UTC RFC 3339 string for a numpy or cftime datetime."""
     s = t.isoformat() if isinstance(t, cftime.datetime) else pd.Timestamp(t).isoformat()
-    return f"{s[:19]}Z"
+    return f'{s[:19]}Z'
 
 
 def is_time(c: xr.DataArray) -> bool:
@@ -107,8 +112,8 @@ def time_label(seconds: float) -> str:
         if abs(days - d) <= tol:
             return label
     if days >= 1:
-        return f"{days:g} days"
-    return f"{seconds / 3600:g} hours" if seconds >= 3600 else f"{round(seconds / 60):g} minutes"
+        return f'{days:g} days'
+    return f'{seconds / 3600:g} hours' if seconds >= 3600 else f'{round(seconds / 60):g} minutes'
 
 
 def dimension(ds: xr.Dataset, name: str) -> dict:
@@ -142,7 +147,9 @@ def variable(v: xr.DataArray) -> dict:
 
 def bbox(ds: xr.Dataset) -> tuple[list[float], float] | None:
     """Bounds and latitude spacing from 1D lat/lon coordinates."""
-    lat, lon = (next((ds.coords[n] for n in names if n in ds.coords and ds.coords[n].ndim == 1), None) for names in (LAT, LON))
+    lat, lon = (
+        next((ds.coords[n] for n in names if n in ds.coords and ds.coords[n].ndim == 1), None) for names in (LAT, LON)
+    )
     if lat is None or lon is None or lat.size < 2:
         return None
     la, lo = lat.values.astype(float), lon.values.astype(float)
@@ -157,8 +164,10 @@ def bbox(ds: xr.Dataset) -> tuple[list[float], float] | None:
 
 def time_range(ds: xr.Dataset) -> dict:
     if 'valid_time_start' in ds.attrs:  # ARCO ERA5 pre-allocates 1900-2050
-        return {'start': f"{ds.attrs['valid_time_start']}T00:00:00Z", 'end': f"{ds.attrs['valid_time_stop']}T23:00:00Z"}
-    name = next((d for d in ('time', 'date') if d in ds.coords and ds.coords[d].ndim == 1 and is_time(ds.coords[d])), None)
+        return {'start': f'{ds.attrs["valid_time_start"]}T00:00:00Z', 'end': f'{ds.attrs["valid_time_stop"]}T23:00:00Z'}
+    name = next(
+        (d for d in ('time', 'date') if d in ds.coords and ds.coords[d].ndim == 1 and is_time(ds.coords[d])), None
+    )
     if name is None:
         return {}
     t = np.sort(decode(ds.coords[name]))
@@ -182,7 +191,7 @@ def describe(ds: xr.Dataset) -> dict:
         out['cube:dimensions']['time']['extent'] = [out['start'], out['end']]
     if found := bbox(ds):
         out['bbox'], step = found
-        out['spatial_resolution'] = f"{step:.3g}°"
+        out['spatial_resolution'] = f'{step:.3g}°'
     if freq := frequency(ds):
         out['time_resolution'] = freq
     return out
@@ -201,23 +210,26 @@ def main() -> None:
         if args.only and entry['id'] not in args.only:
             continue
         for store in entry['stores']:
-            key = f"{entry['id']}/{store['key']}"
+            key = f'{entry["id"]}/{store["key"]}'
             try:
                 ds = open_store(store)
                 meta[key] = describe(ds)
             except Exception as err:  # one unreachable store must not lose the others; it keeps its old entry
                 failed.append(key)
-                print(f"FAIL {key}: {type(err).__name__}: {str(err)[:300]}", flush=True)
+                print(f'FAIL {key}: {type(err).__name__}: {str(err)[:300]}', flush=True)
                 continue
             attrs[key] = {'global': ds.attrs, 'variables': {k: v.attrs for k, v in ds.data_vars.items()}}
             m = meta[key]
-            print(f"ok   {key}: {dict(ds.sizes)} {len(ds.data_vars)} vars {m.get('spatial_resolution')} "
-                  f"{m.get('time_resolution')} {m.get('start')} {m.get('end')} {m.get('bbox')}", flush=True)
+            print(
+                f'ok   {key}: {dict(ds.sizes)} {len(ds.data_vars)} vars {m.get("spatial_resolution")} '
+                f'{m.get("time_resolution")} {m.get("start")} {m.get("end")} {m.get("bbox")}',
+                flush=True,
+            )
 
     METADATA.write_text(json.dumps(meta, indent=1, sort_keys=True) + '\n')
     if args.attrs_out:
         args.attrs_out.write_text(json.dumps(attrs, indent=1, default=str))
-    print(f"wrote {len(meta)} stores -> {METADATA}; failed: {failed or 'none'}")
+    print(f'wrote {len(meta)} stores -> {METADATA}; failed: {failed or "none"}')
 
 
 if __name__ == '__main__':

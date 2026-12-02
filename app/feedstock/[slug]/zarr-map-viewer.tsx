@@ -158,6 +158,11 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
       try {
         const mod: any = await import('maplibre-gl')
         const maplibregl = mod.default ?? mod
+        // maplibre 6 looks for its worker next to its own file, which the bundler moves.
+        maplibregl.setWorkerUrl(
+          new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url)
+            .href,
+        )
         if (cancelled || !containerRef.current) return
         const map = new maplibregl.Map({
           container: containerRef.current,

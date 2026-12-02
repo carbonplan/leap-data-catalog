@@ -6,12 +6,9 @@ import {
   Provider,
   Store,
 } from '@/types/types'
-import { compareTitles, domainColor } from '@/utils/listing'
+import { CATALOG_URL, compareTitles, domainColor } from '@/utils/listing'
 import { getThumbnail } from '@/utils/thumbnail'
 import { parquetReadObjects } from 'hyparquet'
-
-const defaultCatalogUrl =
-  'https://nyu1.osn.mghpcc.org/leap-pangeo-pipeline/catalog/catalog.parquet'
 
 // hyparquet fills every key of a union struct, so absent assets and fields are null.
 type Nullable<T> = { [K in keyof T]: T[K] | null }
@@ -173,7 +170,7 @@ const toDetail = (
 }
 
 async function load() {
-  const url = process.env.CATALOG_URL || defaultCatalogUrl
+  const url = process.env.CATALOG_URL || CATALOG_URL
 
   try {
     // The file is small (~310 KB): fetch it whole so Next caches it for an hour.

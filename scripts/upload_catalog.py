@@ -40,13 +40,13 @@ def is_parquet(data: bytes) -> bool:
 def main(path: Path) -> None:
     data = path.read_bytes()
     if not is_parquet(data):
-        sys.exit(f"refusing to upload {path}: not a parquet file")
+        sys.exit(f'refusing to upload {path}: not a parquet file')
     try:
         store = S3Store(BUCKET, endpoint=OSN, region='us-east-1', virtual_hosted_style_request=False)
         store.put(KEY, data)
     except Exception as e:  # print a scrubbed message only, never the traceback
-        sys.exit(scrub(f"upload failed: {type(e).__name__}: {e}"))
-    print(f"uploaded {len(data)} bytes -> {OSN}/{BUCKET}/{KEY}")
+        sys.exit(scrub(f'upload failed: {type(e).__name__}: {e}'))
+    print(f'uploaded {len(data)} bytes -> {OSN}/{BUCKET}/{KEY}')
 
 
 if __name__ == '__main__':
