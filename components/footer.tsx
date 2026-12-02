@@ -39,13 +39,23 @@ export const Footer = () => {
         </Column>
         <Column start={[1, 5, 7, 7]} width={[6, 4, 5, 5]}>
           <Box sx={{ mt: [3, 0, 0, 0] }}>
-            <Text>© {new Date().getFullYear()}, LEAP-STC. MIT Licensed.</Text>
+            <Text>
+              © {new Date().getFullYear()}, LEAP-STC. Site code{' '}
+              <a
+                href='https://github.com/carbonplan/leap-data-catalog'
+                style={{ color: 'inherit' }}
+              >
+                MIT licensed
+              </a>
+              ; each dataset has its own license.
+            </Text>
             <GitSHA />
           </Box>
 
           <Box sx={{ mt: [3] }}>
             <IconButton
               as='a'
+              aria-label='Twitter'
               // @ts-ignore
               href='https://twitter.com/LeapStc'
               // sx={{ mx: 2 }}
@@ -54,6 +64,7 @@ export const Footer = () => {
             </IconButton>
             <IconButton
               as='a'
+              aria-label='GitHub'
               // @ts-ignore
               href='https://github.com/leap-stc'
               sx={{ mx: 2 }}
@@ -62,6 +73,7 @@ export const Footer = () => {
             </IconButton>
             <IconButton
               as='a'
+              aria-label='YouTube'
               // @ts-ignore
               href='https://www.youtube.com/@LEAP_STC'
               sx={{ mx: 2 }}
@@ -71,6 +83,7 @@ export const Footer = () => {
 
             <IconButton
               as='a'
+              aria-label='LEAP website'
               // @ts-ignore
               href='https://leap.columbia.edu/'
               sx={{ mx: 2 }}
