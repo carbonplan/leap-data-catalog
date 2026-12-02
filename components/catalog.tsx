@@ -244,10 +244,6 @@ export const Catalog = ({ feedstocks }: CatalogProps) => {
           >
             LEAP Data Catalog
           </h1>
-          <p sx={{ m: 0, mt: 2, color: 'secondary' }}>
-            Analysis-ready climate and Earth system datasets you can open
-            straight from the cloud.
-          </p>
         </div>
         <SearchBox search={view.q} setSearch={(q) => update({ q })} />
         {!searching && <Featured feedstocks={feedstocks} onBrowse={browse} />}
