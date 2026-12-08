@@ -695,6 +695,20 @@ Review of the `modernize` preview at 1920, 1366 and 390 px, compared with Earthm
    - The viewer reads `main` through `icechunk-js` (see the gotcha above).
 5. This PR can be split into batches of datasets if it gets too large.
 
+### Migration script (2026-12-08)
+
+The user's decisions replace the branch layout above:
+
+- **Separate stores, not branches** (as dynamical.org does): `arco/<name>.icechunk` for web and `arco/<name>-timeseries.icechunk` for time series.
+- **Script:** `scripts/migrate.py`, run on the LEAP JupyterHub. The job table at its top lists every store and its action:
+  - `attrs`: chunks kept; geozarr attrs and `zarr-layer` 2/98% clims committed in place.
+  - `rewrite`: spacetimer `web` chunks (casm, corrdiff-nyc; corrdiff is rewritten from its virtual refs into `corrdiff-nyc-chunked`).
+  - `pyramid`: topozarr `levels="auto"` (modis-lai, lcspp-avhrr, chirps-daily, ostia).
+  - Time-series stores: ostia, chirps-daily, pisco eo, metaflux daily.
+- **Resumable:** every step is an icechunk commit `migrate:<step>`; a rerun skips committed steps.
+- **Checks:** `--report` prints spacetimer read costs with no writes. Tests: `tests/test_migrate.py`.
+- **Flag variables** (ostia `mask`, lcspp `lcspp_qa`) are left out of the pyramids, because topozarr allows one resampling method per store.
+
 ### Storage inventory (2026-12-01)
 
 - **Script:** `uv run scripts/inventory.py` (about 2.5 min). Metadata reads and anonymous object listings only. `--only <ids>` for some datasets, `--html-only` to rebuild the page from the saved JSON, `--out-dir` for the output folder (default: repo root, gitignored).
