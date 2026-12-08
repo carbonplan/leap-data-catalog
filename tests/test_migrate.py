@@ -51,6 +51,16 @@ def test_geo_crs():
     assert migrate.geo_crs(gappy) is None
 
 
+def test_batched_dask_input_with_ragged_chunks():
+    """to_ease2 leaves irregular dask chunks (casm); the template must still write."""
+    ds = sample(nt=10)
+    out = migrate.flat(ds, 'EPSG:4326').chunk({'time': 3, 'lat': 100, 'lon': 333})
+    enc = migrate.encoding(out, 'web')
+    r = repo()
+    migrate.write_batched(r, out, enc, None, 'web:root', budget=ds.sst[:5].nbytes)
+    np.testing.assert_allclose(read(r).sst.values, ds.sst.values, atol=0.006)
+
+
 @pytest.mark.parametrize('mode', ['web', 'time'])
 def test_batched_round_trip_and_resume(monkeypatch, mode):
     ds = sample()

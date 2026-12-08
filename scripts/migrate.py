@@ -269,7 +269,8 @@ def write_batched(repo, ds: xr.Dataset, enc: dict, group: str | None, tag: str, 
     run_step(
         repo, f'{tag}:template', done,
         lambda s: template.to_zarr(
-            s, group=group, mode='w', compute=False, encoding=enc, zarr_format=3, consolidated=False
+            s, group=group, mode='w', compute=False, encoding=enc, zarr_format=3, consolidated=False,
+            safe_chunks=False,  # metadata only: no dask chunk is written, so their alignment can't corrupt data
         ),
     )  # fmt: skip
     if not timed:
