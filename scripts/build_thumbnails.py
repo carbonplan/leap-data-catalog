@@ -116,7 +116,9 @@ def slice2d(da: xr.DataArray, max_mb: float = math.inf, at: float = 0.0) -> xr.D
     if (mb := read_mb(da)) > max_mb:
         raise ValueError(f'first step reads {mb:.0f} MB > --max-mb {max_mb:g}')
     step = {d: max(1, math.ceil(da.sizes[d] / WIDTH)) for d in (lat, lon)}
-    da = da.isel({d: round(at * (da.sizes[d] - 1)) for d in da.dims if d not in (lat, lon)}).isel({d: slice(None, None, s) for d, s in step.items()})
+    da = da.isel({d: round(at * (da.sizes[d] - 1)) for d in da.dims if d not in (lat, lon)}).isel(
+        {d: slice(None, None, s) for d, s in step.items()}
+    )
     da = da.load()
     if lon in LON and float(da[lon].max()) > 180:
         da = da.assign_coords({lon: (da[lon] + 180) % 360 - 180})
@@ -154,7 +156,13 @@ def render(da: xr.DataArray, cmap: str, path: Path) -> tuple[float, float]:
     ax = fig.add_axes((0, 0, 1, 1))
     ax.set_axis_off()
     ax.imshow(
-        values, origin='lower', extent=(x0, x1, y0, y1), cmap=cmap, vmin=vmin, vmax=vmax, aspect='auto',
+        values,
+        origin='lower',
+        extent=(x0, x1, y0, y1),
+        cmap=cmap,
+        vmin=vmin,
+        vmax=vmax,
+        aspect='auto',
         interpolation='nearest',
     )
     fig.savefig(path, dpi=100, transparent=True, format='webp', pil_kwargs={'quality': 80})

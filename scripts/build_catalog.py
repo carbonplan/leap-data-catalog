@@ -41,8 +41,28 @@ THUMBNAILS_MANIFEST = ROOT / 'catalog' / 'thumbnails.json'
 RENDER_EXTENSION = 'https://stac-extensions.github.io/render/v2.0.0/schema.json'
 # cmocean names, which titiler-style renderers register without the `cmo.` prefix.
 CMOCEAN = {
-    'algae', 'amp', 'balance', 'curl', 'deep', 'delta', 'dense', 'diff', 'gray', 'haline', 'ice', 'matter',
-    'oxy', 'phase', 'rain', 'solar', 'speed', 'tarn', 'tempo', 'thermal', 'topo', 'turbid',
+    'algae',
+    'amp',
+    'balance',
+    'curl',
+    'deep',
+    'delta',
+    'dense',
+    'diff',
+    'gray',
+    'haline',
+    'ice',
+    'matter',
+    'oxy',
+    'phase',
+    'rain',
+    'solar',
+    'speed',
+    'tarn',
+    'tempo',
+    'thermal',
+    'topo',
+    'turbid',
 }
 # Collection links that point into dynamical's own catalog tree; dropped from our Items.
 DYNAMICAL_TREE_RELS = {'root', 'self', 'parent'}
@@ -404,7 +424,9 @@ async def main() -> None:
         )
     await write(items, args.out)
     n_thumbs = sum('thumbnail' in i['assets'] for i in items)
-    print(f'wrote {len(items)} items ({sum(len(i["assets"]) for i in items)} assets, {n_thumbs} thumbnails) -> {args.out}')
+    print(
+        f'wrote {len(items)} items ({sum(len(i["assets"]) for i in items)} assets, {n_thumbs} thumbnails) -> {args.out}'
+    )
 
 
 if __name__ == '__main__':

@@ -60,8 +60,13 @@ def test_max_mb_guard() -> None:
 
 
 def test_map_source_prefers_virtual_twin() -> None:
-    ids = ['noaa-gfs-forecast', 'noaa-gfs-forecast-virtual', 'noaa-gefs-forecast-35-day',
-           'noaa-gefs-forecast-35-day-0-5-degree-virtual', 'noaa-mrms-conus-analysis-hourly']
+    ids = [
+        'noaa-gfs-forecast',
+        'noaa-gfs-forecast-virtual',
+        'noaa-gefs-forecast-35-day',
+        'noaa-gefs-forecast-35-day-0-5-degree-virtual',
+        'noaa-mrms-conus-analysis-hourly',
+    ]
     by_id = {i: {'id': i} for i in ids}
     assert bt.map_source(by_id['noaa-gfs-forecast'], by_id)['id'] == 'noaa-gfs-forecast-virtual'
     assert bt.map_source(by_id['noaa-gefs-forecast-35-day'], by_id)['id'].endswith('0-5-degree-virtual')
@@ -92,6 +97,7 @@ def test_conventional_cmaps() -> None:
     assert bt.cmap_for('total_cloud_cover_atmosphere') == 'Greys_r'
     assert bt.cmap_for('pCO2') == 'viridis'
     import matplotlib as mpl
+
     for _, cmap in bt.CMAP_RULES:
         mpl.colormaps[cmap]  # every name is registered
 
@@ -104,7 +110,9 @@ def test_dynamical_vars_by_prefix() -> None:
 
 def test_projected_grid_drawn_on_y_x(tmp_path: Path) -> None:
     data = np.random.default_rng(0).random((2, 30, 40))
-    ds = xr.Dataset({'t2m': (('time', 'y', 'x'), data)}, coords={'y': np.arange(30)[::-1] * 3e3, 'x': np.arange(40) * 3e3})
+    ds = xr.Dataset(
+        {'t2m': (('time', 'y', 'x'), data)}, coords={'y': np.arange(30)[::-1] * 3e3, 'x': np.arange(40) * 3e3}
+    )
     da = bt.slice2d(bt.candidates(ds, None)[0])
     assert da.dims == ('y', 'x') and np.all(np.diff(da.y) > 0)
     bt.render(da, 'viridis', tmp_path / 'p.webp')

@@ -296,8 +296,6 @@ def test_upload_refuses_non_parquet(tmp_path: Path) -> None:
     assert uc.is_parquet(b'PAR1' + b'x' * 8 + b'PAR1')
 
 
-
-
 THUMB = {'variable': '2m_temperature', 'cmap': 'cmo.thermal', 'rescale': [245.0, 305.0]}
 
 

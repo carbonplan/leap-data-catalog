@@ -12,11 +12,7 @@
         },
         {
           "type": "object",
-          "required": [
-            "type",
-            "properties",
-            "assets"
-          ],
+          "required": ["type", "properties", "assets"],
           "properties": {
             "type": {
               "const": "Feature"
@@ -52,10 +48,7 @@
                 "type": "array",
                 "contains": {
                   "type": "object",
-                  "required": [
-                    "rel",
-                    "render"
-                  ],
+                  "required": ["rel", "render"],
                   "properties": {
                     "render": {
                       "type": "string"
@@ -73,10 +66,7 @@
       "type": "object",
       "allOf": [
         {
-          "required": [
-            "type",
-            "renders"
-          ],
+          "required": ["type", "renders"],
           "properties": {
             "type": {
               "const": "Collection"
@@ -93,15 +83,11 @@
           "anyOf": [
             {
               "type": "object",
-              "required": [
-                "assets"
-              ]
+              "required": ["assets"]
             },
             {
               "type": "object",
-              "required": [
-                "item_assets"
-              ]
+              "required": ["item_assets"]
             }
           ],
           "properties": {
@@ -130,9 +116,7 @@
   "definitions": {
     "stac_extensions": {
       "type": "object",
-      "required": [
-        "stac_extensions"
-      ],
+      "required": ["stac_extensions"],
       "properties": {
         "stac_extensions": {
           "type": "array",
@@ -147,78 +131,54 @@
       "anyOf": [
         {
           "type": "object",
-          "required": [
-            "assets"
-          ]
+          "required": ["assets"]
         },
         {
           "type": "object",
-          "required": [
-            "title"
-          ]
+          "required": ["title"]
         },
         {
           "type": "object",
-          "required": [
-            "rescale"
-          ]
+          "required": ["rescale"]
         },
         {
           "type": "object",
-          "required": [
-            "nodata"
-          ]
+          "required": ["nodata"]
         },
         {
           "type": "object",
-          "required": [
-            "colormap_name"
-          ]
+          "required": ["colormap_name"]
         },
         {
           "type": "object",
-          "required": [
-            "colormap"
-          ]
+          "required": ["colormap"]
         },
         {
           "type": "object",
-          "required": [
-            "color_formula"
-          ]
+          "required": ["color_formula"]
         },
         {
           "type": "object",
-          "required": [
-            "resampling"
-          ]
+          "required": ["resampling"]
         },
         {
           "type": "object",
-          "required": [
-            "expression"
-          ]
+          "required": ["expression"]
         },
         {
           "type": "object",
-          "required": [
-            "minmax_zoom"
-          ]
+          "required": ["minmax_zoom"]
         },
         {
           "type": "object",
-          "required": [
-            "bidx"
-          ]
+          "required": ["bidx"]
         }
       ]
     },
     "fields": {
       "$comment": "Add your new fields here. Don't require them here, do that above in the corresponding schema.",
       "type": "object",
-      "required": [
-        "assets"
-      ],
+      "required": ["assets"],
       "properties": {
         "assets": {
           "type": "array",
@@ -239,10 +199,7 @@
           }
         },
         "nodata": {
-          "type": [
-            "number",
-            "string"
-          ]
+          "type": ["number", "string"]
         },
         "colormap_name": {
           "type": "string"
