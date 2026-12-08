@@ -34,6 +34,16 @@ METADATA = ROOT / 'catalog' / 'metadata.json'
 FEATURED = ROOT / 'catalog' / 'featured.yaml'
 OSN = 'https://nyu1.osn.mghpcc.org'
 DYNAMICAL = 'https://stac.dynamical.org/catalog.json'
+# Map previews from scripts/build_thumbnails.py; a dataset without one keeps a stock photo.
+THUMBNAILS = f'{OSN}/leap-pangeo-pipeline/catalog/thumbnails'
+# {id: {variable, cmap, rescale}} written by build_thumbnails.py; an id here has its images on OSN.
+THUMBNAILS_MANIFEST = ROOT / 'catalog' / 'thumbnails.json'
+RENDER_EXTENSION = 'https://stac-extensions.github.io/render/v2.0.0/schema.json'
+# cmocean names, which titiler-style renderers register without the `cmo.` prefix.
+CMOCEAN = {
+    'algae', 'amp', 'balance', 'curl', 'deep', 'delta', 'dense', 'diff', 'gray', 'haline', 'ice', 'matter',
+    'oxy', 'phase', 'rain', 'solar', 'speed', 'tarn', 'tempo', 'thermal', 'topo', 'turbid',
+}
 # Collection links that point into dynamical's own catalog tree; dropped from our Items.
 DYNAMICAL_TREE_RELS = {'root', 'self', 'parent'}
 STAC_EXTENSIONS = ['https://stac-extensions.github.io/alternate-assets/v1.2.0/schema.json']
@@ -174,7 +184,7 @@ def keywords(entry: dict) -> list[str]:
     return domain + kind
 
 
-def item(entry: dict) -> dict:
+def item(entry: dict, thumbnails: dict[str, dict] | None = None) -> dict:
     w, s, e, n = entry.get('bbox') or GLOBAL
     start, end = entry.get('start'), entry.get('end')
     props = {
@@ -196,16 +206,59 @@ def item(entry: dict) -> dict:
     if cube := entry.get('cube'):
         # One JSON string: as columns, parquet would get a struct field per variable name in the whole catalog.
         props['leap:cube'] = json.dumps(cube, separators=(',', ':'))
+    thumb = (thumbnails or {}).get(entry['id'])
+    if thumb:
+        props['renders'] = {'thumbnail': render(entry, thumb)}
     return {
         'type': 'Feature',
         'stac_version': '1.1.0',
-        'stac_extensions': STAC_EXTENSIONS,
+        'stac_extensions': STAC_EXTENSIONS + ([RENDER_EXTENSION] if thumb else []),
         'id': entry['id'],
         'geometry': {'type': 'Polygon', 'coordinates': [footprint(w, s, e, n)]},
         'bbox': [w, s, e, n],
         'properties': props,
         'links': links(entry),
-        'assets': {store['key']: asset(store) for store in entry['stores']},
+        'assets': {store['key']: asset(store) for store in entry['stores']}
+        | (thumbnail_assets(entry['id']) if thumb else {}),
+    }
+
+
+def thumbnail_asset(dataset_id: str) -> dict:
+    return {'href': f'{THUMBNAILS}/{dataset_id}.webp', 'type': 'image/webp', 'roles': ['thumbnail']}
+
+
+def thumbnail_assets(dataset_id: str) -> dict[str, dict]:
+    """Light and dark map; build_thumbnails.py always writes both."""
+    light = thumbnail_asset(dataset_id)
+    return {'thumbnail': light, 'thumbnail-dark': light | {'href': light['href'].replace('.webp', '-dark.webp')}}
+
+
+def map_store(entry: dict) -> dict:
+    """The store a map is drawn from: the one flagged for the map viewer, as it is chunked for one time step."""
+    return next((s for s in entry['stores'] if s.get('viewer')), entry['stores'][0])
+
+
+def render_cmap(name: str) -> str:
+    """matplotlib/cmocean name -> render-extension (titiler) name: `cmo.thermal` -> `thermal`, `RdYlBu_r` -> `rdylbu_r`."""
+    return name.removeprefix('cmo.').lower()
+
+
+def matplotlib_cmap(name: str, registered: list[str]) -> str:
+    """Render-extension name -> a name in `registered` (matplotlib's, with cmocean imported): the reverse of render_cmap."""
+    if name.removesuffix('_r') in CMOCEAN:
+        return f'cmo.{name}'
+    by_lower = {n.lower(): n for n in registered}
+    return by_lower[name]
+
+
+def render(entry: dict, thumb: dict) -> dict:
+    """render-extension entry: how the card map was drawn, reusable as the map viewer's default style."""
+    return {
+        'title': 'Map preview',
+        'assets': [map_store(entry)['key']],
+        'variable': thumb['variable'],
+        'colormap_name': render_cmap(thumb['cmap']),
+        'rescale': [thumb['rescale']],
     }
 
 
@@ -313,6 +366,7 @@ def load_items(
     collections: list[dict] | None = None,
     now: str | None = None,
     featured: list[str] | None = None,
+    thumbnails: dict[str, dict] | None = None,
 ) -> list[dict]:
     metadata = json.loads(METADATA.read_text())
     entries = [with_metadata(e, metadata) for e in yaml.safe_load(path.read_text())]
@@ -325,7 +379,7 @@ def load_items(
         if dataset_id not in by_id:
             raise ValueError(f'{FEATURED.name}: unknown dataset {dataset_id}')
         by_id[dataset_id]['featured'] = rank
-    return [item(e) for e in entries]
+    return [item(e, thumbnails) for e in entries]
 
 
 async def write(items: list[dict], out: Path) -> None:
@@ -341,12 +395,16 @@ async def main() -> None:
     ap.add_argument('--no-dynamical', action='store_true', help='skip the dynamical.org crawl (offline builds)')
     args = ap.parse_args()
 
+    thumbs = json.loads(THUMBNAILS_MANIFEST.read_text()) if THUMBNAILS_MANIFEST.exists() else {}
     if args.no_dynamical:
-        items = load_items()  # the featured list names dynamical.org datasets too
+        items = load_items(thumbnails=thumbs)  # the featured list names dynamical.org datasets too
     else:
-        items = load_items(collections=dynamical_collections(), featured=yaml.safe_load(FEATURED.read_text()))
+        items = load_items(
+            collections=dynamical_collections(), featured=yaml.safe_load(FEATURED.read_text()), thumbnails=thumbs
+        )
     await write(items, args.out)
-    print(f'wrote {len(items)} items ({sum(len(i["assets"]) for i in items)} assets) -> {args.out}')
+    n_thumbs = sum('thumbnail' in i['assets'] for i in items)
+    print(f'wrote {len(items)} items ({sum(len(i["assets"]) for i in items)} assets, {n_thumbs} thumbnails) -> {args.out}')
 
 
 if __name__ == '__main__':

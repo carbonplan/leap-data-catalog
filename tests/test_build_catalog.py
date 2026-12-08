@@ -294,3 +294,33 @@ def test_upload_refuses_non_parquet(tmp_path: Path) -> None:
     with pytest.raises(SystemExit, match='not a parquet file'):
         uc.main(bad)
     assert uc.is_parquet(b'PAR1' + b'x' * 8 + b'PAR1')
+
+
+
+
+THUMB = {'variable': '2m_temperature', 'cmap': 'cmo.thermal', 'rescale': [245.0, 305.0]}
+
+
+def test_thumbnail_assets_and_render() -> None:
+    first = bc.load_items(collections=DYNAMICAL, now=NOW)[0]['id']
+    items = bc.load_items(collections=DYNAMICAL, now=NOW, thumbnails={first: THUMB})
+    [hit] = [i for i in items if 'thumbnail' in i['assets']]
+    assert hit['id'] == first
+    assert hit['assets']['thumbnail']['href'].endswith(f'/{first}.webp')
+    assert hit['assets']['thumbnail-dark']['href'].endswith(f'/{first}-dark.webp')
+    r = hit['properties']['renders']['thumbnail']
+    assert r['colormap_name'] == 'thermal' and r['variable'] == '2m_temperature' and r['rescale'] == [[245.0, 305.0]]
+    assert r['assets'][0] in hit['assets']
+    assert bc.RENDER_EXTENSION in hit['stac_extensions']
+    validate(hit)
+    others = [i for i in items if i['id'] != first]
+    assert not any('renders' in i['properties'] or bc.RENDER_EXTENSION in i['stac_extensions'] for i in others)
+
+
+@pytest.mark.parametrize(
+    ('mpl', 'render'),
+    [('cmo.thermal', 'thermal'), ('cmo.rain_r', 'rain_r'), ('RdYlBu_r', 'rdylbu_r'), ('viridis', 'viridis')],
+)
+def test_cmap_names_roundtrip(mpl: str, render: str) -> None:
+    assert bc.render_cmap(mpl) == render
+    assert bc.matplotlib_cmap(render, ['RdYlBu_r', 'viridis', 'Greys_r']) == mpl

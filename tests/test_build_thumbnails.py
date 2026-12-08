@@ -1,0 +1,110 @@
+"""Offline checks for scripts/build_thumbnails.py on synthetic data. Needs the script's own dependencies:
+uv run --with xarray,zarr,icechunk,obstore,pandas,cftime,matplotlib,git+https://github.com/carbonplan/styles pytest tests/test_build_thumbnails.py
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+np = pytest.importorskip('numpy')
+xr = pytest.importorskip('xarray')
+pytest.importorskip('carbonplan_styles')
+pytest.importorskip('icechunk')
+bt = pytest.importorskip('build_thumbnails')
+
+
+def cube(lon: np.ndarray, lat: np.ndarray) -> xr.Dataset:
+    data = np.random.default_rng(0).random((3, 2, lat.size, lon.size))
+    da = xr.DataArray(data, dims=('time', 'member', 'lat', 'lon'), coords={'lat': lat, 'lon': lon})
+    return xr.Dataset({'label': xr.DataArray(['a', 'b'], dims='member'), 't2m': da})
+
+
+def test_slice_rolls_lon_flips_lat_and_strides() -> None:
+    ds = cube(np.arange(0, 360, 0.25), np.arange(90, -90.01, -0.25))
+    da = bt.slice2d(bt.candidates(ds, None)[0])
+    assert da.dims == ('lat', 'lon')
+    assert da.sizes['lon'] <= bt.WIDTH and da.sizes['lat'] <= bt.WIDTH
+    assert float(da.lon.min()) < 0 < float(da.lon.max()) <= 180
+    assert np.all(np.diff(da.lat) > 0) and np.all(np.diff(da.lon) > 0)
+
+
+def test_curvilinear_is_rejected() -> None:
+    ds = xr.Dataset({'eta': (('j', 'i'), np.zeros((4, 4)))})  # llc-style index dims, no usable axes
+    with pytest.raises(ValueError):
+        bt.candidates(ds, None)
+
+
+def test_render_writes_webp(tmp_path: Path) -> None:
+    ds = cube(np.linspace(-80, -60, 40), np.linspace(30, 45, 30))
+    ds['t2m'][..., :5, :] = np.nan
+    out = tmp_path / 'x.webp'
+    bt.render(bt.slice2d(ds['t2m']), 'warm_light', out)
+    assert out.read_bytes()[8:12] == b'WEBP'
+
+
+def test_all_nan_fails(tmp_path: Path) -> None:
+    ds = cube(np.linspace(0, 10, 5), np.linspace(0, 10, 5))
+    ds['t2m'][:] = np.nan
+    with pytest.raises(ValueError, match='NaN'):
+        bt.render(bt.slice2d(ds['t2m']), 'warm_light', tmp_path / 'x.webp')
+
+
+def test_max_mb_guard() -> None:
+    da = cube(np.linspace(0, 10, 100), np.linspace(0, 10, 100))['t2m']
+    da.encoding['chunks'] = (3, 1, 100, 100)  # 3 x 100 x 100 x 8 bytes = 0.24 MB
+    assert bt.read_mb(da) == pytest.approx(0.24)
+    with pytest.raises(ValueError, match='max-mb'):
+        bt.slice2d(da, max_mb=0.1)
+
+
+def test_map_source_prefers_virtual_twin() -> None:
+    ids = ['noaa-gfs-forecast', 'noaa-gfs-forecast-virtual', 'noaa-gefs-forecast-35-day',
+           'noaa-gefs-forecast-35-day-0-5-degree-virtual', 'noaa-mrms-conus-analysis-hourly']
+    by_id = {i: {'id': i} for i in ids}
+    assert bt.map_source(by_id['noaa-gfs-forecast'], by_id)['id'] == 'noaa-gfs-forecast-virtual'
+    assert bt.map_source(by_id['noaa-gefs-forecast-35-day'], by_id)['id'].endswith('0-5-degree-virtual')
+    assert bt.map_source(by_id['noaa-mrms-conus-analysis-hourly'], by_id)['id'] == 'noaa-mrms-conus-analysis-hourly'
+    assert bt.map_source(by_id['noaa-gfs-forecast-virtual'], by_id)['id'] == 'noaa-gfs-forecast-virtual'
+
+
+def test_candidates_prefer_instantaneous_fields() -> None:
+    ds = cube(np.linspace(0, 10, 5), np.linspace(0, 10, 5))
+    ds['average_cloud_cover'] = ds['t2m'] * np.nan
+    ds = ds.rename({'t2m': 'temperature_2m'})
+    assert [v.name for v in bt.candidates(ds, None)] == ['temperature_2m', 'average_cloud_cover']
+    assert bt.candidates(ds, 'average_cloud_cover')[0].name == 'average_cloud_cover'
+
+
+def test_constant_slice_is_not_usable() -> None:
+    ds = cube(np.linspace(0, 10, 5), np.linspace(0, 10, 5))
+    assert bt.usable(ds['t2m'].isel(time=0, member=0))
+    assert not bt.usable(ds['t2m'].isel(time=0, member=0) * 0)
+
+
+def test_conventional_cmaps() -> None:
+    assert bt.cmap_for('wind_u_100m') == 'RdBu_r'
+    assert bt.cmap_for('analysed_sst') == 'cmo.thermal'
+    assert bt.cmap_for('2m_temperature') == 'RdYlBu_r'
+    assert bt.cmap_for('precip') == 'cmo.rain'
+    assert bt.cmap_for('precipitable_water_atmosphere') == 'YlGnBu'
+    assert bt.cmap_for('total_cloud_cover_atmosphere') == 'Greys_r'
+    assert bt.cmap_for('pCO2') == 'viridis'
+    import matplotlib as mpl
+    for _, cmap in bt.CMAP_RULES:
+        mpl.colormaps[cmap]  # every name is registered
+
+
+def test_dynamical_vars_by_prefix() -> None:
+    assert bt.thumbnail_var({'id': 'noaa-gefs-forecast-35-day-0-5-degree-virtual'}) == 'temperature_2m'
+    assert bt.thumbnail_var({'id': 'era5', 'thumbnail_var': 'total_column_water_vapour'}) == 'total_column_water_vapour'
+    assert bt.thumbnail_var({'id': 'metaflux'}) is None
+
+
+def test_projected_grid_drawn_on_y_x(tmp_path: Path) -> None:
+    data = np.random.default_rng(0).random((2, 30, 40))
+    ds = xr.Dataset({'t2m': (('time', 'y', 'x'), data)}, coords={'y': np.arange(30)[::-1] * 3e3, 'x': np.arange(40) * 3e3})
+    da = bt.slice2d(bt.candidates(ds, None)[0])
+    assert da.dims == ('y', 'x') and np.all(np.diff(da.y) > 0)
+    bt.render(da, 'viridis', tmp_path / 'p.webp')

@@ -1,5 +1,6 @@
 # LEAP data catalog source. One entry per dataset; each store becomes a STAC asset.
 # Dates, bbox, resolution and variables come from metadata.json (scripts/enrich_datasets.py) unless set here.
+# `thumbnail_var` picks the variable of the card's map (scripts/build_thumbnails.py).
 # `labels` and `units` replace those of a variable in every store of the dataset; the stores are unchanged.
 # Build: uv run scripts/build_catalog.py --out catalog.parquet
 - id: corrdiff-nyc
@@ -213,6 +214,7 @@
 - id: era5
   source: external
   title: ERA5 Reanalysis
+  thumbnail_var: 2m_temperature
   summary: >-
     ECMWF hourly global reanalysis at 0.25° from 1940, on single, pressure and model levels.
   description: >-
@@ -263,6 +265,7 @@
       href: gs://gcp-public-data-arco-era5/ar/model-level-1h-0p25deg.zarr-v1
       format: zarr
 - id: cm26-control
+  thumbnail_var: surface_temp
   title: GFDL CM2.6 Control Run
   summary: >-
     Daily ocean surface and atmosphere output from a preindustrial run of a climate model with a 0.1° ocean.
@@ -387,6 +390,7 @@
       viewer: true
 - id: pco2-testbed
   title: Large Ensemble pCO2 Testbed
+  thumbnail_var: pCO2
   summary: >-
     Ocean CO2 from three Earth system model ensembles, sampled like real observations, to test
     reconstructions.
@@ -890,6 +894,7 @@
       href: s3://leap-pangeo-pipeline/eNATL600m-BLBT02
       format: icechunk
 - id: grace-tws
+  thumbnail_var: lwe_thickness
   title: GRACE Land Water Storage Anomalies
   summary: >-
     Monthly 1° land water storage anomalies from the GRACE satellites, 2002 to 2017.
@@ -1369,6 +1374,7 @@
       virtual: true
       group: ACCESS-CM2/ssp585
 - id: ceres-ebaf
+  thumbnail_var: sfc_sw_down_all_mon
   title: CERES EBAF Radiation Budget
   summary: >-
     Monthly 1° radiation fluxes at the top of the atmosphere and the surface, with cloud properties, from

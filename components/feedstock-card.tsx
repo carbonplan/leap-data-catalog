@@ -45,18 +45,24 @@ export const FeedstockCard: React.FC<FeedstockCardProps> = ({
             height: featured ? 'clamp(120px, 21svh, 210px)' : 120,
             overflow: 'hidden',
             bg: 'hinted',
-            '::after': {
-              content: '""',
-              position: 'absolute',
-              inset: 0,
-              bg: first.color,
-              opacity: 0.42,
-              mixBlendMode: 'multiply',
-            },
+            '::after': first.thumbnailIsMap
+              ? undefined
+              : {
+                  content: '""',
+                  position: 'absolute',
+                  inset: 0,
+                  bg: first.color,
+                  opacity: 0.42,
+                  mixBlendMode: 'multiply',
+                },
           }}
         >
           <Image
-            src={sizedPhoto(first.thumbnail, 640)}
+            src={
+              first.thumbnailIsMap
+                ? first.thumbnail
+                : sizedPhoto(first.thumbnail, 640)
+            }
             alt=''
             loading={featured ? 'eager' : 'lazy'}
             width={640}
@@ -66,7 +72,7 @@ export const FeedstockCard: React.FC<FeedstockCardProps> = ({
               width: '100%',
               height: '100%',
               objectFit: 'cover',
-              filter: 'grayscale(100%)',
+              filter: first.thumbnailIsMap ? undefined : 'grayscale(100%)',
             }}
           />
         </div>

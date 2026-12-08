@@ -56,6 +56,8 @@ export interface Feedstock {
   bbox: [number, number, number, number]
   provenance: Provenance
   thumbnail: string
+  /** thumbnail is a data map (scripts/build_thumbnails.py), not a stock photo. */
+  thumbnailIsMap: boolean
   tags?: string[]
   /** Variable names and long names, for search. */
   variables?: string[]

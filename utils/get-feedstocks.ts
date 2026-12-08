@@ -17,6 +17,7 @@ interface StacAsset {
   href: string
   title?: string
   type?: string
+  roles?: string[]
   alternate?: { [scheme: string]: { href: string } | null }
   'leap:group'?: string
   'leap:virtual'?: boolean
@@ -108,7 +109,7 @@ function toFeedstock(
   const links = item.links ?? []
   const license = links.find((l) => l.rel === 'license')
   const stores = Object.entries(item.assets)
-    .filter(([, a]) => a?.href)
+    .filter(([, a]) => a?.href && !a.roles?.includes('thumbnail'))
     .map(([key, a]) => toStore(key, a!))
   const known = !item['leap:temporal_unknown']
 
@@ -145,7 +146,8 @@ function toFeedstock(
     stores,
     catalogUrl,
     color: domainColor(item.keywords ?? []),
-    thumbnail: getThumbnail(index),
+    thumbnail: item.assets.thumbnail?.href ?? getThumbnail(index),
+    thumbnailIsMap: !!item.assets.thumbnail?.href,
   }
 }
 

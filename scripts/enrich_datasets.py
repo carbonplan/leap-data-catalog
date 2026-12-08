@@ -40,7 +40,17 @@ def s3_location(href: str) -> tuple[str, str, dict]:
     bucket, prefix = parts.netloc, parts.path.strip('/')
     if bucket.startswith('leap-pangeo-'):
         return bucket, prefix, {'region': 'us-east-1', 'endpoint': OSN}
+    if bucket.startswith('dynamical-'):  # every dynamical.org bucket is in us-west-2
+        return bucket, prefix, {'region': 'us-west-2'}
     return bucket, prefix, {'region': S3_REGIONS.get(bucket, 'us-east-1')}
+
+
+def anonymous(prefix: str) -> icechunk.AnyCredential:
+    if prefix.startswith('http'):
+        return icechunk.Credentials.HttpAccess()
+    if prefix.startswith(('gs://', 'gcs://')):  # e.g. dynamical.org's ECMWF virtual stores
+        return icechunk.gcs_credentials(anonymous=True)
+    return icechunk.s3_anonymous_credentials()
 
 
 def icechunk_store(store: dict) -> Store:
@@ -56,12 +66,7 @@ def icechunk_store(store: dict) -> Store:
     config = icechunk.Repository.fetch_config(storage)
     containers = (config.virtual_chunk_containers if config else None) or {}
     # Same anonymous access as the catalog's snippet: coords of a virtual store may be virtual chunks too.
-    creds = icechunk.containers_credentials(
-        {
-            p: icechunk.Credentials.HttpAccess() if p.startswith('http') else icechunk.s3_anonymous_credentials()
-            for p in containers
-        }
-    )
+    creds = icechunk.containers_credentials({p: anonymous(p) for p in containers})
     return icechunk.Repository.open(storage, authorize_virtual_chunk_access=creds).readonly_session('main').store
 
 
