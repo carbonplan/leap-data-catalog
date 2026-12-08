@@ -18,7 +18,7 @@ for item in items:
     />
     <p sx={{ m: 0, px: '14px', py: '9px', fontSize: 1 }}>
       More examples, including DuckDB and pandas:{' '}
-      <Link href='/access'>Programmatic access</Link>
+      <Link href='/access'>Search with Python</Link>
     </p>
   </details>
 )

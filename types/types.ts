@@ -57,6 +57,8 @@ export interface Feedstock {
   provenance: Provenance
   thumbnail: string
   tags?: string[]
+  /** Variable names and long names, for search. */
+  variables?: string[]
   stores: Store[]
   slug: string
   catalogUrl: string

@@ -92,6 +92,14 @@ function licenseLink(item: StacItem, link?: StacLink) {
     : undefined
 }
 
+const variableTerms = (item: StacItem): string[] => {
+  const cubes = Object.values(
+    JSON.parse(item['leap:cube'] ?? '{}') as Record<string, Cube>,
+  )
+  const vars = cubes.flatMap((c) => Object.entries(c['cube:variables'] ?? {}))
+  return [...new Set(vars.flatMap(([name, v]) => [name, v.long_name ?? '']))]
+}
+
 function toFeedstock(
   item: StacItem,
   catalogUrl: string,
@@ -121,6 +129,7 @@ function toFeedstock(
     ongoing: item['leap:ongoing'] ?? false,
     bbox: [item.bbox.xmin, item.bbox.ymin, item.bbox.xmax, item.bbox.ymax],
     tags: item.keywords ?? [],
+    variables: variableTerms(item),
     provenance: {
       providers: (item.providers ?? []).map((p) => ({
         name: p.name!,

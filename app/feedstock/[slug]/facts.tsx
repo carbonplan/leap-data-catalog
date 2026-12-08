@@ -48,17 +48,36 @@ export const Facts = ({ feedstock }: { feedstock: FeedstockDetail }) => {
     ['Resolution', resolution(feedstock)],
     ['Frequency', frequency(feedstock)],
     ['Time range', timeRange(feedstock)],
-    ['Format', formatsOf(feedstock.stores).join(', ')],
+    [
+      'Format',
+      <>
+        {formatsOf(feedstock.stores).join(', ')}
+        {feedstock.stores.some((s) => s.virtual) && (
+          <span sx={{ display: 'block', color: 'secondary', fontSize: 1 }}>
+            <ExternalLink href='https://virtualizarr.readthedocs.io'>
+              Virtual
+            </ExternalLink>
+            : opens like any Zarr or Icechunk store, but reads chunks from the
+            original NetCDF or GRIB files.
+          </span>
+        )}
+      </>,
+    ],
     ['Version', feedstock.version],
     ['License', licenseOf(feedstock)],
     [
       'Providers',
       lines(
-        provenance.providers.map((p) => linkOf({ label: p.name, url: p.url })),
+        provenance.providers.map((p) => (
+          <>
+            {linkOf({ label: p.name, url: p.url })}
+            {p.roles?.length ? ` (${p.roles.join(', ')})` : ''}
+          </>
+        )),
       ),
     ],
     [
-      'Maintainers',
+      'Contact',
       lines(
         maintainers.map((m) =>
           linkOf({

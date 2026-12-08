@@ -6,7 +6,7 @@ const description =
   'Search the LEAP catalog from Python with rustac or DuckDB, and load results into pandas.'
 
 export const metadata: Metadata = {
-  title: 'Programmatic access',
+  title: 'Search with Python',
   description,
   alternates: { canonical: `${SITE}/access` },
 }

@@ -52,6 +52,39 @@ test('search: every word, any field, no regex', () => {
   assert.ok(!hit('era5 ocean'))
 })
 
+test('search: words match from their start; aliases and variables count', () => {
+  const hit = (f, q) => matches(f, { ...view(), q })
+  const sst = item('oisst', { title: 'Daily sea surface temperature' })
+  assert.ok(hit(sst, 'temp') && hit(sst, 'SST') && hit(sst, 'sea-surface'))
+  assert.ok(!hit(sst, 'emperature') && !hit(sst, 'urface'))
+  const research = item('r', { description: 'research data' })
+  assert.ok(!hit(research, 'sea'))
+  const vars = item('v', { variables: ['tos', 'sea_ice_concentration'] })
+  assert.ok(hit(vars, 'tos') && hit(vars, 'sic') && hit(vars, 'sea ice'))
+})
+
+test('search ranks title over description over variables, then featured', () => {
+  const all = [
+    item('gfs', { featured: 1, variables: ['mean sea level pressure'] }),
+    item('desc', { description: 'sea level rise' }),
+    item('ecmwf', { featured: 2, summary: 'sub-seasonal forecasts' }),
+    item('ostia', { title: 'OSTIA sea surface temperature' }),
+  ]
+  const found = (q) => all.filter((f) => matches(f, { ...view(), q }))
+  assert.deepEqual(titles(found('sea'), '?q=sea'), [
+    'OSTIA sea surface temperature',
+    'desc',
+    'gfs',
+    'ecmwf',
+  ])
+  assert.deepEqual(titles(all, ''), [
+    'desc',
+    'ecmwf',
+    'gfs',
+    'OSTIA sea surface temperature',
+  ])
+})
+
 test('facets: OR inside, AND across, counts ignore their own selection', () => {
   const all = [
     item('a', { tags: ['ocean', 'forecast'] }),

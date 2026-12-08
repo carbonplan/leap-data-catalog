@@ -31,7 +31,7 @@ export const AccessPage = () => (
           lineHeight: 1.08,
         }}
       >
-        Programmatic access
+        Search with Python
       </h1>
       <p sx={{ ...pSx, fontSize: 3 }}>
         The whole catalog is one{' '}

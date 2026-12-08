@@ -27,7 +27,7 @@ export const SOURCES: Record<string, string> = {
   external: 'Other',
 }
 export const SORTS = {
-  featured: 'Featured',
+  featured: 'Default',
   az: 'A–Z',
   longest: 'Longest record',
 } as const
@@ -121,31 +121,87 @@ export const isSearching = (view: View) => view.q.trim() !== ''
 export const toggle = (list: string[], value: string) =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value]
 
-/** OR inside a facet, AND across facets and search words. */
-export const matches = (f: Feedstock, view: View, skip?: Facet): boolean => {
-  const text = [
-    f.title,
-    f.summary,
-    f.description,
-    f.modelName,
-    f.slug,
-    SOURCES[f.origin],
-    ...(f.tags ?? []),
-    ...f.provenance.providers.map((p) => p.name),
-  ]
-    .join(' ')
-    .toLowerCase()
-  const words = view.q.toLowerCase().split(/\s+/)
-  return (
-    words.every((w) => text.includes(w)) &&
-    FACETS.every(
-      ({ key }) =>
-        key === skip ||
-        view[key].length === 0 ||
-        facetValues[key](f).some((v) => view[key].includes(v)),
-    )
-  )
+// Abbreviations a search should also read as the full term.
+const ALIASES: Record<string, string[]> = {
+  sst: ['sea surface temperature'],
+  sss: ['sea surface salinity'],
+  ssh: ['sea surface height'],
+  slp: ['sea level pressure'],
+  mslp: ['mean sea level pressure'],
+  t2m: ['2m temperature', 'temperature 2m', '2 metre temperature'],
+  precip: ['precipitation'],
+  pr: ['precipitation'],
+  chl: ['chlorophyll'],
+  co2: ['carbon dioxide'],
+  pco2: ['partial pressure of carbon dioxide', 'carbon dioxide'],
+  swe: ['snow water equivalent'],
+  sic: ['sea ice concentration'],
+  aod: ['aerosol optical depth'],
+  lai: ['leaf area index'],
+  olr: ['outgoing longwave radiation'],
 }
+
+// Lowercase words separated by single spaces, with a leading space so ' word' marks a word start.
+const normalize = (s: string) =>
+  ` ${s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()}`
+
+// Weight of a match in each group of fields: a title hit outranks a variable hit.
+const FIELDS: [number, (f: Feedstock) => (string | undefined)[]][] = [
+  [3, (f) => [f.title, f.modelName, f.slug]],
+  [
+    2,
+    (f) => [
+      f.summary,
+      SOURCES[f.origin],
+      ...(f.tags ?? []),
+      ...f.provenance.providers.map((p) => p.name),
+    ],
+  ],
+  [1, (f) => [f.description]],
+  [0.5, (f) => f.variables ?? []],
+]
+
+/** Sum over query words of each word's best field weight (a quarter for prefix-only hits); 0 if a word misses, 1 for no query. */
+export const searchScore = (f: Feedstock, q: string): number => {
+  const words = normalize(q).split(' ').filter(Boolean)
+  if (words.length === 0) return 1
+  const texts = FIELDS.map(([weight, of]) => ({
+    weight,
+    // Trailing space so ' term ' marks a whole-word hit.
+    text: `${normalize(of(f).filter(Boolean).join(' '))} `,
+  }))
+  let total = 0
+  for (const w of words) {
+    const terms = [w, ...(ALIASES[w] ?? [])].map(normalize)
+    // A whole-word hit counts fully; a prefix-only hit ("sea" in "seasonal") counts a quarter.
+    const best = Math.max(
+      0,
+      ...texts.map(({ weight, text }) =>
+        terms.some((t) => text.includes(`${t} `))
+          ? weight
+          : terms.some((t) => text.includes(t))
+            ? weight / 4
+            : 0,
+      ),
+    )
+    if (best === 0) return 0
+    total += best
+  }
+  return total
+}
+
+/** OR inside a facet, AND across facets and search words. Words match from their start. */
+export const matches = (f: Feedstock, view: View, skip?: Facet): boolean =>
+  searchScore(f, view.q) > 0 &&
+  FACETS.every(
+    ({ key }) =>
+      key === skip ||
+      view[key].length === 0 ||
+      facetValues[key](f).some((v) => view[key].includes(v)),
+  )
 
 /** Facet values that some dataset has, counted without the facet's own selection. */
 export const facetCounts = (feedstocks: Feedstock[], view: View) =>
@@ -192,7 +248,11 @@ const sorters: Record<Sort, (view: View) => (a: Entry, b: Entry) => number> = {
             (f.origin === 'dynamical' ? 2e6 : 1e6),
         ),
       )
-    return (a, b) => rank(a) - rank(b) || compareTitles(a, b)
+    // While searching, better matches come first; featured rank breaks ties.
+    const score = ({ items }: Entry) =>
+      Math.max(...items.map((f) => searchScore(f, view.q)))
+    return (a, b) =>
+      score(b) - score(a) || rank(a) - rank(b) || compareTitles(a, b)
   },
 }
 
