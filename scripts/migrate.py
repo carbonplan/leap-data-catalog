@@ -29,14 +29,18 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+import traceback
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+import numcodecs
 import numpy as np
 import xarray as xr
 import yaml
 from tqdm.auto import tqdm
+
+numcodecs.blosc.use_threads = False  # global blosc state is not thread-safe under zarr's threaded decode
 
 sys.path.insert(0, str(Path(__file__).parent))
 from build_catalog import DATASETS
@@ -431,7 +435,7 @@ def main() -> None:
             report(job, store) if args.report else migrate(job, store, name, args.out_root)
         except Exception as e:  # one failed store must not stop the run; a rerun resumes it
             failed.append(f'{job.id}/{job.key}: {type(e).__name__}: {e}')
-            tqdm.write(f'FAILED {failed[-1]}')
+            tqdm.write(f'FAILED {failed[-1]}\n{traceback.format_exc()}')
     print('\n'.join(['', f'{len(jobs) - len(failed)}/{len(jobs)} ok', *failed]))
     sys.exit(1 if failed else 0)
 
