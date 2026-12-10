@@ -9,10 +9,20 @@
     "cmap": "cmo.solar",
     "rescale": [10.82, 293.5]
   },
+  "chirps-daily": {
+    "variable": "precip",
+    "cmap": "cmo.rain",
+    "rescale": [0.0, 24.95]
+  },
   "cm26-control": {
     "variable": "surface_temp",
     "cmap": "cmo.thermal",
     "rescale": [-1.818, 28.56]
+  },
+  "corrdiff-nyc": {
+    "variable": "2m_temperature",
+    "cmap": "RdYlBu_r",
+    "rescale": [274.0, 282.8]
   },
   "dwd-icon-eu-forecast-5-day": {
     "variable": "temperature_2m",
@@ -118,6 +128,11 @@
     "variable": "GPP",
     "cmap": "YlGn",
     "rescale": [1.489, 5.945]
+  },
+  "modis-lai": {
+    "variable": "lai",
+    "cmap": "YlGn",
+    "rescale": [0.0, 2.813]
   },
   "nex-gddp-cmip6-virtual": {
     "variable": "tas",
@@ -243,6 +258,11 @@
     "variable": "temperature_2m",
     "cmap": "RdYlBu_r",
     "rescale": [-0.76, 31.31]
+  },
+  "ostia": {
+    "variable": "analysed_sst",
+    "cmap": "cmo.thermal",
+    "rescale": [271.3, 302.3]
   },
   "pco2-testbed": {
     "variable": "pCO2",
