@@ -24,8 +24,20 @@ from tqdm.auto import tqdm
 
 sys.path.insert(0, str(Path(__file__).parent))
 from migrate import (
-    JOBS, Job, geo_crs, load_stores, map_vars, open_store, out_href, select, source_groups, spatial_dims, storage,
-    store_name, time_dim, to_ease2,
+    JOBS,
+    Job,
+    geo_crs,
+    load_stores,
+    map_vars,
+    open_store,
+    out_href,
+    select,
+    source_groups,
+    spatial_dims,
+    storage,
+    store_name,
+    time_dim,
+    to_ease2,
 )  # fmt: skip
 
 N = 3  # time slices, point windows and groups sampled
@@ -35,7 +47,9 @@ LOAD_BYTES = 12e9  # smaller source vars are read once: a corrdiff chunk is a wh
 
 def same(a: np.ndarray, b: np.ndarray) -> bool:
     """Equal up to the float64 -> float32 cast migrate applies."""
-    return a.shape == b.shape and np.allclose(a.astype('float64'), b.astype('float64'), rtol=1e-6, atol=0, equal_nan=True)
+    return a.shape == b.shape and np.allclose(
+        a.astype('float64'), b.astype('float64'), rtol=1e-6, atol=0, equal_nan=True
+    )
 
 
 def close_axis(a: np.ndarray, b: np.ndarray) -> bool:
@@ -57,7 +71,9 @@ def check_attrs(attrs: dict, names: list[str], crs: str | None, pyramid: bool) -
     return errs
 
 
-def compare(src: xr.Dataset, new: xr.Dataset, names: list[str], rng: np.random.Generator, slices: bool = True) -> list[str]:
+def compare(
+    src: xr.Dataset, new: xr.Dataset, names: list[str], rng: np.random.Generator, slices: bool = True
+) -> list[str]:
     """Sizes, coords, N time slices (if `slices`) and N point windows per variable."""
     dims = {d for n in names for d in src[n].dims}  # pyramids drop non-map vars such as bounds
     sizes = [f'size {d}: {src.sizes[d]} vs {new.sizes.get(d)}' for d in dims if new.sizes.get(d) != src.sizes[d]]
@@ -76,7 +92,9 @@ def compare(src: xr.Dataset, new: xr.Dataset, names: list[str], rng: np.random.G
             sels = [{t: sorted(rng.choice(nt, min(N, nt), replace=False).tolist())}] if slices else []
             for _ in range(N):
                 start = int(rng.integers(nt - w + 1))
-                sels.append({t: slice(start, start + w), y: int(rng.integers(src.sizes[y])), x: int(rng.integers(src.sizes[x]))})
+                sels.append(
+                    {t: slice(start, start + w), y: int(rng.integers(src.sizes[y])), x: int(rng.integers(src.sizes[x]))}
+                )
         a = src[name].load() if src[name].nbytes < LOAD_BYTES else src[name]
         errs += [f'{name} differs at {s}' for s in sels if not same(a.isel(s).values, new[name].isel(s).values)]
     return errs

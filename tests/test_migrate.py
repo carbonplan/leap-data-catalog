@@ -147,5 +147,8 @@ def test_verify_flags_changed_values_and_missing_attrs():
     new['sst'] = new.sst + 1
     assert verify.compare(ds, new, names, rng)
     assert verify.check_attrs({}, names, 'EPSG:4326', True) == [
-        "clim missing or invalid: ['sst']", 'no proj: attrs', 'no spatial: attrs', 'no multiscales attrs',
+        "clim missing or invalid: ['sst']",
+        'no proj: attrs',
+        'no spatial: attrs',
+        'no multiscales attrs',
     ]
