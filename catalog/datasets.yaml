@@ -804,7 +804,6 @@
     - -55.177
     - 180.0
     - 79.567
-  spatial_resolution: 25 km
   labels:
     CASM_soil_moisture: Soil moisture in the top soil layer
     data_uncertainty: Example aleatoric uncertainty for a small (<10%) perturbation of the input data
