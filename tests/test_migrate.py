@@ -128,3 +128,24 @@ def test_add_attrs_on_group():
     assert got.attrs['zarr-layer']['sst']['clim'] == hints['sst'].clim
     assert got.attrs['proj:code'] == 'EPSG:4326'
     assert [m.message for m in r.ancestry(branch='main')][:2] == ['migrate:attrs:monthly', 'seed']
+
+
+def test_verify_flags_changed_values_and_missing_attrs():
+    verify = pytest.importorskip('verify_migrated')
+    ds = sample(nx=2048, ny=1024, nt=4)
+    ds.sst.encoding = {}  # unpacked, so source and copy match to float32 precision
+    names = migrate.map_vars(ds, ('mask',))
+    hints = migrate.clims(ds, names)
+    web = migrate.prepare(ds.copy(), 'EPSG:4326').drop_vars(['mask'])
+    r = repo()
+    migrate.write_pyramid(r, web, ds.attrs | {'zarr-layer': migrate.hint_attrs(hints)}, 'web:root')
+    new = read(r, '0').load()
+    root = zarr.open_group(r.readonly_session('main').store, mode='r').attrs.asdict()
+    rng = np.random.default_rng(0)
+    assert verify.check_attrs(root, names, 'EPSG:4326', True) == []
+    assert verify.compare(ds, new, names, rng) == []
+    new['sst'] = new.sst + 1
+    assert verify.compare(ds, new, names, rng)
+    assert verify.check_attrs({}, names, 'EPSG:4326', True) == [
+        "clim missing or invalid: ['sst']", 'no proj: attrs', 'no spatial: attrs', 'no multiscales attrs',
+    ]

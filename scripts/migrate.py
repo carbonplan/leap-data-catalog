@@ -409,6 +409,16 @@ def report(job: Job, store: dict) -> None:
         print('timeseries:', spacetimer.report(ds, encoding(ds, 'time'), **kw), sep='\n')
 
 
+def load_stores() -> tuple[dict, dict]:
+    entries = {e['id']: e for e in yaml.safe_load(DATASETS.read_text())}
+    return entries, {(e, s['key']): s for e, entry in entries.items() for s in entry.get('stores', [])}
+
+
+def store_name(job: Job, entries: dict) -> str:
+    many = len(entries[job.id]['stores']) > 1 and not job.all_groups
+    return job.out or (f'{job.id}-{job.key}' if many else job.id)
+
+
 def select(jobs: list[Job], only: list[str] | None) -> list[Job]:
     if not only:
         return jobs
@@ -421,16 +431,14 @@ def main() -> None:
     p.add_argument('--report', action='store_true', help='print read costs, write nothing')
     p.add_argument('--out-root', type=Path, help='write new stores (not attrs) to this local folder')
     args = p.parse_args()
-    entries = {e['id']: e for e in yaml.safe_load(DATASETS.read_text())}
-    stores = {(e, s['key']): s for e, entry in entries.items() for s in entry.get('stores', [])}
+    entries, stores = load_stores()
     jobs = select(JOBS, args.only)
     if not args.report and not args.out_root and not os.environ.get('AWS_ACCESS_KEY_ID'):
         sys.exit('set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY (OSN pipeline keys) first')
     failed = []
     for job in tqdm(jobs, desc='stores'):
         store = stores[(job.id, job.key)]
-        many = len(entries[job.id]['stores']) > 1 and not job.all_groups
-        name = job.out or (f'{job.id}-{job.key}' if many else job.id)
+        name = store_name(job, entries)
         try:
             report(job, store) if args.report else migrate(job, store, name, args.out_root)
         except Exception as e:  # one failed store must not stop the run; a rerun resumes it
