@@ -88,8 +88,11 @@ const ListLink = () => {
 
 export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
   const { stores, related, citations, examples } = feedstock
-  const [storeId, setStoreId] = useState(stores[0].id)
-  const store = stores.find((s) => s.id === storeId) ?? stores[0]
+  const [storeId, setStoreId] = useState('')
+  // Time-series stores are opened in the snippet of their web store, not picked on their own.
+  const picks = stores.filter((s) => !s.timeseries)
+  const store = picks.find((s) => s.id === storeId) ?? picks[0]
+  const timeseries = stores.find((s) => s.id === `${store.id}-timeseries`)
 
   return (
     <div sx={{ ...wrapSx, width: '100%' }}>
@@ -148,7 +151,7 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
           }}
         >
           <Section title='Open this dataset'>
-            {stores.length > 1 && (
+            {picks.length > 1 && (
               <label sx={{ display: 'grid', gap: 1 }}>
                 <span sx={labelSx}>Store</span>
                 <select
@@ -156,7 +159,7 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                   onChange={(e) => setStoreId(e.target.value)}
                   sx={{ ...controlSx, justifySelf: 'start', maxWidth: '100%' }}
                 >
-                  {stores.map((s) => (
+                  {picks.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
                     </option>
@@ -164,7 +167,7 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                 </select>
               </label>
             )}
-            <CodeBlock code={openSnippet(store)} />
+            <CodeBlock code={openSnippet(store, timeseries)} />
             {examples.length > 0 && <LinkList links={examples} />}
           </Section>
 

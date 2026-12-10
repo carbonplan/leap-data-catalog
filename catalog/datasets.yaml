@@ -14,9 +14,9 @@
     and outputs, all hourly on a 128 x 128 grid. It is useful for training and evaluating downscaling models
     over a dense coastal city. The store has 46 groups, each covering one year or part of one. From 1945 to
     2005 there is one year per decade, and groups ending in 2021_1 and 2021_2 are partial copies of 2021.
-    Outputs carry an extra dimension of 3 or 10 generated samples. The original NetCDF files are read in
-    place. The code on this page opens one group; change the group name, for example to input_1945, to open
-    another.
+    Outputs carry an extra dimension of 3 or 10 generated samples. LEAP's copy is rechunked from the
+    original NetCDF files for fast reads of single time steps. The code on this page opens one group; change
+    the group name, for example to input_1945, to open another.
   source_url: https://github.com/leap-stc/corrdiff_feedstock
   spatial_domain: New York City
   coverage: regional
@@ -68,33 +68,33 @@
   stores:
     - key: era5
       name: ERA5 on the HRRR grid, 2020
-      href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc.icechunk
+      href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc-chunked.icechunk
       format: icechunk
-      virtual: true
       group: ERA5_hrrr_interp_128_2020
     - key: hrrr
       name: HRRR reference, 2021
-      href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc.icechunk
+      href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc-chunked.icechunk
       format: icechunk
-      virtual: true
       group: hrrr_NYC_128_2021
     - key: input
       name: Model input, 2021
-      href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc.icechunk
+      href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc-chunked.icechunk
       format: icechunk
-      virtual: true
       group: input_2021
     - key: target
       name: Model target, 2021
-      href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc.icechunk
+      href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc-chunked.icechunk
       format: icechunk
-      virtual: true
       group: target_2021
+      source: # migrate.py reads every group from here
+        href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc.icechunk
+        format: icechunk
+        virtual: true
+        group: target_2021
     - key: output
       name: Model output, 2021
-      href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc.icechunk
+      href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc-chunked.icechunk
       format: icechunk
-      virtual: true
       group: output_2021
 - id: ostia
   title: OSTIA Sea Surface Temperature
@@ -105,7 +105,7 @@
     concentration at 0.05°. It blends more than 25 satellite sensors with ship and buoy measurements and
     estimates the foundation temperature, the temperature just below the layer the sun warms during the day.
     This is the reprocessed version, made for climate studies rather than daily forecasting. Each temperature
-    comes with an estimated error, and a mask marks land, sea, lake and ice. LEAP's copy is one Zarr store of
+    comes with an estimated error, and a mask marks land, sea, lake and ice. LEAP's copy is one icechunk store of
     the version distributed by NASA PO.DAAC, 1982 to 2023; Copernicus Marine now extends the record to
     mid-2026. Temperatures are in kelvin. The producers' evaluation finds a possible cool bias after the 1991
     Pinatubo eruption.
@@ -149,8 +149,20 @@
     analysis_error: K
   stores:
     - key: data
-      href: s3://leap-pangeo-pipeline/OSTIA/OSTIA.zarr
-      format: zarr
+      name: Daily
+      href: s3://leap-pangeo-pipeline/arco/ostia.icechunk
+      format: icechunk
+      group: '0'
+      pyramid: true
+      viewer: true
+      source:
+        href: s3://leap-pangeo-pipeline/OSTIA/OSTIA.zarr
+        format: zarr
+    - key: data-timeseries
+      name: Daily, time series
+      href: s3://leap-pangeo-pipeline/arco/ostia-timeseries.icechunk
+      format: icechunk
+      timeseries: true
 - id: ldeo-hpd
   title: LDEO-HPD Surface Ocean pCO2
   summary: >-
@@ -506,6 +518,11 @@
       href: s3://leap-pangeo-pipeline/metaflux_daily
       format: icechunk
       viewer: true
+    - key: daily-timeseries
+      name: Daily, time series
+      href: s3://leap-pangeo-pipeline/arco/metaflux-daily-timeseries.icechunk
+      format: icechunk
+      timeseries: true
     - key: monthly
       name: Monthly
       href: s3://leap-pangeo-pipeline/meatflux_monthly
@@ -624,7 +641,7 @@
     0.05° for 50°S to 50°N, built for drought monitoring and food security early warning. The UC Santa
     Barbara Climate Hazards Center makes it with the US Geological Survey by combining a rainfall
     climatology, infrared satellite observations of cold cloud tops and rain gauge data. Its long record and
-    fine grid make it widely used where gauges are few. This is version 2.0. LEAP's copy is one Zarr store, 1
+    fine grid make it widely used where gauges are few. This is version 2.0. LEAP's copy is one icechunk store, 1
     January 1981 to 31 October 2024, and is not updated. Production of version 2 ends after December 2026;
     version 3 covers 60°S to 60°N. The producers note that satellite estimates are biased over complex
     terrain and that rural gauges are sparse.
@@ -659,8 +676,20 @@
     precip: Daily rainfall
   stores:
     - key: data
-      href: s3://leap-pangeo-pipeline/chirps_feedstock/chirps-global-daily.zarr
-      format: zarr
+      name: Daily
+      href: s3://leap-pangeo-pipeline/arco/chirps-daily.icechunk
+      format: icechunk
+      group: '0'
+      pyramid: true
+      viewer: true
+      source:
+        href: s3://leap-pangeo-pipeline/chirps_feedstock/chirps-global-daily.zarr
+        format: zarr
+    - key: data-timeseries
+      name: Daily, time series
+      href: s3://leap-pangeo-pipeline/arco/chirps-daily-timeseries.icechunk
+      format: icechunk
+      timeseries: true
 - id: gotm
   title: GOTM Ocean Mixing Training Data
   summary: >-
@@ -769,6 +798,13 @@
     - land
   kind:
     - derived
+  # The store's EASE-Grid 2.0 x/y axes are in metres, so enrich_datasets.py finds no lat/lon bounds.
+  bbox:
+    - -180.0
+    - -55.177
+    - 180.0
+    - 79.567
+  spatial_resolution: 25 km
   labels:
     CASM_soil_moisture: Soil moisture in the top soil layer
     data_uncertainty: Example aleatoric uncertainty for a small (<10%) perturbation of the input data
@@ -776,8 +812,12 @@
     structural_uncertainty: Epistemic uncertainty
   stores:
     - key: data
-      href: s3://leap-pangeo-pipeline/CASM/obstore/casm.zarr
-      format: zarr
+      href: s3://leap-pangeo-pipeline/arco/casm.icechunk
+      format: icechunk
+      viewer: true
+      source:
+        href: s3://leap-pangeo-pipeline/CASM/obstore/casm.zarr
+        format: zarr
 - id: modis-lai
   title: Reprocessed MODIS Leaf Area Index
   summary: >-
@@ -786,7 +826,7 @@
     Leaf area index is the area of leaves per area of ground, a key input for land surface and climate
     models. The standard MODIS product is noisy and has gaps from clouds and snow. Sun Yat-sen University
     reprocessed MODIS version 6.1 to fill those gaps and reduce the noise, giving global values every 8 days
-    at 0.05°. LEAP's copy combines the yearly files from 2002 to 2020 into one Zarr store; the producer's
+    at 0.05°. LEAP's copy combines the yearly files from 2002 to 2020 into one icechunk store; the producer's
     series now runs from 2000 to 2025. Data before July 2002 come from the Terra satellite only, so the
     authors advise starting trend studies in 2003. The producer's page states no license; the authors
     published a monthly 0.5° version under CC BY 4.0.
@@ -827,8 +867,14 @@
     lai: Leaf area index
   stores:
     - key: data
-      href: s3://leap-pangeo-pipeline/MODIS_LAI/MODIS_LAI.zarr
-      format: zarr
+      href: s3://leap-pangeo-pipeline/arco/modis-lai.icechunk
+      format: icechunk
+      group: '0'
+      pyramid: true
+      viewer: true
+      source:
+        href: s3://leap-pangeo-pipeline/MODIS_LAI/MODIS_LAI.zarr
+        format: zarr
 - id: enatl60
   title: eNATL60 North Atlantic Simulation
   summary: >-
@@ -1048,9 +1094,19 @@
     lcspp_qa: 'Quality flag: 0 observed, 1 good gap fill, 2 low-quality gap fill, 3 no data'
   stores:
     - key: data
+      name: Map pyramid (no QA flag)
+      href: s3://leap-pangeo-pipeline/arco/lcspp-avhrr.icechunk
+      format: icechunk
+      group: '0'
+      pyramid: true
+      viewer: true
+      source:
+        href: s3://leap-pangeo-pipeline/GLAB-CSIF
+        format: icechunk
+    - key: all
+      name: All variables, with QA flag
       href: s3://leap-pangeo-pipeline/GLAB-CSIF
       format: icechunk
-      viewer: true
 - id: srtm-dem
   title: SRTM Elevation Sample Tiles
   summary: >-
@@ -1289,6 +1345,11 @@
       href: s3://leap-pangeo-pipeline/evapotranspiration
       format: icechunk
       viewer: true
+    - key: eo-timeseries
+      name: Reference evapotranspiration (PISCOeo_pm), time series
+      href: s3://leap-pangeo-pipeline/arco/pisco-eo-timeseries.icechunk
+      format: icechunk
+      timeseries: true
     - key: tmax
       name: Maximum temperature (PISCOt v1.2)
       href: s3://leap-pangeo-pipeline/tmax

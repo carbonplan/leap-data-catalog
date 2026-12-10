@@ -83,7 +83,7 @@ JOBS = [
     Job('pisco', 'eo', 'attrs', timeseries=True),
     Job('metaflux', 'daily', 'attrs', timeseries=True),
     Job('modis-lai', 'data', 'pyramid'),
-    Job('lcspp-avhrr', 'data', 'pyramid', skip=('lcspp_qa',)),
+    Job('lcspp-avhrr', 'data', 'pyramid', out='lcspp-avhrr', skip=('lcspp_qa',)),  # 'all' store keeps the QA flag
     Job('chirps-daily', 'data', 'pyramid', timeseries=True),
     Job('ostia', 'data', 'pyramid', timeseries=True, skip=('mask',)),
 ]
@@ -411,11 +411,15 @@ def report(job: Job, store: dict) -> None:
 
 def load_stores() -> tuple[dict, dict]:
     entries = {e['id']: e for e in yaml.safe_load(DATASETS.read_text())}
-    return entries, {(e, s['key']): s for e, entry in entries.items() for s in entry.get('stores', [])}
+    # Migrated stores keep their original location under `source`; time-series stores are outputs, not sources.
+    return entries, {
+        (e, s['key']): {'key': s['key']} | s['source'] if 'source' in s else s
+        for e, entry in entries.items() for s in entry.get('stores', []) if not s.get('timeseries')
+    }  # fmt: skip
 
 
 def store_name(job: Job, entries: dict) -> str:
-    many = len(entries[job.id]['stores']) > 1 and not job.all_groups
+    many = sum(not s.get('timeseries') for s in entries[job.id]['stores']) > 1 and not job.all_groups
     return job.out or (f'{job.id}-{job.key}' if many else job.id)
 
 

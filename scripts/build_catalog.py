@@ -147,13 +147,14 @@ def asset(store: dict) -> dict:
     href = store['href'].rstrip('/')
     https = store.get('https') or https_href(href)
     assert https.startswith('https://'), https
-    out = {'href': https, 'type': MEDIA[store['format']], 'roles': ['data']}
+    roles = ['data', 'visual'] if store.get('viewer') else ['data']  # visual: the map viewer draws it
+    out = {'href': https, 'type': MEDIA[store['format']], 'roles': roles}
     if store.get('name'):
         out['title'] = store['name']
     scheme = href.partition('://')[0]
     if scheme in ('s3', 'gs'):
         out['alternate'] = {'s3' if scheme == 's3' else 'gcs': {'href': href}}
-    for k in ('group', 'virtual', 'public', 'viewer'):
+    for k in ('group', 'virtual', 'public', 'viewer', 'pyramid', 'timeseries'):
         if k in store:
             out[f'leap:{k}'] = store[k]
     return out

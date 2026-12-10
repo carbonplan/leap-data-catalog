@@ -1,9 +1,9 @@
 """migrate.py on synthetic data and in-memory icechunk repos: values round-trip and a failed run resumes."""
 
-import numpy as np
 import pytest
-import xarray as xr
 
+np = pytest.importorskip('numpy')  # migrate deps are not in the project env; CI skips this file
+xr = pytest.importorskip('xarray')
 pytest.importorskip('topozarr')
 pytest.importorskip('spacetimer')
 icechunk = pytest.importorskip('icechunk')

@@ -67,3 +67,24 @@ test('group and virtual', () => {
     /authorize_virtual_chunk_access=creds/,
   )
 })
+
+test('pyramid level 0, with its time-series store', () => {
+  const s = openSnippet(
+    osn('arco/ostia.icechunk', { group: '0', pyramid: true }),
+    osn('arco/ostia-timeseries.icechunk', { timeseries: true }),
+  )
+  assert.match(
+    s,
+    /full-resolution level[^\n]*\nds = xr\.open_zarr\(session\.store, group='0'\)/,
+  )
+  assert.match(s, /# Chunked for maps/)
+  assert.match(
+    s,
+    /ts_repo = icechunk\.Repository\.open\(icechunk\.s3_storage\(bucket='leap-pangeo-pipeline', prefix='arco\/ostia-timeseries\.icechunk'/,
+  )
+  assert.match(
+    s,
+    /ts = xr\.open_zarr\(ts_repo\.readonly_session\('main'\)\.store\)/,
+  )
+  assert.doesNotMatch(openSnippet(osn('c')), /ts_repo|pyramid|Chunked for maps/)
+})

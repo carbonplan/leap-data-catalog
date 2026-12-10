@@ -7,6 +7,8 @@ export interface Store {
   group?: string
   virtual?: boolean
   viewer?: boolean
+  pyramid?: boolean
+  timeseries?: boolean
 }
 
 export interface Link {
