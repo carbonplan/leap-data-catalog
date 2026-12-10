@@ -305,31 +305,7 @@
   "time_resolution": "daily"
  },
  "casm/data": {
-  "bbox": [
-   -180.0,
-   -55.177,
-   180.0,
-   79.567
-  ],
   "cube:dimensions": {
-   "lat": {
-    "axis": "y",
-    "extent": [
-     -55.177,
-     79.567
-    ],
-    "size": 511,
-    "type": "spatial"
-   },
-   "lon": {
-    "axis": "x",
-    "extent": [
-     -179.87,
-     179.87
-    ],
-    "size": 1298,
-    "type": "spatial"
-   },
    "time": {
     "extent": [
      "2002-06-19T00:00:00Z",
@@ -337,14 +313,32 @@
     ],
     "size": 2210,
     "type": "temporal"
+   },
+   "x": {
+    "extent": [
+     -17354987.228728756,
+     17355048.402537927
+    ],
+    "size": 1388,
+    "type": "other",
+    "unit": "m"
+   },
+   "y": {
+    "extent": [
+     -6018583.651021695,
+     7219778.893275404
+    ],
+    "size": 530,
+    "type": "other",
+    "unit": "m"
    }
   },
   "cube:variables": {
    "CASM_soil_moisture": {
     "dimensions": [
      "time",
-     "lat",
-     "lon"
+     "y",
+     "x"
     ],
     "long_name": "CASM soil moisture in the top soil layer",
     "type": "data",
@@ -353,8 +347,8 @@
    "data_uncertainty": {
     "dimensions": [
      "time",
-     "lat",
-     "lon"
+     "y",
+     "x"
     ],
     "long_name": "example aleatoric uncertainty for small (<10%) perturbation in the input data",
     "type": "data",
@@ -363,8 +357,8 @@
    "seasonal_cycle": {
     "dimensions": [
      "time",
-     "lat",
-     "lon"
+     "y",
+     "x"
     ],
     "long_name": "calculated auxiliary variable representing SM seasonal cycle",
     "type": "data",
@@ -373,8 +367,8 @@
    "structural_uncertainty": {
     "dimensions": [
      "time",
-     "lat",
-     "lon"
+     "y",
+     "x"
     ],
     "long_name": "epistemic uncertainty",
     "type": "data",
@@ -382,7 +376,6 @@
    }
   },
   "end": "2020-08-31T00:00:00Z",
-  "spatial_resolution": "0.222\u00b0",
   "start": "2002-06-19T00:00:00Z",
   "time_resolution": "3 days"
  },
@@ -2794,6 +2787,60 @@
   "spatial_resolution": "1\u00b0"
  },
  "chirps-daily/data": {
+  "bbox": [
+   -180.0,
+   -49.975,
+   180.0,
+   49.975
+  ],
+  "cube:dimensions": {
+   "latitude": {
+    "axis": "y",
+    "extent": [
+     -49.974998474121094,
+     49.974998474121094
+    ],
+    "size": 2000,
+    "type": "spatial",
+    "unit": "degrees_north"
+   },
+   "longitude": {
+    "axis": "x",
+    "extent": [
+     -179.97500610351562,
+     179.97500610351562
+    ],
+    "size": 7200,
+    "type": "spatial",
+    "unit": "degrees_east"
+   },
+   "time": {
+    "extent": [
+     "1981-01-01T00:00:00Z",
+     "2024-10-31T00:00:00Z"
+    ],
+    "size": 16010,
+    "type": "temporal"
+   }
+  },
+  "cube:variables": {
+   "precip": {
+    "dimensions": [
+     "time",
+     "latitude",
+     "longitude"
+    ],
+    "long_name": "Climate Hazards group InfraRed Precipitation with Stations",
+    "type": "data",
+    "unit": "mm/day"
+   }
+  },
+  "end": "2024-10-31T00:00:00Z",
+  "spatial_resolution": "0.05\u00b0",
+  "start": "1981-01-01T00:00:00Z",
+  "time_resolution": "daily"
+ },
+ "chirps-daily/data-timeseries": {
   "bbox": [
    -180.0,
    -49.975,
@@ -7985,7 +8032,7 @@
   "start": "2002-04-17T12:00:00Z",
   "time_resolution": "monthly"
  },
- "lcspp-avhrr/data": {
+ "lcspp-avhrr/all": {
   "bbox": [
    -180.0,
    -89.975,
@@ -8061,6 +8108,80 @@
     ],
     "long_name": "Gapfill Quality for LCSPP",
     "type": "data"
+   }
+  },
+  "end": "2023-12-23T00:00:00Z",
+  "spatial_resolution": "0.05\u00b0",
+  "start": "1982-01-08T00:00:00Z",
+  "time_resolution": "15 days"
+ },
+ "lcspp-avhrr/data": {
+  "bbox": [
+   -180.0,
+   -89.975,
+   180.0,
+   89.975
+  ],
+  "cube:dimensions": {
+   "lat": {
+    "axis": "y",
+    "extent": [
+     -89.975,
+     89.97499999998976
+    ],
+    "size": 3600,
+    "type": "spatial",
+    "unit": "degrees_north"
+   },
+   "lon": {
+    "axis": "x",
+    "extent": [
+     -179.975,
+     179.97500000008185
+    ],
+    "size": 7200,
+    "type": "spatial",
+    "unit": "degrees_east"
+   },
+   "time": {
+    "extent": [
+     "1982-01-08T00:00:00Z",
+     "2023-12-23T00:00:00Z"
+    ],
+    "size": 1008,
+    "type": "temporal"
+   }
+  },
+  "cube:variables": {
+   "lcspp_all_daily": {
+    "dimensions": [
+     "time",
+     "lat",
+     "lon"
+    ],
+    "long_name": "all-sky daily average LCSPP weighted by ERA5 SSRD",
+    "type": "data",
+    "unit": "mW m-2 nm-1 sr-1"
+   },
+   "lcspp_clear_daily": {
+    "dimensions": [
+     "time",
+     "lat",
+     "lon"
+    ],
+    "long_name": "daily clear-sky predicted LCSPP adjusted by cosine solar zenith angle",
+    "type": "data",
+    "unit": "mW m-2 nm-1 sr-1"
+   },
+   "lcspp_clear_inst": {
+    "dimensions": [
+     "time",
+     "lat",
+     "lon"
+    ],
+    "long_name": "instantaneous clear-sky predicted LCSPP",
+    "type": "data",
+    "unit": "mW m-2 nm-1 sr-1"
    }
   },
   "end": "2023-12-23T00:00:00Z",
@@ -8352,6 +8473,88 @@
   "time_resolution": "12 hours"
  },
  "metaflux/daily": {
+  "bbox": [
+   -180.0,
+   -90.0,
+   180.0,
+   89.75
+  ],
+  "cube:dimensions": {
+   "lat": {
+    "axis": "y",
+    "extent": [
+     -90.0,
+     89.75
+    ],
+    "size": 720,
+    "type": "spatial"
+   },
+   "lon": {
+    "axis": "x",
+    "extent": [
+     -180.0,
+     179.75
+    ],
+    "size": 1440,
+    "type": "spatial"
+   },
+   "time": {
+    "extent": [
+     "2001-01-01T00:00:00Z",
+     "2021-12-31T00:00:00Z"
+    ],
+    "size": 7670,
+    "type": "temporal"
+   }
+  },
+  "cube:variables": {
+   "GPP": {
+    "dimensions": [
+     "time",
+     "lat",
+     "lon"
+    ],
+    "long_name": "Gross Primary Production (GPP) ensemble mean",
+    "type": "data",
+    "unit": "$gCm^{-2}d^{-1}$"
+   },
+   "GPP_std": {
+    "dimensions": [
+     "time",
+     "lat",
+     "lon"
+    ],
+    "long_name": "Gross Primary Production (GPP) ensemble uncertainty",
+    "type": "data",
+    "unit": "$gCm^{-2}d^{-1}$"
+   },
+   "RECO": {
+    "dimensions": [
+     "time",
+     "lat",
+     "lon"
+    ],
+    "long_name": "Ecosystem Respiration (Reco) ensemble mean",
+    "type": "data",
+    "unit": "$gCm^{-2}d^{-1}$"
+   },
+   "RECO_std": {
+    "dimensions": [
+     "time",
+     "lat",
+     "lon"
+    ],
+    "long_name": "Ecosystem Respiration (Reco) ensemble uncertainty",
+    "type": "data",
+    "unit": "$gCm^{-2}d^{-1}$"
+   }
+  },
+  "end": "2021-12-31T00:00:00Z",
+  "spatial_resolution": "0.25\u00b0",
+  "start": "2001-01-01T00:00:00Z",
+  "time_resolution": "daily"
+ },
+ "metaflux/daily-timeseries": {
   "bbox": [
    -180.0,
    -90.0,
@@ -9706,6 +9909,80 @@
     "type": "data",
     "unit": "kelvin"
    },
+   "sea_ice_fraction": {
+    "dimensions": [
+     "time",
+     "lat",
+     "lon"
+    ],
+    "long_name": "sea ice area fraction",
+    "type": "data",
+    "unit": "1"
+   }
+  },
+  "end": "2023-12-31T12:00:00Z",
+  "spatial_resolution": "0.05\u00b0",
+  "start": "1982-01-01T12:00:00Z",
+  "time_resolution": "daily"
+ },
+ "ostia/data-timeseries": {
+  "bbox": [
+   -180.0,
+   -89.975,
+   180.0,
+   89.975
+  ],
+  "cube:dimensions": {
+   "lat": {
+    "axis": "y",
+    "extent": [
+     -89.9749984741211,
+     89.9749984741211
+    ],
+    "size": 3600,
+    "type": "spatial",
+    "unit": "degrees_north"
+   },
+   "lon": {
+    "axis": "x",
+    "extent": [
+     -179.97500610351562,
+     179.97500610351562
+    ],
+    "size": 7200,
+    "type": "spatial",
+    "unit": "degrees_east"
+   },
+   "time": {
+    "extent": [
+     "1982-01-01T12:00:00Z",
+     "2023-12-31T12:00:00Z"
+    ],
+    "size": 15340,
+    "type": "temporal"
+   }
+  },
+  "cube:variables": {
+   "analysed_sst": {
+    "dimensions": [
+     "time",
+     "lat",
+     "lon"
+    ],
+    "long_name": "analysed sea surface temperature",
+    "type": "data",
+    "unit": "kelvin"
+   },
+   "analysis_error": {
+    "dimensions": [
+     "time",
+     "lat",
+     "lon"
+    ],
+    "long_name": "estimated error standard deviation of analysed_sst",
+    "type": "data",
+    "unit": "kelvin"
+   },
    "mask": {
     "dimensions": [
      "time",
@@ -10663,6 +10940,58 @@
   "time_resolution": "monthly"
  },
  "pisco/eo": {
+  "bbox": [
+   -81.4,
+   -18.59,
+   -67.19,
+   1.22
+  ],
+  "cube:dimensions": {
+   "latitude": {
+    "axis": "y",
+    "extent": [
+     -18.59,
+     1.2200000000000002
+    ],
+    "size": 1982,
+    "type": "spatial",
+    "unit": "degrees_north"
+   },
+   "longitude": {
+    "axis": "x",
+    "extent": [
+     -81.4,
+     -67.19
+    ],
+    "size": 1422,
+    "type": "spatial",
+    "unit": "degrees_east"
+   },
+   "time": {
+    "extent": [
+     "1981-01-01T00:00:00Z",
+     "2016-12-31T00:00:00Z"
+    ],
+    "size": 13149,
+    "type": "temporal"
+   }
+  },
+  "cube:variables": {
+   "eo": {
+    "dimensions": [
+     "time",
+     "latitude",
+     "longitude"
+    ],
+    "type": "data"
+   }
+  },
+  "end": "2016-12-31T00:00:00Z",
+  "spatial_resolution": "0.01\u00b0",
+  "start": "1981-01-01T00:00:00Z",
+  "time_resolution": "daily"
+ },
+ "pisco/eo-timeseries": {
   "bbox": [
    -81.4,
    -18.59,

@@ -38,12 +38,22 @@ ds = xr.open_zarr(ObjectStore(store, read_only=True)${zarrGroup(store)})
 `
 }
 
-export const openSnippet = (store: Store) =>
+// A web store's time-series companion holds the same data chunked along time.
+const timeseriesSnippet = (ts?: Store) =>
+  ts
+    ? `
+# Same data chunked along time, for long series at a point or region
+ts_repo = icechunk.Repository.open(${icechunkStorage(ts)})
+ts = xr.open_zarr(ts_repo.readonly_session('main').store${zarrGroup(ts)})
+`
+    : ''
+
+export const openSnippet = (store: Store, timeseries?: Store) =>
   store.format === 'icechunk'
     ? `import icechunk
 import xarray as xr
 
-storage = ${icechunkStorage(store)}
+${timeseries ? '# Chunked for maps: one time step over a wide area\n' : ''}storage = ${icechunkStorage(store)}
 ${
   store.virtual
     ? `# Virtual store: allow anonymous reads of the chunk containers it references.
@@ -57,6 +67,6 @@ repo = icechunk.Repository.open(storage, authorize_virtual_chunk_access=creds)`
     : 'repo = icechunk.Repository.open(storage)'
 }
 session = repo.readonly_session('main')
-ds = xr.open_zarr(session.store${zarrGroup(store)})
-`
+${store.pyramid ? "# group '0' is the full-resolution level of the map pyramid\n" : ''}ds = xr.open_zarr(session.store${zarrGroup(store)})
+${timeseriesSnippet(timeseries)}`
     : zarrSnippet(store)

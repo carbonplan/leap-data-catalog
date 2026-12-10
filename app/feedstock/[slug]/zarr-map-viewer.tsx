@@ -33,10 +33,13 @@ const COLORMAP = [
 
 const LAT = new Set(['lat', 'latitude'])
 const LON = new Set(['lon', 'longitude'])
-const isSpatial = (d: string) => LAT.has(d) || LON.has(d)
+// Projected grids (casm: EASE-Grid 2.0) use x/y; the layer reads their CRS from the store's proj: attrs.
+const Y = new Set([...LAT, 'y'])
+const X = new Set([...LON, 'x'])
+const isSpatial = (d: string) => Y.has(d) || X.has(d)
 
 const renderable = (v: ArrayMeta) =>
-  v.dims.some((d) => LAT.has(d)) && v.dims.some((d) => LON.has(d))
+  v.dims.some((d) => Y.has(d)) && v.dims.some((d) => X.has(d))
 
 function defaultClim(v: ArrayMeta): [number, number] {
   const a = v.attrs ?? {}
@@ -75,6 +78,7 @@ async function layerRange(
   layer: any,
   variable: ArrayMeta,
   bounds: ReturnType<typeof mapBounds>,
+  key: string,
 ) {
   const cells = variable.dims.reduce(
     (n, d, i) => (isSpatial(d) ? n * variable.shape[i] : n),
@@ -85,7 +89,7 @@ async function layerRange(
     undefined,
     { includeSpatialCoordinates: false },
   )
-  return dataRange(result[variable.path] as number[])
+  return dataRange(result[key] as number[])
 }
 
 // Virtual dynamical.org stores point at GRIB messages; the WASM decoder loads only for them.
@@ -119,6 +123,10 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const storeRef = useRef<any>(null)
   const bboxRef = useRef(bbox)
   const layerClassRef = useRef<any>(null)
+  // A pyramid's levels are groups 0..N; the layer takes the bare variable name and picks the level per zoom.
+  const pyramidRef = useRef(false)
+  // Colour ranges precomputed by migrate.py (2/98 percentiles), in the root's `zarr-layer` attrs.
+  const hintsRef = useRef<Record<string, { clim?: [number, number] }>>({})
 
   const [arrays, setArrays] = useState<ArrayMeta[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -139,7 +147,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const selectVariable = useCallback((v: ArrayMeta) => {
     setVariable(v.path)
     climTouched.current = false
-    setClim(defaultClim(v))
+    setClim(hintsRef.current[v.name]?.clim ?? defaultClim(v))
     setSel(
       Object.fromEntries(
         v.dims.filter((d) => !isSpatial(d)).map((d) => [d, 0]),
@@ -205,11 +213,17 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         })
 
         // Load the layer class here too, so layers are built synchronously with current state.
-        const [{ IcechunkStore }, { ZarrLayer, codecRegistry }] =
+        const [{ IcechunkStore }, { ZarrLayer, codecRegistry }, proj4] =
           await Promise.all([
             import('icechunk-js'),
             import('@carbonplan/zarr-layer'),
+            import('proj4'),
           ])
+        // proj4 cannot parse the WKT2 that casm's store declares; a registered code resolves its proj:code instead.
+        proj4.default.defs(
+          'EPSG:6933',
+          '+proj=cea +lat_ts=30 +lon_0=0 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs +type=crs',
+        )
         if (virtual) registerGrib(codecRegistry)
         const store = await IcechunkStore.open(url, {
           signal: ac.signal,
@@ -217,7 +231,13 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         if (cancelled) return
         storeRef.current = withFillValues(store)
         layerClassRef.current = ZarrLayer
-        const found = arraysFromStore(store)
+        hintsRef.current =
+          (store.getMetadata('/') as any)?.attributes?.['zarr-layer'] ?? {}
+        const all = arraysFromStore(store)
+        pyramidRef.current = all.some((v) => v.path.startsWith('0/'))
+        const found = pyramidRef.current
+          ? all.filter((v) => v.path.startsWith('0/'))
+          : all
         // Forecast stores list averaged fields first, which have no chunk at lead 0.
         const first =
           found.find((v) => v.name === 'temperature_2m' && renderable(v)) ??
@@ -262,21 +282,24 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
     if (!mapReady || !storeReady || !current) return
     const map = mapRef.current
     let stale = false
+    const layerVar = pyramidRef.current ? current.name : current.path
     try {
       if (map.getLayer('zarr')) map.removeLayer('zarr')
       const layer = new layerClassRef.current({
         id: 'zarr',
         store: storeRef.current,
-        variable: current.path,
+        variable: layerVar,
         zarrVersion: 3,
         colormap: COLORMAP,
         clim,
         selector: toSelector(sel),
-        crs: 'EPSG:4326',
-        spatialDimensions: {
-          lat: current.dims.find((d) => LAT.has(d)),
-          lon: current.dims.find((d) => LON.has(d)),
-        },
+        ...(current.dims.some((d) => LAT.has(d)) && {
+          crs: 'EPSG:4326',
+          spatialDimensions: {
+            lat: current.dims.find((d) => LAT.has(d)),
+            lon: current.dims.find((d) => LON.has(d)),
+          },
+        }),
         onLoadingStateChange: (s: { loading: boolean; error?: Error | null }) =>
           setStatus(
             s.error
@@ -288,13 +311,14 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
       })
       map.addLayer(layer, 'coast')
       layerRef.current = layer
-      layerRange(layer, current, mapBounds(bboxRef.current))
-        .then((range) => {
-          if (range && !stale && !climTouched.current) setClim(range)
-        })
-        .catch((e: Error) => {
-          if (!stale) console.warn('no data range', e)
-        })
+      if (!hintsRef.current[current.name]?.clim)
+        layerRange(layer, current, mapBounds(bboxRef.current), layerVar)
+          .then((range) => {
+            if (range && !stale && !climTouched.current) setClim(range)
+          })
+          .catch((e: Error) => {
+            if (!stale) console.warn('no data range', e)
+          })
     } catch (e) {
       layerRef.current = null
       // reports a failure of an external system (the map), not derived state

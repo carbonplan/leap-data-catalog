@@ -22,6 +22,8 @@ interface StacAsset {
   'leap:group'?: string
   'leap:virtual'?: boolean
   'leap:viewer'?: boolean
+  'leap:pyramid'?: boolean
+  'leap:timeseries'?: boolean
 }
 
 interface StacLink {
@@ -70,6 +72,8 @@ function toStore(key: string, asset: Nullable<StacAsset>): Store {
     group: asset['leap:group'] ?? undefined,
     virtual: asset['leap:virtual'] ?? false,
     viewer: asset['leap:viewer'] ?? false,
+    pyramid: asset['leap:pyramid'] ?? false,
+    timeseries: asset['leap:timeseries'] ?? false,
   }
 }
 
