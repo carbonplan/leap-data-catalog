@@ -125,6 +125,8 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const layerClassRef = useRef<any>(null)
   // A pyramid's levels are groups 0..N; the layer takes the bare variable name and picks the level per zoom.
   const pyramidRef = useRef(false)
+  // Colour ranges precomputed by migrate.py (2/98 percentiles), in the root's `zarr-layer` attrs.
+  const hintsRef = useRef<Record<string, { clim?: [number, number] }>>({})
 
   const [arrays, setArrays] = useState<ArrayMeta[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -145,7 +147,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const selectVariable = useCallback((v: ArrayMeta) => {
     setVariable(v.path)
     climTouched.current = false
-    setClim(defaultClim(v))
+    setClim(hintsRef.current[v.name]?.clim ?? defaultClim(v))
     setSel(
       Object.fromEntries(
         v.dims.filter((d) => !isSpatial(d)).map((d) => [d, 0]),
@@ -229,6 +231,8 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         if (cancelled) return
         storeRef.current = withFillValues(store)
         layerClassRef.current = ZarrLayer
+        hintsRef.current =
+          (store.getMetadata('/') as any)?.attributes?.['zarr-layer'] ?? {}
         const all = arraysFromStore(store)
         pyramidRef.current = all.some((v) => v.path.startsWith('0/'))
         const found = pyramidRef.current
@@ -307,13 +311,14 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
       })
       map.addLayer(layer, 'coast')
       layerRef.current = layer
-      layerRange(layer, current, mapBounds(bboxRef.current), layerVar)
-        .then((range) => {
-          if (range && !stale && !climTouched.current) setClim(range)
-        })
-        .catch((e: Error) => {
-          if (!stale) console.warn('no data range', e)
-        })
+      if (!hintsRef.current[current.name]?.clim)
+        layerRange(layer, current, mapBounds(bboxRef.current), layerVar)
+          .then((range) => {
+            if (range && !stale && !climTouched.current) setClim(range)
+          })
+          .catch((e: Error) => {
+            if (!stale) console.warn('no data range', e)
+          })
     } catch (e) {
       layerRef.current = null
       // reports a failure of an external system (the map), not derived state
