@@ -30,6 +30,7 @@ from migrate import (
 
 N = 3  # time slices, point windows and groups sampled
 WINDOW = 60  # time steps per point window; a full series would read every source chunk
+LOAD_BYTES = 12e9  # smaller source vars are read once: a corrdiff chunk is a whole array, re-read on every isel
 
 
 def same(a: np.ndarray, b: np.ndarray) -> bool:
@@ -76,7 +77,8 @@ def compare(src: xr.Dataset, new: xr.Dataset, names: list[str], rng: np.random.G
             for _ in range(N):
                 start = int(rng.integers(nt - w + 1))
                 sels.append({t: slice(start, start + w), y: int(rng.integers(src.sizes[y])), x: int(rng.integers(src.sizes[x]))})
-        errs += [f'{name} differs at {s}' for s in sels if not same(src[name].isel(s).values, new[name].isel(s).values)]
+        a = src[name].load() if src[name].nbytes < LOAD_BYTES else src[name]
+        errs += [f'{name} differs at {s}' for s in sels if not same(a.isel(s).values, new[name].isel(s).values)]
     return errs
 
 
