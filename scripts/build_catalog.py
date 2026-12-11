@@ -106,7 +106,7 @@ KINDS = {'observations', 'derived', 'reanalysis', 'analysis', 'simulation', 'for
 CUBE_VARIABLE_KEYS = ('dimensions', 'type', 'unit', 'long_name', 'comment')
 # dynamical.org Collection fields kept as `leap:<key>` properties.
 DYNAMICAL_PROPS = ('attribution', 'model_id', 'model_name', 'version')
-# Virtual GRIB stores on regular global lat/lon grids: the map viewer decodes one GRIB message per chunk.
+# Virtual GRIB stores on lat/lon or Lambert grids: the map viewer decodes one GRIB message per chunk.
 DYNAMICAL_VIEWER = frozenset(
     {
         'noaa-gfs-analysis-virtual',
@@ -121,6 +121,18 @@ DYNAMICAL_VIEWER = frozenset(
         'ecmwf-ifs-ens-forecast-6-day-0-1-degree-virtual',
         'ecmwf-aifs-single-forecast-virtual',
         'ecmwf-aifs-ens-forecast-virtual',
+        'noaa-hrrr-analysis-virtual',
+        'noaa-hrrr-forecast-18-hour-virtual',
+        'noaa-hrrr-forecast-48-hour-virtual',
+        'noaa-rtma-analysis-virtual',
+        'noaa-rtma-ru-analysis-virtual',
+        'noaa-urma-analysis-virtual',
+        'noaa-rrfs-forecast-sub-hourly-virtual',
+        'noaa-rrfs-forecast-18-hour-virtual',
+        'noaa-rrfs-forecast-84-hour-virtual',
+        'noaa-rrfs-ens-forecast-virtual',
+        'noaa-refs-forecast-hourly-virtual',
+        'noaa-refs-forecast-3-hourly-virtual',
     }
 )
 
