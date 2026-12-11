@@ -33,6 +33,11 @@ export const SORTS = {
 } as const
 export type Sort = keyof typeof SORTS
 
+// Store formats. Only values some dataset has are shown.
+const FORMATS = ['icechunk', 'zarr', 'netcdf', 'parquet', 'csv']
+// The Format facet shows only once the catalog has tabular stores; zarr vs icechunk alone is no useful filter.
+const TABULAR = ['parquet', 'csv']
+
 const domainsOf = (tags: string[]) =>
   Object.keys(DOMAINS).filter((d) => tags.includes(d))
 
@@ -46,12 +51,13 @@ export const compareTitles = (a: { title: string }, b: { title: string }) =>
 
 /* Facets */
 
-export type Facet = 'domain' | 'kind' | 'source' | 'map'
+export type Facet = 'domain' | 'kind' | 'source' | 'format' | 'map'
 
 export const FACETS: { key: Facet; label: string; values: string[] }[] = [
   { key: 'domain', label: 'Domain', values: Object.keys(DOMAINS) },
   { key: 'kind', label: 'Kind', values: KINDS },
   { key: 'source', label: 'Source', values: Object.keys(SOURCES) },
+  { key: 'format', label: 'Format', values: FORMATS },
   { key: 'map', label: 'Preview', values: ['yes'] },
 ]
 
@@ -62,6 +68,7 @@ const facetValues: Record<Facet, (f: Feedstock) => string[]> = {
   domain: (f) => domainsOf(f.tags ?? []),
   kind: (f) => KINDS.filter((k) => f.tags?.includes(k)),
   source: (f) => [f.origin],
+  format: (f) => FORMATS.filter((v) => f.stores.some((s) => s.format === v)),
   map: (f) => (hasMap(f) ? ['yes'] : []),
 }
 
@@ -88,6 +95,7 @@ export const parseView = (search: string): View => {
     domain: picked('domain'),
     kind: picked('kind'),
     source: picked('source'),
+    format: picked('format'),
     map: picked('map'),
     sort: Object.hasOwn(SORTS, sort) ? (sort as Sort) : 'featured',
     group: p.get('group') !== '0',
@@ -113,6 +121,7 @@ export const clearedFilters = {
   domain: [],
   kind: [],
   source: [],
+  format: [],
   map: [],
 }
 
@@ -214,7 +223,13 @@ export const matches = (f: Feedstock, view: View, skip?: Facet): boolean =>
 
 /** Facet values that some dataset has, counted without the facet's own selection. */
 export const facetCounts = (feedstocks: Feedstock[], view: View) =>
-  FACETS.map((facet) => {
+  FACETS.filter(
+    ({ key }) =>
+      key !== 'format' ||
+      feedstocks.some((f) =>
+        f.stores.some((s) => TABULAR.includes(s.format ?? '')),
+      ),
+  ).map((facet) => {
     const of = facetValues[facet.key]
     const matched = feedstocks.filter((f) => matches(f, view, facet.key))
     return {
@@ -249,12 +264,16 @@ const sorters: Record<Sort, (view: View) => (a: Entry, b: Entry) => number> = {
   longest: () => (a, b) => duration(b) - duration(a) || compareTitles(a, b),
   featured: (view) => {
     // Featured datasets lead only in a search; the home page already shows them above the list.
+    // Otherwise LEAP, then other, then dynamical.org; inside each, map first, then data-map thumbnail.
     const rank = ({ items }: Entry) =>
       Math.min(
         ...items.map(
           (f) =>
             (isSearching(view) ? f.featured : undefined) ??
-            (f.origin === 'dynamical' ? 2e6 : 1e6),
+            1e6 +
+              4 * ['leap', 'external', 'dynamical'].indexOf(f.origin) +
+              (hasMap(f) ? 0 : 2) +
+              (f.thumbnailIsMap ? 0 : 1),
         ),
       )
     // While searching, better matches come first; featured rank breaks ties.

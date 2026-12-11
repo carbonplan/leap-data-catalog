@@ -3,7 +3,7 @@ export interface Store {
   name?: string
   url: string
   nativeUrl?: string
-  format?: 'zarr' | 'icechunk'
+  format?: 'zarr' | 'icechunk' | 'netcdf' | 'csv' | 'parquet'
   group?: string
   virtual?: boolean
   viewer?: boolean

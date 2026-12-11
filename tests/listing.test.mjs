@@ -37,7 +37,7 @@ const titles = (items, search) =>
 
 test('view survives the url; defaults give no query; junk is dropped', () => {
   const s =
-    '?q=ocean+%28carbon&domain=ocean&domain=carbon&kind=ML-ready&source=leap&map=yes&sort=longest&group=0&view=rows&open=NOAA+GFS'
+    '?q=ocean+%28carbon&domain=ocean&domain=carbon&kind=ML-ready&source=leap&format=zarr&map=yes&sort=longest&group=0&view=rows&open=NOAA+GFS'
   assert.equal(formatView(view(s)), s)
   assert.equal(formatView(view()), '')
   assert.equal(formatView(view('?domain=x&sort=toString&view=y&utm=1')), '')
@@ -106,7 +106,10 @@ test('facets: OR inside, AND across, counts ignore their own selection', () => {
   const all = [
     item('a', { tags: ['ocean', 'forecast'] }),
     item('b', { tags: ['land', 'forecast'] }),
-    item('c', { tags: ['land', 'simulation'], stores: [{ viewer: true }] }),
+    item('c', {
+      tags: ['land', 'simulation'],
+      stores: [{ viewer: true, format: 'icechunk', virtual: true }],
+    }),
   ]
   const v = view('?domain=ocean&domain=land&kind=forecast')
   assert.deepEqual(
@@ -123,6 +126,47 @@ test('facets: OR inside, AND across, counts ignore their own selection', () => {
     { value: 'simulation', count: 1 },
   ])
   assert.deepEqual(map.values, [{ value: 'yes', count: 0 }])
+  assert.ok(!facetCounts(all, v).some((f) => f.key === 'format'))
+})
+
+test('format facet: shown only with tabular stores; virtual is not split out', () => {
+  const all = [
+    item('a', { stores: [{ format: 'zarr' }] }),
+    item('b', { stores: [{ format: 'icechunk', virtual: true }] }),
+    item('c', { stores: [{ format: 'parquet' }] }),
+  ]
+  const found = (s) => all.filter((f) => matches(f, view(s))).map((f) => f.slug)
+  assert.deepEqual(found('?format=icechunk'), ['b'])
+  assert.deepEqual(found('?format=parquet'), ['c'])
+  const format = facetCounts(all, view()).find((f) => f.key === 'format')
+  assert.deepEqual(
+    format.values.map((v) => v.value),
+    ['icechunk', 'zarr', 'parquet'],
+  )
+})
+
+test('default order: LEAP, then other, then dynamical; map and data thumbnail first', () => {
+  const all = [
+    item('dyn', { origin: 'dynamical', stores: [{ viewer: true }] }),
+    item('ext', { origin: 'external' }),
+    item('a plain'),
+    item('b thumb', { thumbnailIsMap: true }),
+    item('c map', { stores: [{ viewer: true }] }),
+  ]
+  assert.deepEqual(titles(all, ''), [
+    'c map',
+    'b thumb',
+    'a plain',
+    'ext',
+    'dyn',
+  ])
+  assert.deepEqual(titles(all, '?sort=az'), [
+    'a plain',
+    'b thumb',
+    'c map',
+    'dyn',
+    'ext',
+  ])
 })
 
 test('grouping keeps every dataset; a group of one shows as itself', () => {

@@ -1,11 +1,12 @@
 'use client'
-import { chipSx } from '@/components/styles'
+import { chipSx, pressedSx } from '@/components/styles'
 import { Cube, Feedstock } from '@/types/types'
 import { framesAhead, latestOnly } from '@/utils/frames'
 import {
   cfDates,
   cfDurations,
   colormapFor,
+  colormapName,
   colorRange,
   dataRange,
   mapBounds,
@@ -22,8 +23,8 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Box, Button, Flex, Select, Slider, Text } from 'theme-ui'
 
-const LAT = new Set(['lat', 'latitude'])
-const LON = new Set(['lon', 'longitude'])
+const LAT = new Set(['lat', 'latitude', 'ylat'])
+const LON = new Set(['lon', 'longitude', 'xlon'])
 // Projected grids (casm: EASE-Grid 2.0) use x/y; the layer reads their CRS from the store's proj: attrs.
 const Y = new Set([...LAT, 'y'])
 const X = new Set([...LON, 'x'])
@@ -97,6 +98,40 @@ async function layerRange(
   return dataRange(result[key] as number[])
 }
 
+// Precipitation below 1% of the colour range is drawn as the basemap: a near-white "dry" fill reads as data.
+// Keep in step with render() in scripts/build_thumbnails.py.
+const dryMask = (band: string) =>
+  /^[A-Za-z_]\w*$/.test(band)
+    ? `
+  if (isnan(${band}) || ${band} < clim.x + 0.01 * (clim.y - clim.x)) {
+    discard;
+  }
+  float rescaled = clamp((${band} - clim.x) / (clim.y - clim.x), 0.0, 1.0);
+  vec4 c = texture(colormap, vec2(rescaled, 0.5));
+  fragColor = vec4(c.rgb * opacity, opacity);
+`
+    : undefined
+
+// Natural Earth 50m polygons drawn over the data in the background colour, loaded on first use.
+const MASKS = {
+  land: '/land-50m.geojson',
+  ocean: '/ocean-50m.geojson',
+} as const
+type Mask = keyof typeof MASKS
+const BG = '#1a1a1a'
+
+// The store seen from inside one of its groups: zarr-layer looks for lat/lon at the root, not beside the variable.
+const rootedAt = (store: any, group: string) =>
+  new Proxy(store, {
+    get(target, prop) {
+      const value = Reflect.get(target, prop, target)
+      if (prop !== 'get' && prop !== 'getRange')
+        return typeof value === 'function' ? value.bind(target) : value
+      return (key: string, ...rest: unknown[]) =>
+        value.call(target, `/${group}${key}`, ...rest)
+    },
+  })
+
 // Virtual dynamical.org stores point at GRIB messages; the WASM decoder loads only for them.
 // shortcut: gribberish 1.11 reads zarrita 0.5's `meta.data_type`; zarrita 0.7 passes `dataType`. Drop once upstream reads both.
 const registerGrib = (registry: Map<string, () => Promise<unknown>>) =>
@@ -114,6 +149,8 @@ const registerGrib = (registry: Map<string, () => Promise<unknown>>) =>
 interface ZarrMapViewerProps {
   url: string
   virtual?: boolean
+  /** Group inside the store that holds this dataset's arrays (ceres-ebaf). */
+  group?: string
   bbox: Feedstock['bbox']
   /** The catalog's units; some stores have none. */
   variables?: Cube['cube:variables']
@@ -122,6 +159,7 @@ interface ZarrMapViewerProps {
 export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   url,
   virtual,
+  group,
   bbox,
   variables,
 }) => {
@@ -151,6 +189,13 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const [shown, setShown] = useState<Selection>({})
   const showRef = useRef<((target: Selection) => Promise<void>) | null>(null)
   const [playing, setPlaying] = useState<string | null>(null)
+  // Read ahead only while playing: scrubbing jumps, and prefetches would compete with the frame asked for.
+  const playingRef = useRef(playing)
+  useEffect(() => {
+    playingRef.current = playing
+  }, [playing])
+  const [globe, setGlobe] = useState(false)
+  const [mask, setMask] = useState<Mask | null>(null)
   const [labels, setLabels] = useState<Record<string, string[]>>({})
   // A range the viewer sets by hand is kept until the variable changes.
   const climTouched = useRef(false)
@@ -199,7 +244,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
               {
                 id: 'bg',
                 type: 'background',
-                paint: { 'background-color': '#1a1a1a' },
+                paint: { 'background-color': BG },
               },
             ],
           },
@@ -250,14 +295,18 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         storeRef.current = withFillValues(store)
         layerClassRef.current = ZarrLayer
         hintsRef.current =
-          (store.getMetadata('/') as any)?.attributes?.['zarr-layer'] ?? {}
+          (store.getMetadata(group ? `/${group}` : '/') as any)?.attributes?.[
+            'zarr-layer'
+          ] ?? {}
         // Virtual stores only: casm has a spatial_ref too, with WKT2 that proj4 cannot parse.
         const wkt = virtual
           ? (store.getMetadata('/spatial_ref') as any)?.attributes?.crs_wkt
           : undefined
         // WeatherNext names its degree axes x/y; the layer reads those as EPSG:4326 when given no projection.
         crsWktRef.current = wkt?.startsWith('PROJ') ? wkt : undefined
-        const all = arraysFromStore(store)
+        const all = arraysFromStore(store).filter(
+          (v) => !group || v.path.startsWith(`${group}/`),
+        )
         pyramidRef.current = all.some((v) => v.path.startsWith('0/'))
         const found = pyramidRef.current
           ? all.filter((v) => v.path.startsWith('0/'))
@@ -301,7 +350,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
       mapRef.current = null
       storeRef.current = null
     }
-  }, [url, virtual, selectVariable])
+  }, [url, virtual, group, selectVariable])
 
   // (Re)create the layer when the variable changes.
   useEffect(() => {
@@ -311,17 +360,22 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
     const ac = new AbortController()
     const warmed = new Map<string, Promise<unknown>>()
     const forget = () => warmed.clear()
-    const layerVar = pyramidRef.current ? current.name : current.path
+    // Pyramids and grouped stores take the bare name; the layer resolves levels or reads from the group.
+    const layerVar = pyramidRef.current || group ? current.name : current.path
     try {
       if (map.getLayer('zarr')) map.removeLayer('zarr')
       const layer = new layerClassRef.current({
         id: 'zarr',
-        store: storeRef.current,
+        store: group ? rootedAt(storeRef.current, group) : storeRef.current,
         variable: layerVar,
         zarrVersion: 3,
         colormap: colormapFor(current.name),
         clim,
         selector: toSelector(sel),
+        customFrag:
+          colormapName(current.name) === 'cmo.rain'
+            ? dryMask(layerVar)
+            : undefined,
         ...(current.dims.some((d) => LAT.has(d))
           ? {
               crs: 'EPSG:4326',
@@ -340,7 +394,13 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
                 : '',
           ),
       })
-      map.addLayer(layer, 'coast')
+      // Below any mask, which hides data, and below the coastline.
+      const below =
+        map
+          .getStyle()
+          .layers.find((l: { id: string }) => l.id.startsWith('mask-'))?.id ??
+        'coast'
+      map.addLayer(layer, below)
       layerRef.current = layer
       const ahead = pyramidRef.current
         ? MAX_AHEAD
@@ -369,9 +429,12 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         return frame
       }
 
-      // setSelector cancels the frame being loaded, so it is called only once the next frame is in the cache.
+      // setSelector cancels the frame being loaded, so targets are shown one at a time and only the newest waits.
+      // A frame already being read ahead is awaited rather than fetched twice.
       let last = sel
-      showRef.current = latestOnly(warm, async (target) => {
+      const pending = (target: Selection) =>
+        warmed.get(JSON.stringify(target)) ?? Promise.resolve()
+      showRef.current = latestOnly(pending, async (target) => {
         if (stale) return
         try {
           await layer.setSelector(toSelector(target))
@@ -380,6 +443,10 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         }
         if (stale) return
         setShown(target)
+        if (!playingRef.current) {
+          last = target
+          return
+        }
         for (const d of Object.keys(target))
           for (const i of framesAhead(
             last[d],
@@ -419,6 +486,30 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   useEffect(() => {
     layerRef.current?.setClim(clim)
   }, [clim])
+  useEffect(() => {
+    if (mapReady)
+      mapRef.current?.setProjection({ type: globe ? 'globe' : 'mercator' })
+  }, [mapReady, globe])
+  useEffect(() => {
+    const map = mapRef.current
+    if (!mapReady || !map) return
+    for (const kind of Object.keys(MASKS) as Mask[]) {
+      const id = `mask-${kind}`
+      if (kind === mask && !map.getLayer(id)) {
+        map.addSource(id, { type: 'geojson', data: MASKS[kind] })
+        map.addLayer(
+          { id, type: 'fill', source: id, paint: { 'fill-color': BG } },
+          'coast',
+        )
+      }
+      if (map.getLayer(id))
+        map.setLayoutProperty(
+          id,
+          'visibility',
+          kind === mask ? 'visible' : 'none',
+        )
+    }
+  }, [mapReady, mask])
   useEffect(() => {
     showRef.current?.(sel)
   }, [sel])
@@ -515,6 +606,27 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         {units && units !== '1' && (
           <Text sx={{ fontSize: 0, fontFamily: 'mono' }}>{units}</Text>
         )}
+        <Flex sx={{ gap: 1 }}>
+          <Button
+            type='button'
+            aria-pressed={globe}
+            onClick={() => setGlobe(!globe)}
+            sx={{ ...chipSx, ...(globe && pressedSx) }}
+          >
+            Globe
+          </Button>
+          {(Object.keys(MASKS) as Mask[]).map((kind) => (
+            <Button
+              key={kind}
+              type='button'
+              aria-pressed={mask === kind}
+              onClick={() => setMask(mask === kind ? null : kind)}
+              sx={{ ...chipSx, ...(mask === kind && pressedSx) }}
+            >
+              Hide {kind}
+            </Button>
+          ))}
+        </Flex>
         {(status || (current && shown !== sel)) && (
           <Text sx={{ fontSize: 0, fontFamily: 'mono', color: 'secondary' }}>
             {status || 'loading...'}

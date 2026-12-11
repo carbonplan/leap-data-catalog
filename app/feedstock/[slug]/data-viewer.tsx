@@ -11,6 +11,7 @@ const ZarrMapViewer = dynamic(
 interface DataViewerProps {
   url: string
   virtual?: boolean
+  group?: string
   bbox: Feedstock['bbox']
   variables?: Cube['cube:variables']
 }

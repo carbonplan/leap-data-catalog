@@ -69,26 +69,31 @@
       href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc-chunked.icechunk
       format: icechunk
       group: ERA5_hrrr_interp_128_2020
+      viewer: true
     - key: hrrr
       name: HRRR reference, 2021
       href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc-chunked.icechunk
       format: icechunk
       group: hrrr_NYC_128_2021
+      viewer: true
     - key: input
       name: Model input, 2021
       href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc-chunked.icechunk
       format: icechunk
       group: input_2021
+      viewer: true
     - key: target
       name: Model target, 2021
       href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc-chunked.icechunk
       format: icechunk
       group: target_2021
+      viewer: true
     - key: output
       name: Model output, 2021
       href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc-chunked.icechunk
       format: icechunk
       group: output_2021
+      viewer: true
 - id: ostia
   title: OSTIA sea surface temperature
   summary: >-
@@ -438,14 +443,17 @@
       name: CESM
       href: s3://leap-pangeo-pipeline/CESM
       format: icechunk
+      viewer: true
     - key: canesm2
       name: CanESM2
       href: s3://leap-pangeo-pipeline/CanESM2
       format: icechunk
+      viewer: true
     - key: gfdl
       name: GFDL ESM2M
       href: s3://leap-pangeo-pipeline/GFDL
       format: icechunk
+      viewer: true
 - id: metaflux
   title: MetaFlux land carbon fluxes
   summary: >-
@@ -1440,6 +1448,7 @@
       href: s3://leap-pangeo-pipeline/CERES_EBAF/store_auto_clim.icechunk
       format: icechunk
       group: monthly
+      viewer: true
     - key: clim-monthly
       name: Monthly climatology
       href: s3://leap-pangeo-pipeline/CERES_EBAF/store_auto_clim.icechunk

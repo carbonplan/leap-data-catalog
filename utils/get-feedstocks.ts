@@ -62,6 +62,12 @@ interface StacItem {
   'leap:cube'?: string | null
 }
 
+// Media types as scripts/build_catalog.py MEDIA writes them.
+const formatOf = (type?: string | null): Store['format'] =>
+  (['icechunk', 'netcdf', 'csv', 'parquet'] as const).find((f) =>
+    type?.includes(f),
+  ) ?? 'zarr'
+
 function toStore(key: string, asset: Nullable<StacAsset>): Store {
   const native = Object.values(asset.alternate ?? {}).find(Boolean)?.href
   return {
@@ -69,7 +75,7 @@ function toStore(key: string, asset: Nullable<StacAsset>): Store {
     name: asset.title || key,
     url: asset.href!,
     nativeUrl: native || asset.href!,
-    format: asset.type?.includes('icechunk') ? 'icechunk' : 'zarr',
+    format: formatOf(asset.type),
     group: asset['leap:group'] ?? undefined,
     virtual: asset['leap:virtual'] ?? false,
     viewer: asset['leap:viewer'] ?? false,

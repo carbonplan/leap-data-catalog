@@ -61,6 +61,12 @@ export const Facts = ({ feedstock }: { feedstock: FeedstockDetail }) => {
             original NetCDF or GRIB files.
           </span>
         )}
+        {feedstock.stores.some((s) => s.pyramid) && (
+          <span sx={{ display: 'block', color: 'secondary', fontSize: 1 }}>
+            Pyramid: the map store keeps lower-resolution copies in groups 1, 2,
+            ..., with full resolution in group 0.
+          </span>
+        )}
       </>,
     ],
     ['Version', feedstock.version],

@@ -152,6 +152,8 @@ def render(da: xr.DataArray, cmap: str, path: Path) -> tuple[float, float]:
     if cmap in DIVERGING:
         vmax = max(abs(vmin), abs(vmax))
         vmin = -vmax
+    if cmap == 'cmo.rain':  # dry cells show the basemap; keep in step with dryMask in zarr-map-viewer.tsx
+        values = np.where(values < vmin + 0.01 * (vmax - vmin), np.nan, values)
     x0, x1 = float(da[lon][0]), float(da[lon][-1])
     y0, y1 = float(da[lat][0]), float(da[lat][-1])
     aspect = min(max((x1 - x0) / max(y1 - y0, 1e-9), 1.0), 4.0)

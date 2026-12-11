@@ -71,6 +71,14 @@ export const Badges = ({ entry }: { entry: Entry }) => {
         </span>
       )}
       {entry.items.some(hasMap) && <MapBadge />}
+      {entry.items.some((f) => f.stores.some((s) => s.pyramid)) && (
+        <span
+          title='Multiscale pyramid: lower-resolution copies for fast maps'
+          sx={{ ...badgeSx, borderColor: 'line' }}
+        >
+          Pyramid
+        </span>
+      )}
     </>
   )
 }

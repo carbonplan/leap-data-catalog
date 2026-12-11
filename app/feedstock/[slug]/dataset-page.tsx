@@ -181,6 +181,7 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                 key={store.id}
                 url={store.url}
                 virtual={store.virtual}
+                group={store.group}
                 bbox={feedstock.bbox}
                 variables={feedstock.cubes[store.id]?.['cube:variables']}
               />

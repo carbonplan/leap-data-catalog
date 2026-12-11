@@ -118,3 +118,15 @@ def test_projected_grid_drawn_on_y_x(tmp_path: Path) -> None:
     da = bt.slice2d(bt.candidates(ds, None)[0])
     assert da.dims == ('y', 'x') and np.all(np.diff(da.y) > 0)
     bt.render(da, 'viridis', tmp_path / 'p.webp')
+
+
+def test_dry_precip_is_transparent(tmp_path: Path) -> None:
+    from PIL import Image
+
+    ds = cube(np.linspace(-80, -60, 40), np.linspace(30, 45, 30))
+    ds['t2m'][..., :, :20] = 0.0  # west half dry
+    out = tmp_path / 'rain.webp'
+    bt.render(bt.slice2d(ds['t2m']), 'cmo.rain', out)
+    alpha = np.asarray(Image.open(out).convert('RGBA'))[..., 3]
+    assert (alpha[:, : alpha.shape[1] // 3] == 0).all()
+    assert (alpha[:, -alpha.shape[1] // 3 :] > 0).mean() > 0.9
