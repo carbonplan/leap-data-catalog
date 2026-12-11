@@ -141,7 +141,9 @@ def roll_lon(ds: xr.Dataset, edges: bool) -> xr.Dataset:
         bounds = ds[d].attrs.get('bounds')
         if bounds in ds:
             step = float(np.median(np.diff(ds[d].values)))
-            ds[bounds] = ds[bounds].copy(data=np.stack([ds[d] - step / 2, ds[d] + step / 2], axis=-1))
+            b = ds[bounds]  # (.., d, nv); pco2's carry an extra leading dim
+            new = xr.concat([ds[d] - step / 2, ds[d] + step / 2], dim=b.dims[-1]).drop_vars(d)
+            ds[bounds] = new.broadcast_like(b).transpose(*b.dims).assign_attrs(b.attrs)
     return ds
 
 
@@ -292,7 +294,8 @@ def main() -> None:
         print(f'{name}: building')
         ds = build(JOBS[name])
         write(repo, ds, encoding(ds))
-        print(f'{name}: done -> s3://{BUCKET}/{PREFIX}/{name}.icechunk')
+        where = args.out_root or f's3://{BUCKET}/{PREFIX}'
+        print(f'{name}: done -> {where}/{name}.icechunk')
 
 
 if __name__ == '__main__':

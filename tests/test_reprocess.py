@@ -55,6 +55,18 @@ def test_roll_edges_to_centres() -> None:
     assert float(out.p.sel(longitude=0.5)[0, 0]) == float(ds.p.isel(longitude=0)[0, 0])
 
 
+def test_roll_bounds_with_extra_dim() -> None:
+    lon = np.arange(0.5, 360.0)
+    ds = xr.Dataset(
+        {'p': (('time', 'ylat', 'xlon'), np.zeros((3, 4, 360)))},
+        coords={'xlon': ('xlon', lon, {'bounds': 'lon_bounds'}), 'ylat': np.arange(4.0), 'time': [0, 1, 2]},
+    )
+    ds['lon_bounds'] = (('time', 'xlon', 'nv'), np.zeros((3, 360, 2)))  # pco2: bounds repeated per time step
+    out = rp.roll_lon(ds, edges=False)
+    assert out.lon_bounds.dims == ('time', 'xlon', 'nv')
+    assert out.lon_bounds[2, 0].values.tolist() == [-180.0, -179.0]
+
+
 def test_local_write_round_trip(tmp_path: Path) -> None:
     import icechunk
     import zarr
