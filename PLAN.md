@@ -27,6 +27,7 @@ Last updated: 2026-12-02
 | 8   | Shut down the fly.io services                                    | 5.3           | -                                | [ ]                                                             |
 | 9   | Map previews for 12 dynamical.org virtual GRIB stores            | 5.1           | `modernize-06c-ui-fixes`         | [x] merged into `modernize` (#196, with 6c)                     |
 | 10  | Cleanup, dep bumps (maplibre 6, zarr-layer 0.12), `/access` page | 1.3           | `modernize-10-cleanup`           | [ ] local, not committed                                        |
+| 15  | Map previews for 12 Lambert-grid dynamical.org stores            | 5.1           | `modernize-15-lambert-maps`      | [x] merged into `modernize`                                     |
 
 Next up:
 
@@ -782,7 +783,15 @@ The viewer decodes GRIB chunks in the browser with `@mattnucc/gribberish` (WASM)
 - The "Has map" facet goes from 6 to 18 datasets (it counts datasets, not stores).
 - Averaged variables (for example `albedo_surface`, first in the GFS list) have no chunk at lead 0, so the viewer opens on `temperature_2m` when a store has it.
 - Known: on 0.1 grids the colour range is sampled near the centre, so the poles saturate.
-- Follow-ups (each needs a go): Lambert grids via proj4; WeatherNext on R2.
+- Follow-up (needs a go): WeatherNext on R2. Lambert grids are done in PR 15.
+
+## PR 15: map previews for Lambert-grid GRIB stores (2026-12-11)
+
+- `DYNAMICAL_VIEWER` gains 12 virtual stores: HRRR 3, RTMA 2, URMA 1, RRFS 4, REFS 2.
+- Their variables have no `grid_mapping`, so the viewer passes `/spatial_ref`'s `crs_wkt` to zarr-layer as `proj4`. Virtual stores only: casm also has a `spatial_ref`, whose WKT2 proj4 cannot parse.
+- REFS 3-hourly has no `temperature_2m`, so it opens on `total_precipitation_3_hour_surface`.
+- Checked in Chromium against a local parquet: all 12 draw, line up with the coastline, and make one ranged GET per frame. GFS and casm still draw.
+- The maps appear on the site once the catalog parquet is rebuilt and uploaded.
 
 ## Verification for every PR
 

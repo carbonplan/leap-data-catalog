@@ -24,6 +24,11 @@ const LON = new Set(['lon', 'longitude'])
 // Projected grids (casm: EASE-Grid 2.0) use x/y; the layer reads their CRS from the store's proj: attrs.
 const Y = new Set([...LAT, 'y'])
 const X = new Set([...LON, 'x'])
+// Opened first when a store has one: forecast stores list averaged fields first, which have no chunk at lead 0.
+const DEFAULT_VARIABLES = [
+  'temperature_2m',
+  'total_precipitation_3_hour_surface',
+]
 const isSpatial = (d: string) => Y.has(d) || X.has(d)
 
 const renderable = (v: ArrayMeta) =>
@@ -118,6 +123,9 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const pyramidRef = useRef(false)
   // Colour ranges precomputed by migrate.py (2/98 percentiles), in the root's `zarr-layer` attrs.
   const hintsRef = useRef<Record<string, { clim?: [number, number] }>>({})
+
+  // CRS of a dynamical.org store's x/y grid; its variables have no `grid_mapping` for the layer to follow.
+  const crsWktRef = useRef<string | undefined>(undefined)
 
   const [arrays, setArrays] = useState<ArrayMeta[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -226,15 +234,20 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         layerClassRef.current = ZarrLayer
         hintsRef.current =
           (store.getMetadata('/') as any)?.attributes?.['zarr-layer'] ?? {}
+        // Virtual stores only: casm has a spatial_ref too, with WKT2 that proj4 cannot parse.
+        crsWktRef.current = virtual
+          ? (store.getMetadata('/spatial_ref') as any)?.attributes?.crs_wkt
+          : undefined
         const all = arraysFromStore(store)
         pyramidRef.current = all.some((v) => v.path.startsWith('0/'))
         const found = pyramidRef.current
           ? all.filter((v) => v.path.startsWith('0/'))
           : all
-        // Forecast stores list averaged fields first, which have no chunk at lead 0.
+        const drawable = found.filter(renderable)
         const first =
-          found.find((v) => v.name === 'temperature_2m' && renderable(v)) ??
-          found.find(renderable)
+          DEFAULT_VARIABLES.map((n) => drawable.find((v) => v.name === n)).find(
+            Boolean,
+          ) ?? drawable[0]
         setArrays(found)
         if (first) selectVariable(first)
         setStoreReady(true)
@@ -286,13 +299,15 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         colormap: colormapFor(current.name),
         clim,
         selector: toSelector(sel),
-        ...(current.dims.some((d) => LAT.has(d)) && {
-          crs: 'EPSG:4326',
-          spatialDimensions: {
-            lat: current.dims.find((d) => LAT.has(d)),
-            lon: current.dims.find((d) => LON.has(d)),
-          },
-        }),
+        ...(current.dims.some((d) => LAT.has(d))
+          ? {
+              crs: 'EPSG:4326',
+              spatialDimensions: {
+                lat: current.dims.find((d) => LAT.has(d)),
+                lon: current.dims.find((d) => LON.has(d)),
+              },
+            }
+          : { proj4: crsWktRef.current }),
         onLoadingStateChange: (s: { loading: boolean; error?: Error | null }) =>
           setStatus(
             s.error
