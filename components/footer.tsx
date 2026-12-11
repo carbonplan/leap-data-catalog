@@ -1,14 +1,15 @@
 import { GitSHA } from '@/components/git-sha'
+import { wrapSx } from '@/components/styles'
 import { Column, Row } from '@carbonplan/components'
 import Image from 'next/image'
 import Link from 'next/link'
 import { FaGithub, FaGlobe, FaTwitter, FaYoutube } from 'react-icons/fa'
-import { Box, Container, Flex, IconButton, Text } from 'theme-ui'
+import { Box, Flex, IconButton, Text } from 'theme-ui'
 
 export const Footer = () => {
   return (
-    <Container as='footer' sx={{ bg: 'hinted', py: 4, mt: 4 }}>
-      <Row>
+    <Box as='footer' sx={{ bg: 'hinted', py: 4, mt: 4 }}>
+      <Row sx={wrapSx}>
         <Column start={[1, 1, 1, 1]} width={[3, 3, 3, 3]}>
           <Link
             href='https://leap.columbia.edu/'
@@ -93,6 +94,6 @@ export const Footer = () => {
           </Box>
         </Column>
       </Row>
-    </Container>
+    </Box>
   )
 }

@@ -8,6 +8,9 @@ const bound = (value: string | number | null, type: string): string => {
   return value.replace(/T00:00:00Z$/, '').replace(/(T\d\d:\d\d):\d\dZ$/, '$1')
 }
 
+// Forecast lead times are stored in seconds; hours are what people look for.
+const inHours = (value: string) => String(+(Number(value) / 3600).toFixed(2))
+
 export interface DimensionRow {
   name: string
   size: string
@@ -22,13 +25,20 @@ export const dimensionRows = (cube: Cube): DimensionRow[] =>
       d.values?.[0] ?? null,
       d.values?.at(-1) ?? null,
     ]
-    return {
+    const row = {
       name,
-      size: d.size === undefined ? '' : String(d.size),
+      size: d.size?.toLocaleString('en') ?? '',
       from: bound(from, d.type),
       to: bound(to, d.type),
       // A time unit such as "seconds since 1970" describes the encoding, not the dates shown.
       unit: isTime(d.type) ? '' : (d.unit ?? ''),
+    }
+    if (row.unit !== 'seconds' || !row.from || !row.to) return row
+    return {
+      ...row,
+      from: inHours(row.from),
+      to: inHours(row.to),
+      unit: 'hours',
     }
   })
 

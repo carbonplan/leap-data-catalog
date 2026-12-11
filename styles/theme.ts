@@ -57,6 +57,8 @@ export const theme: Theme = {
       fontFamily: 'body',
       lineHeight: 'body',
       fontWeight: 'body',
+      // Plain links follow the page; classes still override this.
+      a: { color: 'text' },
       letterSpacing: 'body',
       scrollBehavior: 'smooth',
     },

@@ -307,10 +307,7 @@ export const Catalog = ({ feedstocks }: CatalogProps) => {
               </h2>
               {entries.length < found.length && (
                 <span sx={{ fontSize: 1, color: 'secondary' }}>
-                  in{' '}
-                  {entries.length === 1
-                    ? '1 entry'
-                    : `${entries.length} entries`}
+                  grouped into {entries.length}
                 </span>
               )}
             </div>

@@ -55,20 +55,22 @@ export const badgeSx: ThemeUICSSObject = {
   border: '1px solid',
 }
 
+export const MapBadge = () => (
+  <span sx={{ ...badgeSx, borderColor: 'hinted', bg: 'hinted' }}>Map</span>
+)
+
 export const Badges = ({ entry }: { entry: Entry }) => {
   const { origin } = entry.items[0]
   return (
     <>
-      <span
-        sx={{ ...badgeSx, borderColor: origin === 'leap' ? 'text' : 'line' }}
-      >
-        {SOURCES[origin] ?? origin}
-      </span>
-      {entry.items.some(hasMap) && (
-        <span sx={{ ...badgeSx, borderColor: 'hinted', bg: 'hinted' }}>
-          Map
+      {origin !== 'external' && (
+        <span
+          sx={{ ...badgeSx, borderColor: origin === 'leap' ? 'text' : 'line' }}
+        >
+          {SOURCES[origin] ?? origin}
         </span>
       )}
+      {entry.items.some(hasMap) && <MapBadge />}
     </>
   )
 }
@@ -90,7 +92,7 @@ export const GroupToggle = ({
     type='button'
     aria-expanded={open}
     aria-controls={`group-${entry.items[0].slug}`}
-    aria-label={`Show ${entry.items.length} datasets: ${entry.title}`}
+    aria-label={`${open ? 'Hide' : 'Show'} ${entry.items.length} datasets: ${entry.title}`}
     onClick={onToggle}
     className={className}
     sx={{
@@ -111,7 +113,7 @@ export const GroupToggle = ({
     <span aria-hidden sx={{ display: 'inline-block', mr: 1 }}>
       {open ? '▾' : '▸'}
     </span>
-    Show {entry.items.length} datasets
+    {open ? 'Hide' : 'Show'} {entry.items.length} datasets
   </button>
 )
 

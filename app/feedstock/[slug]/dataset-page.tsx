@@ -2,7 +2,7 @@
 'use client'
 
 import { CodeBlock } from '@/components/code-block'
-import { Badges, badgeSx } from '@/components/entry-parts'
+import { Badges, badgeSx, MapBadge } from '@/components/entry-parts'
 import {
   controlSx,
   headingSx,
@@ -12,7 +12,7 @@ import {
   wrapSx,
 } from '@/components/styles'
 import { FeedstockDetail, Link as DataLink } from '@/types/types'
-import { memberName, memberSpec } from '@/utils/listing'
+import { hasMap, memberName, memberSpec } from '@/utils/listing'
 import { openSnippet } from '@/utils/snippet'
 import { openedFromList } from '@/utils/use-view'
 import Link from 'next/link'
@@ -92,6 +92,10 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
   // Time-series stores are opened in the snippet of their web store, not picked on their own.
   const picks = stores.filter((s) => !s.timeseries)
   const store = picks.find((s) => s.id === storeId) ?? picks[0]
+  // The same data with a map: dynamical.org's time-series stores have none, their virtual copies do.
+  const mapped = related.find(
+    (f) => f.slug === `${feedstock.slug}-virtual` && hasMap(f),
+  )
   const timeseries = stores.find((s) => s.id === `${store.id}-timeseries`)
 
   return (
@@ -183,6 +187,16 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
             </Section>
           )}
 
+          {!hasMap(feedstock) && mapped && (
+            <Section title='Map'>
+              <p sx={{ m: 0, fontSize: 2 }}>
+                <Link href={`/feedstock/${mapped.slug}`}>
+                  See the map on the virtual copy of this dataset
+                </Link>
+              </p>
+            </Section>
+          )}
+
           <Section title='About'>
             <p
               sx={{
@@ -226,7 +240,8 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                     <Link href={`/feedstock/${f.slug}`} sx={{ color: 'text' }}>
                       {memberName(f)}
                     </Link>{' '}
-                    <span sx={specSx}>{memberSpec(f)}</span>
+                    <span sx={specSx}>{memberSpec(f)}</span>{' '}
+                    {hasMap(f) && <MapBadge />}
                   </li>
                 ))}
               </ul>

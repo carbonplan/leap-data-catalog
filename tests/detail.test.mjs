@@ -44,6 +44,22 @@ test('dimension rows: open time range, values, no time unit', () => {
   assert.deepEqual([season.from, season.to], ['DJF', 'SON'])
 })
 
+test('dimension rows: lead times in hours, grouped digits', () => {
+  const [lead, time] = dimensionRows({
+    'cube:dimensions': {
+      lead_time: {
+        type: 'other',
+        extent: [0, 1382400],
+        size: 209,
+        unit: 'seconds',
+      },
+      time: { type: 'temporal', size: 1323648, extent: ['1940-01-01', null] },
+    },
+  })
+  assert.deepEqual([lead.from, lead.to, lead.unit], ['0', '384', 'hours'])
+  assert.equal(time.size, '1,323,648')
+})
+
 test('variables are sorted and filter on name or label', () => {
   assert.deepEqual(
     variableRows(cube).map((v) => v.name),
