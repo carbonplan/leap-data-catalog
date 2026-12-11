@@ -39,7 +39,3 @@ __pycache__/
 # claude worktrees
 .claude/worktrees/
 tsconfig.tsbuildinfo
-
-# scripts/inventory.py output
-inventory.json
-inventory.html

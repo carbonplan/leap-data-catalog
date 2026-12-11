@@ -13,7 +13,6 @@ updates:
       dependencies:
         patterns:
           - '@carbonplan*'
-          - '@theme*'
           - 'next*'
           - 'react*'
           - 'theme-ui*'

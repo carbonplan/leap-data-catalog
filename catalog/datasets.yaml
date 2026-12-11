@@ -84,11 +84,6 @@
       href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc-chunked.icechunk
       format: icechunk
       group: target_2021
-      source: # migrate.py reads every group from here
-        href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc.icechunk
-        format: icechunk
-        virtual: true
-        group: target_2021
     - key: output
       name: Model output, 2021
       href: s3://leap-pangeo-pipeline/arco/corrdiff-nyc-chunked.icechunk
@@ -147,9 +142,6 @@
       group: '0'
       pyramid: true
       viewer: true
-      source:
-        href: s3://leap-pangeo-pipeline/OSTIA/OSTIA.zarr
-        format: zarr
     - key: data-timeseries
       name: Daily, time series
       href: s3://leap-pangeo-pipeline/arco/ostia-timeseries.icechunk
@@ -654,9 +646,6 @@
       group: '0'
       pyramid: true
       viewer: true
-      source:
-        href: s3://leap-pangeo-pipeline/chirps_feedstock/chirps-global-daily.zarr
-        format: zarr
     - key: data-timeseries
       name: Daily, time series
       href: s3://leap-pangeo-pipeline/arco/chirps-daily-timeseries.icechunk
@@ -779,9 +768,6 @@
       href: s3://leap-pangeo-pipeline/arco/casm.icechunk
       format: icechunk
       viewer: true
-      source:
-        href: s3://leap-pangeo-pipeline/CASM/obstore/casm.zarr
-        format: zarr
 - id: modis-lai
   title: MODIS leaf area index, reprocessed
   summary: >-
@@ -835,9 +821,6 @@
       group: '0'
       pyramid: true
       viewer: true
-      source:
-        href: s3://leap-pangeo-pipeline/MODIS_LAI/MODIS_LAI.zarr
-        format: zarr
 - id: enatl60
   title: eNATL60 North Atlantic simulation
   summary: >-
@@ -1045,9 +1028,6 @@
       group: '0'
       pyramid: true
       viewer: true
-      source:
-        href: s3://leap-pangeo-pipeline/GLAB-CSIF
-        format: icechunk
     - key: all
       name: All variables, with quality flag
       href: s3://leap-pangeo-pipeline/GLAB-CSIF

@@ -116,7 +116,7 @@ export const clearedFilters = {
   map: [],
 }
 
-export const isSearching = (view: View) => view.q.trim() !== ''
+const isSearching = (view: View) => view.q.trim() !== ''
 
 /** A search or a filter hides part of the catalog. */
 export const isNarrowed = (view: View) =>
@@ -169,7 +169,7 @@ const FIELDS: [number, (f: Feedstock) => (string | undefined)[]][] = [
 ]
 
 /** Sum over query words of each word's best field weight (a quarter for prefix-only hits); 0 if a word misses, 1 for no query. */
-export const searchScore = (f: Feedstock, q: string): number => {
+const searchScore = (f: Feedstock, q: string): number => {
   const words = normalize(q).split(' ').filter(Boolean)
   if (words.length === 0) return 1
   const texts = FIELDS.map(([weight, of]) => ({

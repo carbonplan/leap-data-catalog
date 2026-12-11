@@ -11,7 +11,7 @@ const bound = (value: string | number | null, type: string): string => {
 // Forecast lead times are stored in seconds; hours are what people look for.
 const inHours = (value: string) => String(+(Number(value) / 3600).toFixed(2))
 
-export interface DimensionRow {
+interface DimensionRow {
   name: string
   size: string
   from: string
@@ -42,7 +42,7 @@ export const dimensionRows = (cube: Cube): DimensionRow[] =>
     }
   })
 
-export interface VariableRow {
+interface VariableRow {
   name: string
   label: string
   unit: string

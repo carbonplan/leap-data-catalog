@@ -16,7 +16,7 @@ export interface Link {
   url: string
 }
 
-export interface LicenseLink {
+interface LicenseLink {
   title: string
   url?: string
 }
@@ -33,7 +33,7 @@ export interface Provider {
   url?: string
 }
 
-export interface Provenance {
+interface Provenance {
   providers: Provider[]
   license: string
   license_link?: LicenseLink

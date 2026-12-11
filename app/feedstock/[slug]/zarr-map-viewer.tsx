@@ -133,7 +133,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const layerClassRef = useRef<any>(null)
   // A pyramid's levels are groups 0..N; the layer takes the bare variable name and picks the level per zoom.
   const pyramidRef = useRef(false)
-  // Colour ranges precomputed by migrate.py (2/98 percentiles), in the root's `zarr-layer` attrs.
+  // Colour ranges precomputed at migration (2/98 percentiles), in the root's `zarr-layer` attrs.
   const hintsRef = useRef<Record<string, { clim?: [number, number] }>>({})
 
   // CRS of a dynamical.org store's x/y grid; its variables have no `grid_mapping` for the layer to follow.
