@@ -106,7 +106,8 @@ KINDS = {'observations', 'derived', 'reanalysis', 'analysis', 'simulation', 'for
 CUBE_VARIABLE_KEYS = ('dimensions', 'type', 'unit', 'long_name', 'comment')
 # dynamical.org Collection fields kept as `leap:<key>` properties.
 DYNAMICAL_PROPS = ('attribution', 'model_id', 'model_name', 'version')
-# Virtual GRIB stores on lat/lon or Lambert grids: the map viewer decodes one GRIB message per chunk.
+# Virtual stores the map viewer draws: one GRIB message or Zarr chunk per frame, on a lat/lon or Lambert grid.
+# The 0.05 degree WeatherNext 3 stores are left out: 78 MB per frame.
 DYNAMICAL_VIEWER = frozenset(
     {
         'noaa-gfs-analysis-virtual',
@@ -133,6 +134,10 @@ DYNAMICAL_VIEWER = frozenset(
         'noaa-rrfs-ens-forecast-virtual',
         'noaa-refs-forecast-hourly-virtual',
         'noaa-refs-forecast-3-hourly-virtual',
+        'google-weathernext2-forecast-historical-virtual',
+        'google-weathernext2-forecast-operational-virtual',
+        'google-weathernext3-forecast-15-day-0-1-degree-virtual',
+        'google-weathernext3-forecast-48-hour-0-1-degree-virtual',
     }
 )
 
