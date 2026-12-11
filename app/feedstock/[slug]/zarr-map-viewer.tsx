@@ -365,8 +365,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
             .catch(() => warmed.delete(key))
         warmed.delete(key)
         warmed.set(key, frame)
-        if (warmed.size > MAX_WARMED)
-          warmed.delete(warmed.keys().next().value!)
+        if (warmed.size > MAX_WARMED) warmed.delete(warmed.keys().next().value!)
         return frame
       }
 
