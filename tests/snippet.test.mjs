@@ -11,27 +11,29 @@ const osn = (key, extra) => ({
   ...extra,
 })
 
-test('zarr on OSN opens through S3, which can list unconsolidated stores', () => {
-  const s = openSnippet(osn('OSTIA/OSTIA.zarr', { format: 'zarr' }))
-  assert.match(
-    s,
-    /S3Store\('leap-pangeo-pipeline', prefix='OSTIA\/OSTIA\.zarr', endpoint='https:\/\/nyu1/,
+test('zarr opens through obstore with options per host and an explicit zarr_format', () => {
+  const zarr = (url, nativeUrl, zarrFormat) =>
+    openSnippet({ id: 'data', url, nativeUrl, format: 'zarr', zarrFormat })
+  const osnSnip = zarr(
+    `${OSN}/leap-pangeo-pipeline/C.zarr`,
+    's3://leap-pangeo-pipeline/C.zarr',
+    3,
   )
-  assert.match(s, /open_zarr\(ObjectStore\(store, read_only=True\)\)/)
-})
-
-test('zarr on gcs and aws opens over https', () => {
-  const gcs = 'https://storage.googleapis.com/cmip6/a'
-  const aws = 'https://b.s3.us-west-2.amazonaws.com/a.zarr'
-  for (const [url, nativeUrl] of [
-    [gcs, 'gs://cmip6/a'],
-    [aws, 's3://b/a.zarr'],
-  ])
-    assert.ok(
-      openSnippet({ id: 'data', url, nativeUrl, format: 'zarr' }).includes(
-        `xr.open_zarr('${url}')`,
-      ),
-    )
+  assert.match(
+    osnSnip,
+    /from_url\('s3:\/\/leap-pangeo-pipeline\/C\.zarr', endpoint='https:\/\/nyu1[^)]*virtual_hosted_style_request=False, skip_signature=True\)/,
+  )
+  assert.match(
+    osnSnip,
+    /open_zarr\(ObjectStore\(store, read_only=True\), zarr_format=3\)/,
+  )
+  assert.match(
+    zarr('https://b.s3.us-west-2.amazonaws.com/a.zarr', 's3://b/a.zarr', 2),
+    /from_url\('s3:\/\/b\/a\.zarr', region='us-west-2', skip_signature=True\)[\s\S]*zarr_format=2\)/,
+  )
+  const gcs = zarr('https://storage.googleapis.com/cmip6/a', 'gs://cmip6/a')
+  assert.match(gcs, /from_url\('gs:\/\/cmip6\/a', skip_signature=True\)/)
+  assert.doesNotMatch(gcs, /zarr_format/)
 })
 
 test('icechunk uses an endpoint on OSN, a region on AWS, http when https-only', () => {

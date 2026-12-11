@@ -93,8 +93,7 @@ def open_store(store: dict) -> xr.Dataset:
 
 
 def zarr_kwargs(store: dict) -> dict:
-    # Only OSN allows anonymous listing. Elsewhere the v2 stores are read through their consolidated metadata.
-    return {} if store['href'].startswith('s3://leap-pangeo-') else {'zarr_format': 2, 'consolidated': True}
+    return {'zarr_format': store['zarr_format']}
 
 
 def iso(t: object) -> str:

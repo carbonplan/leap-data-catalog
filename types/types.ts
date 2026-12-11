@@ -9,6 +9,7 @@ export interface Store {
   viewer?: boolean
   pyramid?: boolean
   timeseries?: boolean
+  zarrFormat?: number
 }
 
 export interface Link {

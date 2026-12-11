@@ -166,12 +166,15 @@ def asset(store: dict) -> dict:
     assert https.startswith('https://'), https
     roles = ['data', 'visual'] if store.get('viewer') else ['data']  # visual: the map viewer draws it
     out = {'href': https, 'type': MEDIA[store['format']], 'roles': roles}
+    # Some buckets return 403 for a missing zarr.json, so readers cannot probe the version.
+    if store['format'] == 'zarr' and store.get('zarr_format') not in (2, 3):
+        raise ValueError(f'{href}: zarr stores need zarr_format: 2 or 3')
     if store.get('name'):
         out['title'] = store['name']
     scheme = href.partition('://')[0]
     if scheme in ('s3', 'gs'):
         out['alternate'] = {'s3' if scheme == 's3' else 'gcs': {'href': href}}
-    for k in ('group', 'virtual', 'public', 'viewer', 'pyramid', 'timeseries'):
+    for k in ('group', 'virtual', 'public', 'viewer', 'pyramid', 'timeseries', 'zarr_format'):
         if k in store:
             out[f'leap:{k}'] = store[k]
     return out

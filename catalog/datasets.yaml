@@ -203,10 +203,12 @@
       name: Monthly fCO2 and air-sea flux
       href: s3://carbonplan-data-viewer/demo/leap-data-stories/GCB-2023_dataprod_LDEO-HPD_1959-2022-updated-flipped-lon.zarr
       format: zarr
+      zarr_format: 2
     - key: annual
       name: Annual fCO2, measured and reconstructed
       href: s3://carbonplan-data-viewer/demo/leap-data-stories/annual-sfco2.zarr
       format: zarr
+      zarr_format: 2
 - id: era5
   source: external
   title: ERA5 reanalysis
@@ -255,10 +257,12 @@
       name: Single and pressure levels
       href: gs://gcp-public-data-arco-era5/ar/full_37-1h-0p25deg-chunk-1.zarr-v3
       format: zarr
+      zarr_format: 2
     - key: model-levels
       name: Model levels
       href: gs://gcp-public-data-arco-era5/ar/model-level-1h-0p25deg.zarr-v1
       format: zarr
+      zarr_format: 2
 - id: cm26-control
   thumbnail_var: surface_temp
   title: GFDL CM2.6 control simulation
@@ -328,10 +332,12 @@
       name: Ocean surface biogeochemistry
       href: gs://cmip6/GFDL_CM2_6/control/surface
       format: zarr
+      zarr_format: 2
     - key: atmosphere
       name: Atmosphere
       href: gs://cmip6/GFDL_CM2_6/control/atmos_daily.zarr
       format: zarr
+      zarr_format: 2
 - id: gpcp-daily
   title: GPCP daily precipitation
   summary: >-
@@ -1205,6 +1211,7 @@
     - key: data
       href: s3://leap-pangeo-pipeline/Caravan/Caravan.zarr
       format: zarr
+      zarr_format: 3
 - id: pisco
   title: PISCO Peru evapotranspiration and temperature
   summary: >-

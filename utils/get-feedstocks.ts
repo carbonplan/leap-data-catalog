@@ -24,6 +24,7 @@ interface StacAsset {
   'leap:viewer'?: boolean
   'leap:pyramid'?: boolean
   'leap:timeseries'?: boolean
+  'leap:zarr_format'?: number
 }
 
 interface StacLink {
@@ -74,6 +75,7 @@ function toStore(key: string, asset: Nullable<StacAsset>): Store {
     viewer: asset['leap:viewer'] ?? false,
     pyramid: asset['leap:pyramid'] ?? false,
     timeseries: asset['leap:timeseries'] ?? false,
+    zarrFormat: asset['leap:zarr_format'] ?? undefined,
   }
 }
 

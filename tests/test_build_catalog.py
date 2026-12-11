@@ -166,6 +166,14 @@ def test_web_and_timeseries_assets(items: list[dict]) -> None:
     assert not any('leap:source' in a for i in items for a in i['assets'].values())
 
 
+def test_zarr_format_required(items: list[dict]) -> None:
+    by_id = {i['id']: i for i in items}
+    assert by_id['caravan']['assets']['data']['leap:zarr_format'] == 3
+    assert by_id['era5']['assets']['model-levels']['leap:zarr_format'] == 2
+    with pytest.raises(ValueError, match='zarr_format'):
+        bc.asset({'href': 's3://b/a.zarr', 'format': 'zarr'})
+
+
 def test_license_and_providers(items: list[dict]) -> None:
     for item in items:
         p = item['properties']

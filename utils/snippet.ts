@@ -31,9 +31,9 @@ const obstoreOptions = (store: Store) => {
     : `, endpoint='${https.origin}', region='us-east-1', virtual_hosted_style_request=False, skip_signature=True`
 }
 
-// shortcut: AWS buckets without public listing return 403 (not 404) for a missing zarr.json, so v3 probing fails; all AWS zarr stores here are v2. Add a format field to the catalog if a v3 one appears.
+// Explicit, since some buckets return 403 for a missing zarr.json and break version probing.
 const zarrFormat = (store: Store) =>
-  new URL(store.url).hostname.endsWith('amazonaws.com') ? ', zarr_format=2' : ''
+  store.zarrFormat ? `, zarr_format=${store.zarrFormat}` : ''
 
 const zarrSnippet = (store: Store) => `import xarray as xr
 from obstore.store import from_url
