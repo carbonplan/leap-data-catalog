@@ -178,6 +178,7 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                 url={store.url}
                 virtual={store.virtual}
                 bbox={feedstock.bbox}
+                variables={feedstock.cubes[store.id]?.['cube:variables']}
               />
             </Section>
           )}

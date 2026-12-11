@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { dimensionRows, variableRows } from '../utils/cube.ts'
 import { jsonLd } from '../utils/json-ld.ts'
 import {
   cfDates,
   cfDurations,
+  colormapFor,
+  colormapName,
+  colorRange,
   dataRange,
   fillValue,
   mapBounds,
@@ -128,4 +132,25 @@ test('json-ld cannot close its script element; model years are left out', () => 
   const parsed = JSON.parse(s)
   assert.equal(parsed.description, detail.description)
   assert.equal(parsed.temporalCoverage, undefined)
+})
+
+test('a map has the colors of its card', () => {
+  const cards = JSON.parse(readFileSync('catalog/thumbnails.json', 'utf8'))
+  for (const { variable, cmap } of Object.values(cards))
+    assert.equal(colormapName(variable), cmap, variable)
+  for (const oneWay of [
+    'downward_short_wave_radiation_flux_surface',
+    'upward_long_wave_radiation_flux_top_of_atmosphere',
+    'uv_b_downward_solar_flux_surface',
+  ])
+    assert.equal(colormapName(oneWay), 'cmo.solar', oneWay)
+  assert.equal(colormapName('sensible_heat_flux_surface'), 'RdBu_r')
+  assert.equal(colormapName('unheard_of'), 'viridis')
+  assert.equal(colormapFor('GPP').length, 11)
+  assert.equal(colormapFor('GPP')[0], '#ffffe5')
+})
+
+test('diverging ranges are centered on zero, others are left alone', () => {
+  assert.deepEqual(colorRange('lwe_thickness', [-0.29, 0.19]), [-0.29, 0.29])
+  assert.deepEqual(colorRange('GPP', [1.4, 6.6]), [1.4, 6.6])
 })

@@ -1,8 +1,10 @@
 'use client'
-import { Feedstock } from '@/types/types'
+import { Cube, Feedstock } from '@/types/types'
 import {
   cfDates,
   cfDurations,
+  colormapFor,
+  colorRange,
   dataRange,
   mapBounds,
   sampleBox,
@@ -16,20 +18,6 @@ import { Colorbar } from '@carbonplan/components'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Box, Flex, Select, Slider, Text } from 'theme-ui'
-
-const COLORMAP = [
-  '#313695',
-  '#4575b4',
-  '#74add1',
-  '#abd9e9',
-  '#e0f3f8',
-  '#ffffbf',
-  '#fee090',
-  '#fdae61',
-  '#f46d43',
-  '#d73027',
-  '#a50026',
-]
 
 const LAT = new Set(['lat', 'latitude'])
 const LON = new Set(['lon', 'longitude'])
@@ -110,12 +98,15 @@ interface ZarrMapViewerProps {
   url: string
   virtual?: boolean
   bbox: Feedstock['bbox']
+  /** The catalog's units; some stores have none. */
+  variables?: Cube['cube:variables']
 }
 
 export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   url,
   virtual,
   bbox,
+  variables,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<any>(null)
@@ -147,7 +138,9 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const selectVariable = useCallback((v: ArrayMeta) => {
     setVariable(v.path)
     climTouched.current = false
-    setClim(hintsRef.current[v.name]?.clim ?? defaultClim(v))
+    setClim(
+      colorRange(v.name, hintsRef.current[v.name]?.clim ?? defaultClim(v)),
+    )
     setSel(
       Object.fromEntries(
         v.dims.filter((d) => !isSpatial(d)).map((d) => [d, 0]),
@@ -207,7 +200,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
             id: 'coast',
             type: 'line',
             source: 'coast',
-            paint: { 'line-color': '#ffffff', 'line-width': 0.8 },
+            paint: { 'line-color': '#808080', 'line-width': 0.8 },
           })
           setMapReady(true)
         })
@@ -290,7 +283,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         store: storeRef.current,
         variable: layerVar,
         zarrVersion: 3,
-        colormap: COLORMAP,
+        colormap: colormapFor(current.name),
         clim,
         selector: toSelector(sel),
         ...(current.dims.some((d) => LAT.has(d)) && {
@@ -314,7 +307,8 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
       if (!hintsRef.current[current.name]?.clim)
         layerRange(layer, current, mapBounds(bboxRef.current), layerVar)
           .then((range) => {
-            if (range && !stale && !climTouched.current) setClim(range)
+            if (range && !stale && !climTouched.current)
+              setClim(colorRange(current.name, range))
           })
           .catch((e: Error) => {
             if (!stale) console.warn('no data range', e)
@@ -342,7 +336,11 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   }, [sel])
 
   const extraDims = current?.dims.filter((d) => !isSpatial(d)) ?? []
-  const units = String(current?.attrs?.['units'] ?? '')
+  const units = String(
+    (current && variables?.[current.name]?.unit) ??
+      current?.attrs?.['units'] ??
+      '',
+  )
 
   if (error) {
     return (
@@ -394,7 +392,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         {current && (
           <Colorbar
             horizontal
-            colormap={COLORMAP}
+            colormap={colormapFor(current.name)}
             clim={clim}
             setClim={(next: React.SetStateAction<[number, number]>) => {
               climTouched.current = true
@@ -405,10 +403,13 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
               1e-6,
             )}
             format={(d: number | string) => fmtVal(Number(d))}
-            units={units || undefined}
             width={140}
             sx={{ mt: '2px' }}
           />
+        )}
+        {/* Colorbar draws units only beside a label, which would repeat the variable name. */}
+        {units && units !== '1' && (
+          <Text sx={{ fontSize: 0, fontFamily: 'mono' }}>{units}</Text>
         )}
         {status && (
           <Text sx={{ fontSize: 0, fontFamily: 'mono', color: 'secondary' }}>

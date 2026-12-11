@@ -1,5 +1,5 @@
 """Offline checks for scripts/build_thumbnails.py on synthetic data. Needs the script's own dependencies:
-uv run --with xarray,zarr,icechunk,obstore,pandas,cftime,matplotlib,git+https://github.com/carbonplan/styles pytest tests/test_build_thumbnails.py
+uv run --with xarray,zarr,icechunk,obstore,pandas,cftime,matplotlib,cmocean,gribberish,git+https://github.com/carbonplan/styles pytest tests/test_build_thumbnails.py
 """
 
 from __future__ import annotations
@@ -90,6 +90,8 @@ def test_constant_slice_is_not_usable() -> None:
 
 def test_conventional_cmaps() -> None:
     assert bt.cmap_for('wind_u_100m') == 'RdBu_r'
+    assert bt.cmap_for('downward_short_wave_radiation_flux_surface') == 'cmo.solar'
+    assert bt.cmap_for('sensible_heat_flux_surface') == 'RdBu_r'
     assert bt.cmap_for('analysed_sst') == 'cmo.thermal'
     assert bt.cmap_for('2m_temperature') == 'RdYlBu_r'
     assert bt.cmap_for('precip') == 'cmo.rain'

@@ -22,7 +22,15 @@ const Section = ({
 )
 
 export const AccessPage = () => (
-  <div sx={{ ...wrapSx, display: 'grid', gap: '40px', py: '32px' }}>
+  <div
+    sx={{
+      ...wrapSx,
+      display: 'grid',
+      gridTemplateColumns: 'minmax(0, 1fr)',
+      gap: '40px',
+      py: '32px',
+    }}
+  >
     <header sx={{ display: 'grid', gap: '12px' }}>
       <h1
         sx={{

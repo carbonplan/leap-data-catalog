@@ -21,7 +21,7 @@ import {
   clearedFilters,
   FACETS,
   facetLabel,
-  isSearching,
+  isNarrowed,
   matches,
   SORTS,
   toEntries,
@@ -30,7 +30,7 @@ import {
 import type { Entry, Facet, Sort, View } from '@/utils/listing'
 import { syncView, useView } from '@/utils/use-view'
 import { useSearchParams } from 'next/navigation'
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 // Re-reads the url after Next navigates between views of this page (logo, Back).
 const UrlWatcher = () => {
@@ -106,7 +106,7 @@ const Chips = ({ view, update }: ControlsProps) => {
   const chips = FACETS.flatMap(({ key }) =>
     view[key].map((value) => ({ key, value })),
   )
-  if (chips.length === 0 && !isSearching(view)) return null
+  if (chips.length === 0 && !isNarrowed(view)) return null
   return (
     <div sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
       {chips.map(({ key, value }) => (
@@ -204,10 +204,23 @@ export const Catalog = ({ feedstocks }: CatalogProps) => {
   const [view, update] = useView()
   const [railOpen, setRailOpen] = useState(false)
   const list = useRef<HTMLDivElement>(null)
+  const listTop = useRef<number>(undefined)
+
+  // Filtering hides or shows Featured above the list; the list keeps its place on screen.
+  const updateInPlace = (patch: Partial<View>) => {
+    listTop.current = list.current?.getBoundingClientRect().top
+    update(patch)
+  }
+  useLayoutEffect(() => {
+    if (listTop.current === undefined || !list.current) return
+    const moved = list.current.getBoundingClientRect().top - listTop.current
+    listTop.current = undefined
+    window.scrollBy({ top: moved, behavior: 'instant' })
+  })
 
   const found = feedstocks.filter((f) => matches(f, view))
   const entries = toEntries(found, view)
-  const searching = isSearching(view)
+  const narrowed = isNarrowed(view)
   const nFilters = FACETS.reduce((n, { key }) => n + view[key].length, 0)
 
   const browse = () => {
@@ -216,7 +229,7 @@ export const Catalog = ({ feedstocks }: CatalogProps) => {
   }
 
   const toggleFilter = (facet: Facet, value: string) =>
-    update({ [facet]: toggle(view[facet], value) })
+    updateInPlace({ [facet]: toggle(view[facet], value) })
 
   return (
     <div sx={wrapSx}>
@@ -231,7 +244,7 @@ export const Catalog = ({ feedstocks }: CatalogProps) => {
       >
         <div
           sx={{
-            pt: searching ? '36px' : 'clamp(32px, 7svh, 80px)',
+            pt: narrowed ? '36px' : 'clamp(32px, 7svh, 80px)',
             pb: '20px',
           }}
         >
@@ -246,7 +259,7 @@ export const Catalog = ({ feedstocks }: CatalogProps) => {
           </h1>
         </div>
         <SearchBox search={view.q} setSearch={(q) => update({ q })} />
-        {!searching && <Featured feedstocks={feedstocks} onBrowse={browse} />}
+        {!narrowed && <Featured feedstocks={feedstocks} onBrowse={browse} />}
       </div>
 
       <div
@@ -255,8 +268,8 @@ export const Catalog = ({ feedstocks }: CatalogProps) => {
           display: 'grid',
           gridTemplateColumns: '210px minmax(0, 1fr)',
           gap: '40px',
-          pt: searching ? '30px' : '36px',
-          borderTop: searching ? 0 : '1px solid',
+          pt: narrowed ? '30px' : '36px',
+          borderTop: narrowed ? 0 : '1px solid',
           borderColor: 'line',
           scrollMarginTop: 0,
           '@media (max-width: 860px)': {
@@ -309,7 +322,7 @@ export const Catalog = ({ feedstocks }: CatalogProps) => {
               />
               Group by model
             </label>
-            <Chips view={view} update={update} />
+            <Chips view={view} update={updateInPlace} />
             <div
               sx={{
                 display: 'flex',
@@ -334,7 +347,7 @@ export const Catalog = ({ feedstocks }: CatalogProps) => {
               </button>
             </div>
           </div>
-          <Results entries={entries} view={view} update={update} />
+          <Results entries={entries} view={view} update={updateInPlace} />
         </div>
       </div>
       <QueryBlock catalogUrl={feedstocks[0].catalogUrl} />

@@ -5,6 +5,7 @@ import {
   entrySpec,
   facetCounts,
   formatView,
+  isNarrowed,
   matches,
   memberName,
   parseView,
@@ -61,6 +62,22 @@ test('search: words match from their start; aliases and variables count', () => 
   assert.ok(!hit(research, 'sea'))
   const vars = item('v', { variables: ['tos', 'sea_ice_concentration'] })
   assert.ok(hit(vars, 'tos') && hit(vars, 'sic') && hit(vars, 'sea ice'))
+})
+
+test('search: a name typed with a space matches the joined name', () => {
+  const era5 = item('arco', { title: 'ERA5 Reanalysis' })
+  const caravan = item('caravan', { description: 'ERA5 forcing, 5 variables' })
+  const next = item('wn', { title: 'Google WeatherNext 2' })
+  const hit = (f, q) => matches(f, { ...view(), q })
+  assert.ok(hit(era5, 'era 5') && hit(era5, 'era 5 reanalysis'))
+  assert.ok(hit(next, 'weather next') && hit(next, 'google weather next 2'))
+  assert.ok(!hit(era5, 'era 6') && !hit(next, 'next weather'))
+  assert.equal(titles([caravan, era5], '?q=era+5')[0], 'ERA5 Reanalysis')
+})
+
+test('a search or any filter narrows the list; sort and layout do not', () => {
+  assert.ok(isNarrowed(view('?q=sst')) && isNarrowed(view('?map=yes')))
+  assert.ok(!isNarrowed(view('?q=+&sort=az&group=0&view=rows')))
 })
 
 test('search ranks title over description over variables, then featured', () => {

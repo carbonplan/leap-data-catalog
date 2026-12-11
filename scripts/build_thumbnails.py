@@ -51,9 +51,12 @@ DYNAMICAL_VARS = {
     'noaa-refs-forecast-3-hourly': 'total_precipitation_3_hour_surface',  # no temperature; mostly probabilities
 }
 # Conventional colormap by variable name: the first rule with a substring in the lowercased name wins.
+# Keep in step with COLORMAP_RULES in utils/map.ts, which colors the dataset page's map.
 # cmocean (Thyng et al. 2016) for ocean fields; matplotlib's ColorBrewer maps as in ECMWF/NOAA-style plots.
 # Diverging maps are centred on zero: fluxes, anomalies, wind components.
 CMAP_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
+    # One-way radiation is never negative, so it comes before the zero-centred 'flux'.
+    (('ward_long_wave', 'ward_short_wave', 'downward_solar'), 'cmo.solar'),
     (('fgco2', 'flux', 'lwe_thickness', 'anomal', 'wind_u', 'wind_v', 'u_component', 'v_component'), 'RdBu_r'),
     (('sst', 'surface_temp'), 'cmo.thermal'),
     (('sw_down', 'solar'), 'cmo.solar'),

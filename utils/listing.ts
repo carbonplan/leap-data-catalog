@@ -118,6 +118,10 @@ export const clearedFilters = {
 
 export const isSearching = (view: View) => view.q.trim() !== ''
 
+/** A search or a filter hides part of the catalog. */
+export const isNarrowed = (view: View) =>
+  isSearching(view) || FACETS.some(({ key }) => view[key].length > 0)
+
 export const toggle = (list: string[], value: string) =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value]
 
@@ -174,8 +178,13 @@ export const searchScore = (f: Feedstock, q: string): number => {
     text: `${normalize(of(f).filter(Boolean).join(' '))} `,
   }))
   let total = 0
-  for (const w of words) {
-    const terms = [w, ...(ALIASES[w] ?? [])].map(normalize)
+  for (const [i, w] of words.entries()) {
+    // A name may be typed with a space ("era 5"), so a word also matches joined to its neighbor.
+    const joined = [words[i - 1] + w, w + words[i + 1]].slice(
+      i === 0 ? 1 : 0,
+      i === words.length - 1 ? 1 : 2,
+    )
+    const terms = [w, ...joined, ...(ALIASES[w] ?? [])].map(normalize)
     // A whole-word hit counts fully; a prefix-only hit ("sea" in "seasonal") counts a quarter.
     const best = Math.max(
       0,
@@ -239,7 +248,7 @@ const sorters: Record<Sort, (view: View) => (a: Entry, b: Entry) => number> = {
   az: () => compareTitles,
   longest: () => (a, b) => duration(b) - duration(a) || compareTitles(a, b),
   featured: (view) => {
-    // Without a search the featured datasets are already shown above the list.
+    // Featured datasets lead only in a search; the home page already shows them above the list.
     const rank = ({ items }: Entry) =>
       Math.min(
         ...items.map(
