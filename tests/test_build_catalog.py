@@ -173,6 +173,17 @@ def test_license_and_providers(items: list[dict]) -> None:
         assert p['providers'] and all(isinstance(x, dict) and x['name'] for x in p['providers'])
 
 
+def test_leap_text_lengths(items: list[dict]) -> None:
+    """Our copy rules: card-sized title and summary, a one-paragraph description."""
+    for item in items:
+        p = item['properties']
+        if p['leap:source'] == 'dynamical':
+            continue
+        assert len(p['title']) <= 50, item['id']
+        assert len(p['leap:summary']) <= 120, item['id']
+        assert 60 <= len(p['description'].split()) <= 110, item['id']
+
+
 def test_assets_have_https_and_native_href(items: list[dict]) -> None:
     for item in items:
         for a in item['assets'].values():

@@ -676,6 +676,20 @@ Review of the `modernize` preview at 1920, 1366 and 390 px, compared with Earthm
 - **Newer versions upstream, stores not updated:** LDEO-HPD v2026 (1959 to 2025), Caravan 1.6 (store cites 1.5), CHIRPS v3 (v2 production ends after December 2026). The descriptions say so.
 - **Not re-checked:** facts from the Nature, Wiley and AMS papers (pages blocked) come from PR 5's research.
 - **Not checked in a browser:** the `derived` facet value and card layout with the new text.
+- **Copy edit 3 (2026-12-11):**
+  - **Style:**
+    - Titles are sentence case, `<short name> <what it is>`, at most 50 characters.
+    - Summaries are at most 120 characters; descriptions are 60 to 110 words. `test_leap_text_lengths` enforces these limits.
+    - Providers are institutions. `host` is whoever serves our store, so Zenodo, Figshare, Hugging Face and the DAACs are now only in references.
+  - **Fixed:**
+    - ldeo-hpd stores hold fCO2, not pCO2.
+    - climsim-lowres holds the 8 training and validation years.
+    - LLC4320 was made by MIT, JPL and Ames for the ECCO project.
+    - The OSTIA mask is only in the time-series store.
+    - The GOTM heat-flux limit is on the absolute value.
+    - GLAD built-up land shows expansion only.
+  - **Resolved:** pco2-testbed is CC BY 4.0 (DataCite). The GPCP license matches the store attribute. The GRACE baseline stays 2005 to 2010, from the store's `time_mean_removed` (JPL's web page says 2004 to 2009).
+  - **Checked by a data read (3 time steps, first member, all 3 stores):** in pco2-testbed, unsampled ocean cells in the `_socat` variables hold 0; NaN marks land only. The description says so and tells users to select with `socat_mask`.
 - **dynamical.org (report only):** titles carry "virtual", which the LEAP title rule bans; variants share identical summaries. CHIRPS is listed twice: LEAP `chirps-daily` and dynamical "UCSB CHC CHIRPS analysis" (final and preliminary).
 
 ## PR 7 (4.1 + 4.2 + 5.2): icechunk 2 on OSN with web-map and optional time-series branches
