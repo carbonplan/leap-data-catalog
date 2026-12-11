@@ -1,5 +1,8 @@
 import type { Store } from '@/types/types'
 
+const awsRegion = (https: URL) =>
+  https.hostname.match(/s3\.([\w-]+)\.amazonaws/)?.[1]
+
 const icechunkStorage = (store: Store) => {
   // https-only stores (e.g. Cloudflare R2) have no s3:// alternate.
   if (store.nativeUrl!.startsWith('https://'))
@@ -9,7 +12,7 @@ const icechunkStorage = (store: Store) => {
   const prefix = s3.pathname.slice(1)
   // AWS buckets need a region; S3-compatible hosts (OSN) need an endpoint.
   const place = https.hostname.endsWith('amazonaws.com')
-    ? `region='${https.hostname.match(/s3\.([\w-]+)\.amazonaws/)?.[1]}'`
+    ? `region='${awsRegion(https)}'`
     : `endpoint_url='${https.origin}'`
   return `icechunk.s3_storage(bucket='${s3.hostname}', prefix='${prefix}', ${place}, anonymous=True)`
 }
@@ -17,26 +20,28 @@ const icechunkStorage = (store: Store) => {
 const zarrGroup = (store: Store) =>
   store.group ? `, group='${store.group}'` : ''
 
-const zarrSnippet = (store: Store) => {
+// obstore options per host: anonymous gs/s3, plus region (AWS) or endpoint (OSN).
+const obstoreOptions = (store: Store) => {
+  const native = store.nativeUrl!
+  if (native.startsWith('https://')) return ''
   const https = new URL(store.url)
-  if (
-    !store.nativeUrl?.startsWith('s3://') ||
-    https.hostname.endsWith('amazonaws.com')
-  )
-    return `import xarray as xr
+  if (!native.startsWith('s3://')) return ', skip_signature=True'
+  return https.hostname.endsWith('amazonaws.com')
+    ? `, region='${awsRegion(https)}', skip_signature=True`
+    : `, endpoint='${https.origin}', region='us-east-1', virtual_hosted_style_request=False, skip_signature=True`
+}
 
-ds = xr.open_zarr('${store.url}'${zarrGroup(store)})
-`
-  // Some OSN stores have no consolidated metadata; https cannot list their arrays, so xarray would see none.
-  const s3 = new URL(store.nativeUrl)
-  return `import xarray as xr
-from obstore.store import S3Store
+// shortcut: AWS buckets without public listing return 403 (not 404) for a missing zarr.json, so v3 probing fails; all AWS zarr stores here are v2. Add a format field to the catalog if a v3 one appears.
+const zarrFormat = (store: Store) =>
+  new URL(store.url).hostname.endsWith('amazonaws.com') ? ', zarr_format=2' : ''
+
+const zarrSnippet = (store: Store) => `import xarray as xr
+from obstore.store import from_url
 from zarr.storage import ObjectStore
 
-store = S3Store('${s3.hostname}', prefix='${s3.pathname.slice(1)}', endpoint='${https.origin}', region='us-east-1', skip_signature=True, virtual_hosted_style_request=False)
-ds = xr.open_zarr(ObjectStore(store, read_only=True)${zarrGroup(store)})
+store = from_url('${store.nativeUrl}'${obstoreOptions(store)})
+ds = xr.open_zarr(ObjectStore(store, read_only=True)${zarrGroup(store)}${zarrFormat(store)})
 `
-}
 
 // A web store's time-series companion holds the same data chunked along time.
 const timeseriesSnippet = (ts?: Store) =>
