@@ -28,6 +28,7 @@ Last updated: 2026-12-02
 | 9   | Map previews for 12 dynamical.org virtual GRIB stores            | 5.1           | `modernize-06c-ui-fixes`         | [x] merged into `modernize` (#196, with 6c)                     |
 | 10  | Cleanup, dep bumps (maplibre 6, zarr-layer 0.12), `/access` page | 1.3           | `modernize-10-cleanup`           | [ ] local, not committed                                        |
 | 15  | Map previews for 12 Lambert-grid dynamical.org stores            | 5.1           | `modernize-15-lambert-maps`      | [x] merged into `modernize`                                     |
+| 16  | Map previews for 4 WeatherNext stores                            | 5.1           | `modernize-16-weathernext-maps`  | [x] merged into `modernize`                                     |
 
 Next up:
 
@@ -783,7 +784,7 @@ The viewer decodes GRIB chunks in the browser with `@mattnucc/gribberish` (WASM)
 - The "Has map" facet goes from 6 to 18 datasets (it counts datasets, not stores).
 - Averaged variables (for example `albedo_surface`, first in the GFS list) have no chunk at lead 0, so the viewer opens on `temperature_2m` when a store has it.
 - Known: on 0.1 grids the colour range is sampled near the centre, so the poles saturate.
-- Follow-up (needs a go): WeatherNext on R2. Lambert grids are done in PR 15.
+- Follow-ups: Lambert grids are done in PR 15, WeatherNext in PR 16.
 
 ## PR 15: map previews for Lambert-grid GRIB stores (2026-12-11)
 
@@ -792,6 +793,13 @@ The viewer decodes GRIB chunks in the browser with `@mattnucc/gribberish` (WASM)
 - REFS 3-hourly has no `temperature_2m`, so it opens on `total_precipitation_3_hour_surface`.
 - Checked in Chromium against a local parquet: all 12 draw, line up with the coastline, and make one ranged GET per frame. GFS and casm still draw.
 - The maps appear on the site once the catalog parquet is rebuilt and uploaded.
+
+## PR 16: map previews for WeatherNext (2026-12-11)
+
+- `DYNAMICAL_VIEWER` gains WeatherNext 2 (operational, historical) and the two 0.1 degree WeatherNext 3 stores. They are plain Zarr chunks, not GRIB.
+- Their degree axes are named x/y. The viewer passes a store's WKT to zarr-layer only when it is projected, so these fall back to EPSG:4326.
+- The 0.05 degree WeatherNext 3 stores are on hold: 78 MB per 2 m temperature frame. 0.1 degree is 20 MB, WeatherNext 2 is 2.4 MB (operational) and 9.6 MB (historical).
+- Known: the grids run 0 to 360 degrees, and zarr-layer 0.12 samples the colour range from the eastern half only.
 
 ## Verification for every PR
 

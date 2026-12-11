@@ -235,9 +235,11 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         hintsRef.current =
           (store.getMetadata('/') as any)?.attributes?.['zarr-layer'] ?? {}
         // Virtual stores only: casm has a spatial_ref too, with WKT2 that proj4 cannot parse.
-        crsWktRef.current = virtual
+        const wkt = virtual
           ? (store.getMetadata('/spatial_ref') as any)?.attributes?.crs_wkt
           : undefined
+        // WeatherNext names its degree axes x/y; the layer reads those as EPSG:4326 when given no projection.
+        crsWktRef.current = wkt?.startsWith('PROJ') ? wkt : undefined
         const all = arraysFromStore(store)
         pyramidRef.current = all.some((v) => v.path.startsWith('0/'))
         const found = pyramidRef.current
