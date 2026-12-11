@@ -1,5 +1,7 @@
 'use client'
+import { chipSx } from '@/components/styles'
 import { Cube, Feedstock } from '@/types/types'
+import { framesAhead, latestOnly } from '@/utils/frames'
 import {
   cfDates,
   cfDurations,
@@ -8,6 +10,7 @@ import {
   dataRange,
   mapBounds,
   sampleBox,
+  viewDiagonal,
 } from '@/utils/map'
 import {
   arraysFromStore,
@@ -17,7 +20,7 @@ import {
 import { Colorbar } from '@carbonplan/components'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Box, Flex, Select, Slider, Text } from 'theme-ui'
+import { Box, Button, Flex, Select, Slider, Text } from 'theme-ui'
 
 const LAT = new Set(['lat', 'latitude'])
 const LON = new Set(['lon', 'longitude'])
@@ -67,16 +70,25 @@ async function coordLabels(store: any, coord: ArrayMeta): Promise<string[]> {
 // A grid larger than this is sampled around its centre to find the colour range.
 const MAX_CELLS = 2_000_000
 
+// Frames read ahead of the slider, fewer on grids whose frames would push each other out of the layer's 256 MB chunk cache.
+const MAX_AHEAD = 4
+const MAX_AHEAD_CELLS = 16_000_000
+// Warmed frames remembered, so that reading ahead does not repeat the last steps' reads.
+const MAX_WARMED = 16
+const PLAY_INTERVAL_MS = 200
+
+const gridCells = (v: ArrayMeta) =>
+  v.dims.reduce((n, d, i) => (isSpatial(d) ? n * v.shape[i] : n), 1)
+
+type Selection = Record<string, number>
+
 async function layerRange(
   layer: any,
   variable: ArrayMeta,
   bounds: ReturnType<typeof mapBounds>,
   key: string,
 ) {
-  const cells = variable.dims.reduce(
-    (n, d, i) => (isSpatial(d) ? n * variable.shape[i] : n),
-    1,
-  )
+  const cells = gridCells(variable)
   const result = await layer.queryData(
     { type: 'Polygon', coordinates: [sampleBox(bounds, cells, MAX_CELLS)] },
     undefined,
@@ -134,7 +146,11 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const [storeReady, setStoreReady] = useState(false)
   const [variable, setVariable] = useState('')
   const [clim, setClim] = useState<[number, number]>([0, 1])
-  const [sel, setSel] = useState<Record<string, number>>({})
+  const [sel, setSel] = useState<Selection>({})
+  // The selection on the map; `sel` runs ahead of it while a frame loads.
+  const [shown, setShown] = useState<Selection>({})
+  const showRef = useRef<((target: Selection) => Promise<void>) | null>(null)
+  const [playing, setPlaying] = useState<string | null>(null)
   const [labels, setLabels] = useState<Record<string, string[]>>({})
   // A range the viewer sets by hand is kept until the variable changes.
   const climTouched = useRef(false)
@@ -146,6 +162,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const selectVariable = useCallback((v: ArrayMeta) => {
     setVariable(v.path)
     climTouched.current = false
+    setPlaying(null)
     setClim(
       colorRange(v.name, hintsRef.current[v.name]?.clim ?? defaultClim(v)),
     )
@@ -277,6 +294,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
       ac.abort()
       ro?.disconnect()
       layerRef.current = null
+      showRef.current = null
       setMapReady(false)
       setStoreReady(false)
       mapRef.current?.remove?.()
@@ -290,6 +308,9 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
     if (!mapReady || !storeReady || !current) return
     const map = mapRef.current
     let stale = false
+    const ac = new AbortController()
+    const warmed = new Map<string, Promise<unknown>>()
+    const forget = () => warmed.clear()
     const layerVar = pyramidRef.current ? current.name : current.path
     try {
       if (map.getLayer('zarr')) map.removeLayer('zarr')
@@ -321,6 +342,56 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
       })
       map.addLayer(layer, 'coast')
       layerRef.current = layer
+      const ahead = pyramidRef.current
+        ? MAX_AHEAD
+        : Math.min(MAX_AHEAD, Math.floor(MAX_AHEAD_CELLS / gridCells(current)))
+
+      // Loads a frame into the layer's chunk cache. A failure is left for the layer to report when it draws the frame.
+      const warm = async (target: Selection) => {
+        const key = JSON.stringify(target)
+        const ring = viewDiagonal(
+          map.getBounds().toArray(),
+          mapBounds(bboxRef.current),
+        )
+        if (ahead === 0 || !ring) return
+        const frame =
+          warmed.get(key) ??
+          layer
+            .queryData(
+              { type: 'Polygon', coordinates: [ring] },
+              toSelector(target),
+              { signal: ac.signal, includeSpatialCoordinates: false },
+            )
+            .catch(() => warmed.delete(key))
+        warmed.delete(key)
+        warmed.set(key, frame)
+        if (warmed.size > MAX_WARMED)
+          warmed.delete(warmed.keys().next().value!)
+        return frame
+      }
+
+      // setSelector cancels the frame being loaded, so it is called only once the next frame is in the cache.
+      let last = sel
+      showRef.current = latestOnly(warm, async (target) => {
+        if (stale) return
+        try {
+          await layer.setSelector(toSelector(target))
+        } catch (e) {
+          if (!stale) setStatus(`error: ${(e as Error).message}`)
+        }
+        if (stale) return
+        setShown(target)
+        for (const d of Object.keys(target))
+          for (const i of framesAhead(
+            last[d],
+            target[d],
+            current.shape[current.dims.indexOf(d)],
+            ahead,
+          ))
+            warm({ ...target, [d]: i })
+        last = target
+      })
+      map.on('moveend', forget)
       if (!hintsRef.current[current.name]?.clim)
         layerRange(layer, current, mapBounds(bboxRef.current), layerVar)
           .then((range) => {
@@ -332,12 +403,15 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
           })
     } catch (e) {
       layerRef.current = null
+      showRef.current = null
       // reports a failure of an external system (the map), not derived state
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setStatus(`error: ${(e as Error).message}`)
     }
     return () => {
       stale = true
+      ac.abort()
+      map.off('moveend', forget)
     }
     // clim and sel are applied live below; only a new variable rebuilds the layer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -347,10 +421,24 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
     layerRef.current?.setClim(clim)
   }, [clim])
   useEffect(() => {
-    layerRef.current
-      ?.setSelector(toSelector(sel))
-      .catch((e: Error) => setStatus(`error: ${e.message}`))
+    showRef.current?.(sel)
   }, [sel])
+
+  // Advances once the last frame is on the map. The animation frame holds playback in a hidden tab.
+  useEffect(() => {
+    if (!playing || !current || shown !== sel) return
+    const size = current.shape[current.dims.indexOf(playing)]
+    let frame = 0
+    const timer = setTimeout(() => {
+      frame = requestAnimationFrame(() =>
+        setSel((s) => ({ ...s, [playing]: (s[playing] + 1) % size })),
+      )
+    }, PLAY_INTERVAL_MS)
+    return () => {
+      clearTimeout(timer)
+      cancelAnimationFrame(frame)
+    }
+  }, [playing, shown, sel, current])
 
   const extraDims = current?.dims.filter((d) => !isSpatial(d)) ?? []
   const units = String(
@@ -428,9 +516,9 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         {units && units !== '1' && (
           <Text sx={{ fontSize: 0, fontFamily: 'mono' }}>{units}</Text>
         )}
-        {status && (
+        {(status || (current && shown !== sel)) && (
           <Text sx={{ fontSize: 0, fontFamily: 'mono', color: 'secondary' }}>
-            {status}
+            {status || 'loading...'}
           </Text>
         )}
       </Flex>
@@ -450,17 +538,30 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
             >
               {d}: {labels[d]?.[sel[d] ?? 0] ?? `${sel[d] ?? 0} / ${size - 1}`}
             </Text>
-            <Slider
-              aria-label={d}
-              min={0}
-              max={Math.max(0, size - 1)}
-              step={1}
-              value={sel[d] ?? 0}
-              onChange={(e) =>
-                setSel((s) => ({ ...s, [d]: Number(e.target.value) }))
-              }
-              sx={{ mt: 1, color: 'text' }}
-            />
+            <Flex sx={{ gap: 2, mt: 1, alignItems: 'center' }}>
+              {size > 1 && (
+                <Button
+                  type='button'
+                  aria-label={`${playing === d ? 'Pause' : 'Play'} ${d}`}
+                  onClick={() => setPlaying(playing === d ? null : d)}
+                  sx={{ ...chipSx, flex: 'none', width: 64 }}
+                >
+                  {playing === d ? 'Pause' : 'Play'}
+                </Button>
+              )}
+              <Slider
+                aria-label={d}
+                min={0}
+                max={Math.max(0, size - 1)}
+                step={1}
+                value={sel[d] ?? 0}
+                onChange={(e) => {
+                  setPlaying(null)
+                  setSel((s) => ({ ...s, [d]: Number(e.target.value) }))
+                }}
+                sx={{ color: 'text' }}
+              />
+            </Flex>
           </Box>
         )
       })}

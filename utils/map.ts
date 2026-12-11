@@ -81,6 +81,31 @@ export const sampleBox = (
   ]
 }
 
+/**
+ * A flat ring along the diagonal of the part of `view` inside `data`, or undefined when they do not meet. A
+ * zarr-layer query reads the whole box around its ring but returns only the cells inside, so this loads the
+ * view's chunks and extracts almost nothing.
+ * shortcut: on a 0-360 longitude grid only the part east of 0 is read. Split the ring at 0 if such a store has
+ * more than one chunk across; grace-tws has one.
+ */
+export const viewDiagonal = (
+  [[vw, vs], [ve, vn]]: number[][],
+  [[dw, ds], [de, dn]]: number[][],
+): number[][] | undefined => {
+  const [w, s, e, n] = [
+    Math.max(vw, dw),
+    Math.max(vs, ds),
+    Math.min(ve, de),
+    Math.min(vn, dn),
+  ]
+  if (w >= e || s >= n) return undefined
+  return [
+    [w, s],
+    [e, n],
+    [w, s],
+  ]
+}
+
 /** Missing-data value; xarray writes it to zarr v3 as the base64 of a float64. */
 export const fillValue = (attr: unknown): number | undefined => {
   if (typeof attr === 'number') return attr

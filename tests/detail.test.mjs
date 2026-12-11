@@ -13,6 +13,7 @@ import {
   fillValue,
   mapBounds,
   sampleBox,
+  viewDiagonal,
 } from '../utils/map.ts'
 
 const cube = {
@@ -169,4 +170,21 @@ test('a map has the colors of its card', () => {
 test('diverging ranges are centered on zero, others are left alone', () => {
   assert.deepEqual(colorRange('lwe_thickness', [-0.29, 0.19]), [-0.29, 0.29])
   assert.deepEqual(colorRange('GPP', [1.4, 6.6]), [1.4, 6.6])
+})
+
+test('viewDiagonal spans the overlap of the view and the data', () => {
+  const data = [
+    [-120, 20],
+    [-60, 50],
+  ]
+  const view = (w, s, e, n) => [
+    [w, s],
+    [e, n],
+  ]
+  assert.deepEqual(viewDiagonal(view(-250, -85, 250, 30), data), [
+    [-120, 20],
+    [-60, 30],
+    [-120, 20],
+  ])
+  assert.equal(viewDiagonal(view(0, 20, 10, 50), data), undefined)
 })
