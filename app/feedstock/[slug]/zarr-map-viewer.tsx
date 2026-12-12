@@ -32,6 +32,7 @@ const X = new Set([...LON, 'x'])
 const DEFAULT_VARIABLES = [
   'temperature_2m',
   'total_precipitation_3_hour_surface',
+  'tas',
 ]
 const isSpatial = (d: string) => Y.has(d) || X.has(d)
 

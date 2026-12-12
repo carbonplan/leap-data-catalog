@@ -1334,30 +1334,35 @@
       href: s3://us-west-2.opendata.source.coop/carbonplan/virtual-datasets/nex-gddp-cmip6/store.icechunk
       format: icechunk
       virtual: true
+      viewer: true
       group: ACCESS-CM2/historical
     - key: ssp126
       name: ACCESS-CM2, SSP1-2.6
       href: s3://us-west-2.opendata.source.coop/carbonplan/virtual-datasets/nex-gddp-cmip6/store.icechunk
       format: icechunk
       virtual: true
+      viewer: true
       group: ACCESS-CM2/ssp126
     - key: ssp245
       name: ACCESS-CM2, SSP2-4.5
       href: s3://us-west-2.opendata.source.coop/carbonplan/virtual-datasets/nex-gddp-cmip6/store.icechunk
       format: icechunk
       virtual: true
+      viewer: true
       group: ACCESS-CM2/ssp245
     - key: ssp370
       name: ACCESS-CM2, SSP3-7.0
       href: s3://us-west-2.opendata.source.coop/carbonplan/virtual-datasets/nex-gddp-cmip6/store.icechunk
       format: icechunk
       virtual: true
+      viewer: true
       group: ACCESS-CM2/ssp370
     - key: ssp585
       name: ACCESS-CM2, SSP5-8.5
       href: s3://us-west-2.opendata.source.coop/carbonplan/virtual-datasets/nex-gddp-cmip6/store.icechunk
       format: icechunk
       virtual: true
+      viewer: true
       group: ACCESS-CM2/ssp585
 - id: ceres-ebaf
   thumbnail_var: sfc_sw_down_all_mon
