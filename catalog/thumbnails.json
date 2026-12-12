@@ -2,7 +2,7 @@
   "casm": {
     "variable": "CASM_soil_moisture",
     "cmap": "YlGnBu",
-    "rescale": [0.03073, 0.5159]
+    "rescale": [0.03072, 0.5158]
   },
   "ceres-ebaf": {
     "variable": "sfc_sw_down_all_mon",

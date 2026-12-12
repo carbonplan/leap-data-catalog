@@ -779,7 +779,7 @@
     structural_uncertainty: Epistemic uncertainty
   stores:
     - key: data
-      href: s3://leap-pangeo-pipeline/arco/casm-v2.icechunk
+      href: s3://leap-pangeo-pipeline/arco/casm-v3.icechunk
       format: icechunk
       viewer: true
 - id: modis-lai
