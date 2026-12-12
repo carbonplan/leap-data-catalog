@@ -46,6 +46,18 @@ export const theme: Theme = {
     purple: '#bc85d9',
     pink: '#e587b6',
     grey: '#a9b4c4',
+    // CarbonPlan dark palette
+    modes: {
+      dark: {
+        text: '#ebebec',
+        background: '#1b1e23',
+        primary: '#ebebec',
+        secondary: '#808080',
+        line: '#303439',
+        muted: '#4a4d52',
+        hinted: '#26292e',
+      },
+    },
   },
   layout: {
     container: {
@@ -108,6 +120,6 @@ export const theme: Theme = {
   config: {
     initialColorModeName: 'light',
     printColorModeName: 'light',
-    useColorSchemeMediaQuery: false,
+    useColorSchemeMediaQuery: true,
   },
 }

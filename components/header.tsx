@@ -1,6 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { wrapSx } from '@/components/styles'
-import Image from 'next/image'
+import { Logo } from '@/components/logo'
+import { Dimmer } from '@carbonplan/components'
 import Link from 'next/link'
 
 const linkSx = { color: 'text', ':hover': { color: 'secondary' } }
@@ -19,17 +20,16 @@ export const Header = () => {
         }}
       >
         <Link href='/'>
-          <Image
-            src={'/Leap-Logo-Big.png'}
-            width={120}
-            height={27}
-            alt={'LEAP Data Catalog home'}
-            sx={{ display: 'block' }}
-          />
+          <Logo width={120} height={27} alt='LEAP Data Catalog home' />
         </Link>
         <nav
           aria-label='Site'
-          sx={{ display: 'flex', gap: '20px', fontSize: 1 }}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '20px',
+            fontSize: 1,
+          }}
         >
           <Link href='/' sx={linkSx}>
             Datasets
@@ -40,6 +40,7 @@ export const Header = () => {
           <a href='https://leap.columbia.edu/' sx={linkSx}>
             About LEAP
           </a>
+          <Dimmer />
         </nav>
       </div>
     </header>

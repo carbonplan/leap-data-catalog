@@ -1,4 +1,5 @@
 import { GitSHA } from '@/components/git-sha'
+import { Logo } from '@/components/logo'
 import { wrapSx } from '@/components/styles'
 import { Column, Row } from '@carbonplan/components'
 import Image from 'next/image'
@@ -26,15 +27,10 @@ export const Footer = () => {
                   mx: 2, // adjusts the spacing around the divider
                   height: '30px', // match the height with the logo height or as desired
                   width: '1px',
-                  bg: '#6e6e6e',
+                  bg: 'secondary',
                 }}
               />
-              <Image
-                src={'/Leap-Logo-Big.png'}
-                width={120}
-                height={30}
-                alt='LEAP Logo'
-              />
+              <Logo width={120} height={30} alt='LEAP Logo' />
             </Flex>
           </Link>
         </Column>

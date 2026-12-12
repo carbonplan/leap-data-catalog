@@ -57,7 +57,13 @@ export const checkSx: ThemeUICSSObject = {
   minHeight: 32,
   fontSize: 1,
   cursor: 'pointer',
-  input: { width: 16, height: 16, m: 0, flex: 'none', accentColor: '#1b1e23' },
+  input: {
+    width: 16,
+    height: 16,
+    m: 0,
+    flex: 'none',
+    accentColor: 'var(--theme-ui-colors-text)',
+  },
 }
 
 export const specSx: ThemeUICSSObject = {
