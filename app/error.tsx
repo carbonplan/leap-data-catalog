@@ -1,38 +1,37 @@
+/** @jsxImportSource theme-ui */
 'use client'
 
+import { controlSx, headingSx, wrapSx } from '@/components/styles'
 import { useEffect } from 'react'
-import { Box, Flex, Heading, Text } from 'theme-ui'
 
 export default function Error({
   error,
-  reset,
+  retry,
 }: {
-  error: Error & { digest?: string }
-  reset: () => void
+  error: unknown
+  retry: () => void
 }) {
   useEffect(() => {
     console.error(error)
   }, [error])
 
   return (
-    <Flex
+    <div
       sx={{
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minHeight: '100vh',
-        backgroundColor: 'background',
-        color: 'text',
+        ...wrapSx,
+        display: 'grid',
+        justifyItems: 'start',
+        gap: 3,
+        py: 8,
       }}
     >
-      <Box sx={{ textAlign: 'center', maxWidth: '600px', px: 3 }}>
-        <Heading as='h1' sx={{ fontSize: 6, mb: 3, color: 'primary' }}>
-          Oops! Something went wrong
-        </Heading>
-        <Text sx={{ fontSize: 3, mb: 4 }}>
-          {error.digest && `${error.message}`}
-        </Text>
-      </Box>
-    </Flex>
+      <h1 sx={{ ...headingSx, fontSize: 5 }}>This page could not be loaded</h1>
+      <p sx={{ m: 0, fontSize: 2 }}>
+        The catalog may be briefly unavailable. Try again in a moment.
+      </p>
+      <button type='button' onClick={() => retry()} sx={controlSx}>
+        Try again
+      </button>
+    </div>
   )
 }

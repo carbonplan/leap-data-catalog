@@ -1,0 +1,6 @@
+# Featured datasets, in order. LEAP and dynamical.org ids; the build fails on an unknown id.
+# Two LEAP datasets with a map, one dynamical.org dataset with a map, one other external dataset.
+- ostia
+- grace-tws
+- noaa-gfs-forecast-virtual
+- era5
