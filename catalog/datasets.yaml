@@ -206,14 +206,14 @@
   stores:
     - key: monthly
       name: Monthly fCO2 and air-sea flux
-      href: s3://carbonplan-data-viewer/demo/leap-data-stories/GCB-2023_dataprod_LDEO-HPD_1959-2022-updated-flipped-lon.zarr
-      format: zarr
-      zarr_format: 2
+      href: s3://leap-pangeo-pipeline/arco/ldeo-hpd-monthly.icechunk
+      format: icechunk
+      viewer: true
     - key: annual
       name: Annual fCO2, measured and reconstructed
-      href: s3://carbonplan-data-viewer/demo/leap-data-stories/annual-sfco2.zarr
-      format: zarr
-      zarr_format: 2
+      href: s3://leap-pangeo-pipeline/arco/ldeo-hpd-annual.icechunk
+      format: icechunk
+      viewer: true
 - id: era5
   source: external
   title: ERA5 reanalysis
@@ -388,7 +388,7 @@
     precip: Daily precipitation
   stores:
     - key: data
-      href: s3://leap-pangeo-pipeline/GPCP-daily
+      href: s3://leap-pangeo-pipeline/arco/gpcp-daily.icechunk
       format: icechunk
       viewer: true
 - id: pco2-testbed
@@ -441,17 +441,17 @@
   stores:
     - key: cesm
       name: CESM
-      href: s3://leap-pangeo-pipeline/CESM
+      href: s3://leap-pangeo-pipeline/arco/pco2-testbed-cesm.icechunk
       format: icechunk
       viewer: true
     - key: canesm2
       name: CanESM2
-      href: s3://leap-pangeo-pipeline/CanESM2
+      href: s3://leap-pangeo-pipeline/arco/pco2-testbed-canesm2.icechunk
       format: icechunk
       viewer: true
     - key: gfdl
       name: GFDL ESM2M
-      href: s3://leap-pangeo-pipeline/GFDL
+      href: s3://leap-pangeo-pipeline/arco/pco2-testbed-gfdl.icechunk
       format: icechunk
       viewer: true
 - id: metaflux
@@ -779,7 +779,7 @@
     structural_uncertainty: Epistemic uncertainty
   stores:
     - key: data
-      href: s3://leap-pangeo-pipeline/arco/casm.icechunk
+      href: s3://leap-pangeo-pipeline/arco/casm-v2.icechunk
       format: icechunk
       viewer: true
 - id: modis-lai
@@ -940,7 +940,7 @@
     uncertainty: Uncertainty
   stores:
     - key: data
-      href: s3://leap-pangeo-pipeline/arco/grace-tws.icechunk
+      href: s3://leap-pangeo-pipeline/arco/grace-tws-v2.icechunk
       format: icechunk
       viewer: true
 - id: glab-vod
@@ -986,7 +986,7 @@
     VOD_std: Standard deviation of VOD (network ensemble)
   stores:
     - key: data
-      href: s3://leap-pangeo-pipeline/GLAB-VOD
+      href: s3://leap-pangeo-pipeline/arco/glab-vod.icechunk
       format: icechunk
       viewer: true
 - id: lcspp-avhrr
