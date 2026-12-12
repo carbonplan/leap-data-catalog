@@ -27,6 +27,8 @@ def ease2_cube() -> xr.Dataset:
     lat = t.transform(np.zeros(len(rows)), y0 - rp.EASE2_CELL * np.array(rows))[1][::-1]  # ascending, like casm
     data = np.tile(np.arange(len(cols), dtype='float64'), (2, len(rows), 1))
     data[:, 0, 0] = np.nan  # NaN inside the source must stay NaN
+    data[0, :, 6] = np.nan  # a column the source has but leaves all-NaN in one frame
+    data[0, 1:, 9] = np.nan  # and one that is nearly empty
     return xr.Dataset({'sm': (('time', 'lat', 'lon'), data)}, coords={'lat': lat, 'lon': lon, 'time': [0, 1]})
 
 
@@ -38,6 +40,8 @@ def test_ease2_fills_only_source_gaps() -> None:
     assert np.isfinite(sm.isel(x=3)).sum() >= 8  # dropped column interpolated
     assert np.isfinite(sm.isel(y=4)).sum() >= 16  # dropped row interpolated
     assert np.isnan(sm.isel(x=slice(12, 18))).all()  # wide gap stays NaN
+    assert np.isfinite(sm.isel(x=7)).sum() >= 8  # all-NaN source column (cols 0..6 shift by one at x=3) filled
+    assert np.isfinite(sm.isel(x=10)).sum() >= 8  # nearly empty source column filled
     assert np.isnan(sm.isel(y=9, x=0))  # source NaN (first row of ascending lat is the last y)
     assert 'leap:gap_filled' in out.attrs
 

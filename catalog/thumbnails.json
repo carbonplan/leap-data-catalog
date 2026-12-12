@@ -2,7 +2,7 @@
   "casm": {
     "variable": "CASM_soil_moisture",
     "cmap": "YlGnBu",
-    "rescale": [0.03029, 0.5155]
+    "rescale": [0.03073, 0.5159]
   },
   "ceres-ebaf": {
     "variable": "sfc_sw_down_all_mon",
@@ -102,7 +102,7 @@
   "glab-vod": {
     "variable": "VOD",
     "cmap": "YlGn",
-    "rescale": [-0.01578, 1.033]
+    "rescale": [-0.01571, 1.028]
   },
   "gpcp-daily": {
     "variable": "precip",

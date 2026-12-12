@@ -50,8 +50,8 @@ BATCH_BYTES = 2e9  # raw bytes of one variable per write batch
 CLIM_STEPS, CLIM_PX = 12, 1024
 PACKING = ('dtype', 'scale_factor', 'add_offset', '_FillValue', 'units', 'calendar')
 GAP_NOTE = (
-    'Rows and columns missing from the source grid (gaps of up to 4 cells) are linearly interpolated; '
-    'wider gaps stay NaN.'
+    'Rows and columns missing from the source grid or nearly empty in a time step (gaps of up to 4 cells) are linearly '
+    'interpolated; wider gaps stay NaN.'
 )
 OSN = 's3://leap-pangeo-pipeline'
 LDEO = 's3://carbonplan-data-viewer/demo/leap-data-stories'
@@ -82,7 +82,7 @@ JOBS: dict[str, Job] = {
     'pco2-testbed-gfdl': Job(ic(f'{OSN}/GFDL'), 'roll'),
     'gpcp-daily': Job(ic(f'{OSN}/GPCP-daily'), 'roll', edges=True),
     'glab-vod': Job(ic(f'{OSN}/GLAB-VOD'), 'ease2'),
-    'casm-v2': Job(zarr2(f'{OSN}/CASM/obstore/casm.zarr'), 'ease2'),
+    'casm-v3': Job(zarr2(f'{OSN}/CASM/obstore/casm.zarr'), 'ease2'),
 }
 
 
@@ -98,6 +98,13 @@ def spatial_dims(ds: xr.Dataset) -> tuple[str, str]:
 def map_vars(ds: xr.Dataset) -> list[str]:
     y, x = spatial_dims(ds)
     return [str(n) for n, v in ds.data_vars.items() if v.dims[-2:] == (y, x) and np.issubdtype(v.dtype, np.number)]
+
+
+def sparse(v: xr.DataArray, dim: str) -> xr.DataArray:
+    """Lines along `dim` that are empty, or have under half the valid cells of both neighbouring lines, per frame."""
+    n = v.notnull().sum(dim)
+    other = next(d for d in ('x', 'y') if d != dim)
+    return (n == 0) | (n < 0.5 * np.minimum(n.shift({other: 1}), n.shift({other: -1})))
 
 
 def to_ease2(ds: xr.Dataset) -> xr.Dataset:
@@ -120,10 +127,12 @@ def to_ease2(ds: xr.Dataset) -> xr.Dataset:
     new_y = xr.DataArray(~np.isin(np.arange(full_y.size), iy), dims='y')
     for name in map_vars(ds):
         v = ds[name]
+        # casm also has rows and columns that exist in the source but are (nearly) empty in a frame; fill those too
+        gap = new_x | new_y | sparse(v, 'x') | sparse(v, 'y')
         filled = v.interpolate_na('x', use_coordinate=False, max_gap=MAX_GAP)
         filled = filled.interpolate_na('y', use_coordinate=False, max_gap=MAX_GAP)
-        # only cells the source never had are filled; NaN inside the source (water, ice) stays NaN
-        ds[name] = xr.where(new_x | new_y, filled, v, keep_attrs=True).transpose(*v.dims)
+        # only missing or all-NaN rows and columns are filled; NaN inside the source (water, ice) stays NaN
+        ds[name] = xr.where(gap, filled, v, keep_attrs=True).transpose(*v.dims)
         ds[name].encoding = v.encoding
     ds.x.attrs = {'standard_name': 'projection_x_coordinate', 'units': 'm'}
     ds.y.attrs = {'standard_name': 'projection_y_coordinate', 'units': 'm'}
