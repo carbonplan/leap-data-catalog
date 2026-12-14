@@ -24,7 +24,7 @@ import { openSnippet, viewSnippet, type MapView } from '@/utils/snippet'
 import { openedFromList } from '@/utils/use-view'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ReactNode, useState } from 'react'
+import { ReactNode, useDeferredValue, useState } from 'react'
 import { DataViewer } from './data-viewer'
 import { ExternalLink, Facts, licenseOf } from './facts'
 import { Variables } from './variables'
@@ -106,6 +106,8 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
   const { stores, related, citations, examples } = feedstock
   const [storeId, setStoreId] = useState('')
   const [view, setView] = useState<MapView>()
+  // Playback updates the view each frame; the snippet may lag a frame rather than hold up the map.
+  const shownView = useDeferredValue(view)
   // Time-series stores are opened in the snippet of their web store, not picked on their own.
   const picks = stores.filter((s) => !s.timeseries)
   const store = picks.find((s) => s.id === storeId) ?? picks[0]
@@ -204,10 +206,10 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                 variables={feedstock.cubes[store.id]?.['cube:variables']}
                 onView={setView}
               />
-              {view && (
+              {shownView && (
                 <div sx={{ display: 'grid', gap: 1, mt: 3 }}>
                   <span sx={labelSx}>Load what the map shows</span>
-                  <CodeBlock code={viewSnippet(view)} />
+                  <CodeBlock code={viewSnippet(shownView)} />
                 </div>
               )}
             </Section>
