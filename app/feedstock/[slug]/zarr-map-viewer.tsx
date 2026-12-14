@@ -52,6 +52,21 @@ function defaultClim(v: ArrayMeta): [number, number] {
   return [0, 1]
 }
 
+// The picked cell: a ring in the text colour with a background halo, readable on any colormap in either mode.
+const ring = () => {
+  const el = document.createElement('div')
+  Object.assign(el.style, {
+    width: '16px',
+    height: '16px',
+    borderRadius: '50%',
+    border: '2px solid var(--theme-ui-colors-text, #1b1e23)',
+    boxShadow:
+      '0 0 0 2px var(--theme-ui-colors-background, #fff), inset 0 0 0 2px var(--theme-ui-colors-background, #fff)',
+    pointerEvents: 'none',
+  })
+  return el
+}
+
 const fmtCoord = (lat: number, lng: number) =>
   `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lng).toFixed(2)}°${lng >= 0 ? 'E' : 'W'}`
 
@@ -348,7 +363,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         map.on('click', (e: any) => {
           const { lng, lat } = e.lngLat
           markerRef.current?.remove()
-          markerRef.current = new maplibregl.Marker({ scale: 0.7 })
+          markerRef.current = new maplibregl.Marker({ element: ring() })
             .setLngLat([lng, lat])
             .addTo(map)
           setSeriesOpen(false)
