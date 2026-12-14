@@ -20,7 +20,7 @@ import {
   memberName,
   memberSpec,
 } from '@/utils/listing'
-import { openSnippet } from '@/utils/snippet'
+import { openSnippet, viewSnippet, type MapView } from '@/utils/snippet'
 import { openedFromList } from '@/utils/use-view'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -105,6 +105,7 @@ const ListLink = () => {
 export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
   const { stores, related, citations, examples } = feedstock
   const [storeId, setStoreId] = useState('')
+  const [view, setView] = useState<MapView>()
   // Time-series stores are opened in the snippet of their web store, not picked on their own.
   const picks = stores.filter((s) => !s.timeseries)
   const store = picks.find((s) => s.id === storeId) ?? picks[0]
@@ -174,7 +175,10 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                 <span sx={labelSx}>Store</span>
                 <select
                   value={store.id}
-                  onChange={(e) => setStoreId(e.target.value)}
+                  onChange={(e) => {
+                    setStoreId(e.target.value)
+                    setView(undefined)
+                  }}
                   sx={{ ...controlSx, justifySelf: 'start', maxWidth: '100%' }}
                 >
                   {picks.map((s) => (
@@ -198,7 +202,14 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                 group={store.group}
                 bbox={feedstock.bbox}
                 variables={feedstock.cubes[store.id]?.['cube:variables']}
+                onView={setView}
               />
+              {view && (
+                <div sx={{ display: 'grid', gap: 1, mt: 3 }}>
+                  <span sx={labelSx}>Load what the map shows</span>
+                  <CodeBlock code={viewSnippet(view)} />
+                </div>
+              )}
             </Section>
           )}
 

@@ -14,6 +14,7 @@ import {
   sampleBox,
   viewDiagonal,
 } from '@/utils/map'
+import type { MapView } from '@/utils/snippet'
 import {
   arraysFromStore,
   withFillValues,
@@ -161,6 +162,8 @@ interface ZarrMapViewerProps {
   bbox: Feedstock['bbox']
   /** The catalog's units; some stores have none. */
   variables?: Cube['cube:variables']
+  /** Called with the variable, selection and visible area as they change. */
+  onView?: (view: MapView) => void
 }
 
 export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
@@ -169,6 +172,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   group,
   bbox,
   variables,
+  onView,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<any>(null)
@@ -206,6 +210,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const [globe, setGlobe] = useState(false)
   const [mask, setMask] = useState<Mask | null>(null)
   const [labels, setLabels] = useState<Record<string, string[]>>({})
+  const [bounds, setBounds] = useState<MapView['bounds']>()
   // A range the viewer sets by hand is kept until the variable changes.
   const climTouched = useRef(false)
 
@@ -283,6 +288,10 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
           })
           setMapReady(true)
         })
+        const readBounds = () =>
+          setBounds(map.getBounds().toArray().flat() as MapView['bounds'])
+        map.on('load', readBounds)
+        map.on('moveend', readBounds)
 
         // Load the layer class here too, so layers are built synchronously with current state.
         const [{ IcechunkStore }, { ZarrLayer, codecRegistry }, proj4] =
@@ -531,6 +540,19 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   useEffect(() => {
     showRef.current?.(sel)
   }, [sel])
+  useEffect(() => {
+    if (!current || !onView) return
+    const lat = current.dims.find((d) => LAT.has(d))
+    const lon = current.dims.find((d) => LON.has(d))
+    onView({
+      variable: current.name,
+      sel,
+      labels: Object.fromEntries(
+        Object.keys(sel).map((d) => [d, labels[d]?.[sel[d]]]),
+      ),
+      ...(lat && lon && { lat, lon, bounds }),
+    })
+  }, [current, sel, labels, bounds, onView])
 
   // Advances once the last frame is on the map. The animation frame holds playback in a hidden tab.
   useEffect(() => {

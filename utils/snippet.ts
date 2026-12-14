@@ -79,3 +79,48 @@ session = repo.readonly_session('main')
 ${store.pyramid ? "# group '0' is the full-resolution level of the map pyramid\n" : ''}ds = xr.open_zarr(session.store${zarrGroup(store)})
 ${timeseriesSnippet(timeseries)}`
     : zarrSnippet(store)
+
+/** What the map viewer is showing, for the snippet that loads the same slice. */
+export interface MapView {
+  variable: string
+  /** Index along each non-spatial dimension, with its label when known. */
+  sel: Record<string, number>
+  labels: Record<string, string | undefined>
+  /** Visible area [west, south, east, north] in degrees, on lat/lon grids only. */
+  bounds?: [number, number, number, number]
+  lat?: string
+  lon?: string
+}
+
+const deg = (x: number) => String(Math.round(x * 100) / 100)
+
+// `where(drop=True)` works whichever way lat runs; `% 360` matches both -180..180 and 0..360 longitudes.
+const areaFilter = ({ bounds, lat, lon }: MapView) => {
+  if (!bounds || !lat || !lon) return []
+  const [w, e] = [bounds[0], bounds[2]]
+  const [s, n] = [Math.max(-90, bounds[1]), Math.min(90, bounds[3])]
+  const terms: string[] = []
+  if (s > -90 || n < 90)
+    terms.push(`(da.${lat} >= ${deg(s)}) & (da.${lat} <= ${deg(n)})`)
+  if (e - w < 360) {
+    const [a, b] = [((w % 360) + 360) % 360, ((e % 360) + 360) % 360]
+    const op = a <= b ? '&' : '|'
+    terms.push(
+      `((da.${lon} % 360 >= ${deg(a)}) ${op} (da.${lon} % 360 <= ${deg(b)}))`,
+    )
+  }
+  return terms.length ? [`da = da.where(${terms.join(' & ')}, drop=True)`] : []
+}
+
+export const viewSnippet = (view: MapView, ds = 'ds') => {
+  const dims = Object.keys(view.sel)
+  const isel = dims.map((d) => `${d}=${view.sel[d]}`).join(', ')
+  const said = dims
+    .map((d) => view.labels[d])
+    .filter(Boolean)
+    .join(', ')
+  return [
+    `da = ${ds}['${view.variable}']${isel ? `.isel(${isel})` : ''}${said ? `  # ${said}` : ''}`,
+    ...areaFilter(view),
+  ].join('\n')
+}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { openSnippet } from '../utils/snippet.ts'
+import { openSnippet, viewSnippet } from '../utils/snippet.ts'
 
 const OSN = 'https://nyu1.osn.mghpcc.org'
 const osn = (key, extra) => ({
@@ -101,4 +101,38 @@ test('every snippet starts with an install line that includes cftime', () => {
   })
   assert.match(ice, /^# pip install icechunk xarray zarr dask cftime\n/)
   assert.match(zarr, /^# pip install obstore xarray zarr dask cftime\n/)
+})
+
+test('view snippet selects the shown step and clips to the visible area', () => {
+  const view = {
+    variable: 'analysed_sst',
+    sel: { time: 54 },
+    labels: { time: '2019-07-01' },
+    lat: 'lat',
+    lon: 'lon',
+  }
+  assert.equal(
+    viewSnippet({ ...view, bounds: [-200, -95, 200, 95] }),
+    "da = ds['analysed_sst'].isel(time=54)  # 2019-07-01",
+  )
+  const box = viewSnippet({ ...view, bounds: [-80.123, 30, -60, 50.456] })
+  assert.match(box, /\(da\.lat >= 30\) & \(da\.lat <= 50\.46\)/)
+  assert.match(
+    box,
+    /\(\(da\.lon % 360 >= 279\.88\) & \(da\.lon % 360 <= 300\)\)/,
+  )
+  // In 0..360 terms a box across the antimeridian is one range; one across the prime meridian wraps.
+  assert.match(
+    viewSnippet({ ...view, bounds: [170, -10, 190, 10] }),
+    /\(\(da\.lon % 360 >= 170\) & \(da\.lon % 360 <= 190\)\)/,
+  )
+  assert.match(
+    viewSnippet({ ...view, bounds: [-10, -10, 10, 10] }),
+    /\(\(da\.lon % 360 >= 350\) \| \(da\.lon % 360 <= 10\)\)/,
+  )
+  // Projected grids get no area filter; no labels, no comment.
+  assert.equal(
+    viewSnippet({ variable: 'sm', sel: { time: 0 }, labels: {} }),
+    "da = ds['sm'].isel(time=0)",
+  )
 })

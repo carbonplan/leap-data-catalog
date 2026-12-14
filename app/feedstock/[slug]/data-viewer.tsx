@@ -1,6 +1,7 @@
 /** @jsxImportSource theme-ui */
 'use client'
 import { Cube, Feedstock } from '@/types/types'
+import type { MapView } from '@/utils/snippet'
 import dynamic from 'next/dynamic'
 
 const ZarrMapViewer = dynamic(
@@ -17,6 +18,7 @@ interface DataViewerProps {
   group?: string
   bbox: Feedstock['bbox']
   variables?: Cube['cube:variables']
+  onView?: (view: MapView) => void
 }
 
 export const DataViewer = (props: DataViewerProps) => (
