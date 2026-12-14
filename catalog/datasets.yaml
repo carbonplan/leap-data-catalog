@@ -152,7 +152,7 @@
       viewer: true
     - key: data-timeseries
       name: Daily, time series
-      href: s3://leap-pangeo-pipeline/arco/ostia-timeseries.icechunk
+      href: s3://leap-pangeo-pipeline/arco/ostia-timeseries-v2.icechunk
       format: icechunk
       timeseries: true
 - id: ldeo-hpd
@@ -856,6 +856,11 @@
       group: '0'
       pyramid: true
       viewer: true
+    - key: data-timeseries
+      name: Time series
+      href: s3://leap-pangeo-pipeline/arco/modis-lai-timeseries.icechunk
+      format: icechunk
+      timeseries: true
 - id: enatl60
   title: eNATL60 North Atlantic simulation
   summary: >-
@@ -1080,6 +1085,11 @@
       group: '0'
       pyramid: true
       viewer: true
+    - key: data-timeseries
+      name: Time series, no quality flag
+      href: s3://leap-pangeo-pipeline/arco/lcspp-avhrr-timeseries.icechunk
+      format: icechunk
+      timeseries: true
     - key: all
       name: All variables, with quality flag
       href: s3://leap-pangeo-pipeline/GLAB-CSIF

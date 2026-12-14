@@ -162,7 +162,7 @@ def test_web_and_timeseries_assets(items: list[dict]) -> None:
     ostia = next(i for i in items if i['id'] == 'ostia')['assets']
     web, ts = ostia['data'], ostia['data-timeseries']
     assert web['roles'] == ['data', 'visual'] and web['leap:pyramid'] and web['leap:group'] == '0'
-    assert ts['roles'] == ['data'] and ts['leap:timeseries'] and ts['href'].endswith('/arco/ostia-timeseries.icechunk')
+    assert ts['roles'] == ['data'] and ts['leap:timeseries'] and ts['href'].endswith('/arco/ostia-timeseries-v2.icechunk')
     assert not any('leap:source' in a for i in items for a in i['assets'].values())
 
 
