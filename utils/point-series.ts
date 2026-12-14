@@ -81,3 +81,57 @@ export const toCsv = (
       Number.isFinite(values[i]) ? `${l},${values[i]}` : `${l},`,
     ),
   ].join('\n') + '\n'
+
+type Range = { offset: number; length: number } | { suffixLength: number }
+interface Readable {
+  get(key: any, opts?: any): Promise<Uint8Array | undefined>
+  getRange?(key: any, range: Range, opts?: any): Promise<Uint8Array | undefined>
+}
+
+/**
+ * The store's reads memoized by key and byte range, most recent first, within `budget` bytes. A point picked
+ * inside chunks already read (32x32 cells of a time-series store) then needs no request. Signals are not passed
+ * on: a cached read is shared, so one caller's abort must not fail another's.
+ */
+export const cachedStore = (store: Readable, budget = 64e6): Readable => {
+  const reads = new Map<string, Promise<Uint8Array | undefined>>()
+  const sizes = new Map<string, number>()
+  let total = 0
+  const memo = (key: string, read: () => Promise<Uint8Array | undefined>) => {
+    const hit = reads.get(key)
+    if (hit) {
+      reads.delete(key)
+      reads.set(key, hit)
+      return hit
+    }
+    const p = read().then(
+      (bytes) => {
+        if (!reads.has(key)) return bytes
+        sizes.set(key, bytes?.byteLength ?? 0)
+        total += bytes?.byteLength ?? 0
+        for (const [k] of reads) {
+          if (total <= budget || k === key) break
+          total -= sizes.get(k) ?? 0
+          sizes.delete(k)
+          reads.delete(k)
+        }
+        return bytes
+      },
+      (e) => {
+        reads.delete(key)
+        throw e
+      },
+    )
+    reads.set(key, p)
+    return p
+  }
+  return {
+    get: (key) => memo(String(key), () => store.get(key)),
+    getRange: store.getRange
+      ? (key, range) =>
+          memo(`${key}@${JSON.stringify(range)}`, () =>
+            store.getRange!(key, range),
+          )
+      : undefined,
+  }
+}

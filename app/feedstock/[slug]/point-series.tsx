@@ -5,6 +5,7 @@ import { chipSx, controlSx, labelSx, pressedSx } from '@/components/styles'
 import { fillValue } from '@/utils/map'
 import {
   anomaly,
+  cachedStore,
   climatology,
   decodeCF,
   gridLon,
@@ -34,6 +35,8 @@ type Mode = keyof typeof MODES
 
 interface Source {
   store: IcechunkStore
+  /** The store's reads, cached: picks in chunks already read make no requests. */
+  reader: ReturnType<typeof cachedStore>
   arrays: ArrayMeta[]
 }
 
@@ -45,7 +48,11 @@ const source = (url: string) => {
       url,
       import('icechunk-js').then(async ({ IcechunkStore }) => {
         const store = await IcechunkStore.open(url)
-        return { store, arrays: arraysFromStore(store) }
+        return {
+          store,
+          reader: cachedStore(store),
+          arrays: arraysFromStore(store),
+        }
       }),
     )
   return sources.get(url)!
@@ -93,7 +100,7 @@ async function loadSeries(
   lon: number,
 ): Promise<Series> {
   const zarr = await import('zarrita')
-  const { store, arrays } = await source(url)
+  const { store, reader, arrays } = await source(url)
   const a = arrays.find((v) => v.name === variable)
   if (!a) throw new Error(`no ${variable} in the time-series store`)
   const dims = axes(a)
@@ -102,7 +109,7 @@ async function loadSeries(
     if (!c) throw new Error(`no ${name} coordinate`)
     return c
   }
-  const root = zarr.root(store)
+  const root = zarr.root(reader as any)
   const read = async (m: ArrayMeta, sel?: (number | null)[]) => {
     const array = await zarr.open.v3(root.resolve(m.path), { kind: 'array' })
     return (await zarr.get(array, sel)).data as ArrayLike<number>
@@ -118,7 +125,7 @@ async function loadSeries(
   )
   const [raw, labels] = await Promise.all([
     read(a, at),
-    coordLabels(store, coord(dims.time)),
+    coordLabels(reader, coord(dims.time)),
   ])
   return {
     labels,

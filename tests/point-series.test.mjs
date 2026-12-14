@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   anomaly,
+  cachedStore,
   climatology,
   decodeCF,
   gridLon,
@@ -62,4 +63,23 @@ test('csv leaves missing values empty', () => {
     toCsv(['time', 'sst'], ['2000-01-01', '2000-01-02'], [1.5, NaN]),
     'time,sst\n2000-01-01,1.5\n2000-01-02,\n',
   )
+})
+
+test('cachedStore reads each range once and evicts the oldest over budget', async () => {
+  const calls = []
+  const store = {
+    get: async (key) => (calls.push(key), new Uint8Array(4)),
+    getRange: async (key, range) => (
+      calls.push(`${key}@${range.offset}`),
+      new Uint8Array(range.length)
+    ),
+  }
+  const cached = cachedStore(store, 10)
+  await cached.getRange('/c/0', { offset: 0, length: 6 })
+  await cached.getRange('/c/0', { offset: 0, length: 6 })
+  await cached.get('/lat/c/0')
+  assert.deepEqual(calls, ['/c/0@0', '/lat/c/0'])
+  await cached.getRange('/c/0', { offset: 6, length: 6 }) // 16 bytes: the first range goes
+  await cached.getRange('/c/0', { offset: 0, length: 6 })
+  assert.deepEqual(calls, ['/c/0@0', '/lat/c/0', '/c/0@6', '/c/0@0'])
 })
