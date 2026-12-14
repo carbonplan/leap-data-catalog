@@ -49,12 +49,22 @@ def test_rewrite_copies_values_exactly(tmp_path, monkeypatch):
     store = {'href': 's3://bucket/arco/x-timeseries.icechunk', 'format': 'icechunk'}
     out = tmp_path / 'out'
     out.mkdir()
-    rt.rewrite(store, out)
-    rt.rewrite(store, out)  # resumes: nothing left to do
+    dst = rt.out_href(store['href'])
+    rt.rewrite(store, dst, out)
+    rt.rewrite(store, dst, out)  # resumes: nothing left to do
 
-    new_repo = icechunk.Repository.open(rt.storage(rt.out_href(store['href']), out))
+    new_repo = icechunk.Repository.open(rt.storage(dst, out))
     blocks = [s.message for s in new_repo.ancestry(branch='main') if s.message.startswith('rewrite-ts:block')]
     assert len(blocks) > 1
     new = xr.open_zarr(new_repo.readonly_session('main').store, consolidated=False)
     xr.testing.assert_identical(new.load(), xr.open_zarr(repo.readonly_session('main').store).load())
-    rt.verify(store, out, points=5)
+    rt.verify(store, dst, out, points=5)
+
+
+def test_map_store_names_its_copy():
+    assert rt.map_store('gpcp-daily/data')[1] == 's3://leap-pangeo-pipeline/arco/gpcp-daily-timeseries.icechunk'
+    store, dst = rt.map_store('pisco/tmax')
+    assert store['href'] == 's3://leap-pangeo-pipeline/tmax'
+    assert dst == 's3://leap-pangeo-pipeline/arco/pisco-tmax-timeseries.icechunk'
+    with pytest.raises(AssertionError):
+        rt.map_store('pisco/eo-timeseries')

@@ -15,7 +15,11 @@ spatial blocks of whole shards over the full time axis, so memory stays bounded 
 Every step is an icechunk commit `rewrite-ts:<step>`; a rerun skips committed steps, so a failed run resumes by
 running it again. Writes need OSN keys in AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY (scripts/with_osn.py).
 
+`--from ID/KEY` instead copies a map store (one time step per chunk) to a new `<id>[-<key>]-timeseries.icechunk`
+under arco/, for datasets that have no time-series copy yet; add it to datasets.yaml with `timeseries: true`.
+
 Usage:
+    uv run scripts/rewrite_timeseries.py --from gpcp-daily/data pisco/tmax   # new time-series copies of map stores
     uv run scripts/rewrite_timeseries.py --check                      # every time-series store: chunks now vs spacetimer
     uv run scripts/rewrite_timeseries.py [--only ID ...]              # rewrite the ones that differ
     uv run scripts/rewrite_timeseries.py --only pisco --out-root DIR  # write to a local folder (test run)
@@ -56,6 +60,17 @@ def ts_stores() -> list[tuple[str, dict]]:
 
 def out_href(href: str) -> str:
     return href.removesuffix('.icechunk') + '-v2.icechunk'
+
+
+def map_store(ref: str) -> tuple[dict, str]:
+    """('ID/KEY') -> (that store, the href of its new time-series copy)."""
+    id, key = ref.split('/')
+    (store,) = [
+        s for e in yaml.safe_load(DATASETS.read_text()) if e['id'] == id for s in e['stores'] if s['key'] == key
+    ]
+    assert not store.get('timeseries'), f'{ref} is already a time-series store'
+    name = id if key == 'data' else f'{id}-{key}'
+    return store, f's3://leap-pangeo-pipeline/arco/{name}-timeseries.icechunk'
 
 
 def storage(href: str, out_root: Path | None):
@@ -157,14 +172,14 @@ def commit(repo, name: str, done: set[str], write) -> None:
     done.add(name)
 
 
-def rewrite(store: dict, out_root: Path | None) -> None:
+def rewrite(store: dict, dst: str, out_root: Path | None) -> None:
     import icechunk
 
     ds = open_raw(store)
     enc = encoding(ds)
     _, y, x = dims_of(ds)
     names = timed(ds)
-    repo = icechunk.Repository.open_or_create(storage(out_href(store['href']), out_root))
+    repo = icechunk.Repository.open_or_create(storage(dst, out_root))
     done = done_steps(repo)
     if 'done' in done:
         return
@@ -178,7 +193,7 @@ def rewrite(store: dict, out_root: Path | None) -> None:
         ),
     )  # fmt: skip
     todo = plan(ds, enc)
-    for k, (ys, xs) in enumerate(tqdm(todo, desc=store['href'].rsplit('/', 1)[-1], leave=False)):
+    for k, (ys, xs) in enumerate(tqdm(todo, desc=dst.rsplit('/', 1)[-1], leave=False)):
         # Plain zarr assignment: an xarray region write would apply the stored scale_factor to raw values again.
         def write(s, ys=ys, xs=xs):
             for n in names:
@@ -188,11 +203,11 @@ def rewrite(store: dict, out_root: Path | None) -> None:
     commit(repo, 'done', done, lambda s: None)
 
 
-def verify(store: dict, out_root: Path | None, points: int = 20) -> None:
+def verify(store: dict, dst: str, out_root: Path | None, points: int = 20) -> None:
     import icechunk
 
     old = open_raw(store)
-    session = icechunk.Repository.open(storage(out_href(store['href']), out_root)).readonly_session('main')
+    session = icechunk.Repository.open(storage(dst, out_root)).readonly_session('main')
     new = xr.open_zarr(session.store, chunks=None, decode_cf=False, consolidated=False)
     _, y, x = dims_of(old)
     rng = np.random.default_rng(0)
@@ -201,24 +216,28 @@ def verify(store: dict, out_root: Path | None, points: int = 20) -> None:
             at = {y: int(rng.integers(old.sizes[y])), x: int(rng.integers(old.sizes[x]))}
             a, b = old[n].isel(at).values, new[n].isel(at).values
             assert np.array_equal(a, b, equal_nan=a.dtype.kind == 'f'), f'{n} differs at {at}'
-        print(f'{store["href"]} {n}: {points} points equal; chunks {new[n].encoding.get("chunks")}')
+        print(f'{dst} {n}: {points} points equal; chunks {new[n].encoding.get("chunks")}')
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument('--only', nargs='+', help='dataset ids')
+    p.add_argument('--from', dest='sources', nargs='+', metavar='ID/KEY', help='new time-series copies of map stores')
     p.add_argument('--check', action='store_true', help='print chunks now vs spacetimer, write nothing')
     p.add_argument('--verify', action='store_true', help='compare random points of old and new stores')
     p.add_argument('--out-root', type=Path, help='write new stores to this local folder')
     args = p.parse_args()
     if args.check:
         return check()
-    stores = [(i, s) for i, s in ts_stores() if not args.only or i in args.only]
+    if args.sources:
+        jobs = [(ref, *map_store(ref)) for ref in args.sources]
+    else:
+        jobs = [(f'{i}/{s["key"]}', s, out_href(s['href'])) for i, s in ts_stores() if not args.only or i in args.only]
     if not args.verify and not args.out_root and not os.environ.get('AWS_ACCESS_KEY_ID'):
         sys.exit('no OSN keys: run under scripts/with_osn.py, or pass --out-root')
-    for id, store in stores:
-        print(f'## {id}/{store["key"]}')
-        (verify if args.verify else rewrite)(store, args.out_root)
+    for ref, store, dst in jobs:
+        print(f'## {ref} -> {dst}')
+        (verify if args.verify else rewrite)(store, dst, args.out_root)
 
 
 if __name__ == '__main__':
