@@ -843,11 +843,18 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
             </Button>
           ))}
         </Flex>
-        {(status || (current && shown !== sel)) && (
-          <Text sx={{ fontSize: 0, fontFamily: 'mono', color: 'secondary' }}>
-            {status || 'Loading...'}
-          </Text>
-        )}
+        {/* Always laid out, so a wrapped status line showing and hiding each frame does not shift the page. */}
+        <Text
+          sx={{
+            fontSize: 0,
+            fontFamily: 'mono',
+            color: 'secondary',
+            visibility:
+              status || (current && shown !== sel) ? 'visible' : 'hidden',
+          }}
+        >
+          {status || 'Loading...'}
+        </Text>
       </Flex>
 
       {extraDims.map((d) => {
