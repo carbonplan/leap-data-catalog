@@ -114,6 +114,16 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
   // The same data with a map: dynamical.org's time-series stores have none, their virtual copies do.
   const mapped = mappedCopy(feedstock, related)
   const timeseries = stores.find((s) => s.id === `${store.id}-timeseries`)
+  const hasSeries = (s: { id: string }) =>
+    stores.some((t) => t.id === `${s.id}-timeseries`)
+  const pickStore = (id: string) => {
+    setStoreId(id)
+    setView(undefined)
+  }
+  // Monthly metaflux has no time-series copy; its daily store does.
+  const seriesPick = timeseries
+    ? undefined
+    : picks.find((s) => s.viewer && hasSeries(s))
 
   return (
     <div sx={{ ...wrapSx, width: '100%' }}>
@@ -177,10 +187,7 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                 <span sx={labelSx}>Store</span>
                 <select
                   value={store.id}
-                  onChange={(e) => {
-                    setStoreId(e.target.value)
-                    setView(undefined)
-                  }}
+                  onChange={(e) => pickStore(e.target.value)}
                   sx={{ ...controlSx, justifySelf: 'start', maxWidth: '100%' }}
                 >
                   {picks.map((s) => (
@@ -206,6 +213,12 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                 variables={feedstock.cubes[store.id]?.['cube:variables']}
                 onView={setView}
                 timeseries={timeseries?.url}
+                seriesStore={
+                  seriesPick && {
+                    name: seriesPick.name ?? seriesPick.id,
+                    open: () => pickStore(seriesPick.id),
+                  }
+                }
               />
               {shownView && (
                 <div sx={{ display: 'grid', gap: 1, mt: 3, minWidth: 0 }}>

@@ -154,6 +154,8 @@ interface ZarrMapViewerProps {
   onView?: (view: MapView) => void
   /** URL of the same data chunked along time, for the series at a picked point. */
   timeseries?: string
+  /** Another store of this dataset that has a time-series copy, offered when this one has none. */
+  seriesStore?: { name: string; open: () => void }
 }
 
 export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
@@ -164,6 +166,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   variables,
   onView,
   timeseries,
+  seriesStore,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<any>(null)
@@ -890,11 +893,20 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
                 >
                   {seriesOpen ? 'Hide time series' : 'Show time series'}
                 </Button>
+              ) : !timeseries && seriesStore ? (
+                <>
+                  <Text sx={{ fontSize: 0, color: 'secondary', maxWidth: 280 }}>
+                    Time series at a point are on the {seriesStore.name} store.
+                  </Text>
+                  <Button type='button' onClick={seriesStore.open} sx={chipSx}>
+                    Switch to {seriesStore.name}
+                  </Button>
+                </>
               ) : seriesOk === false || !timeseries ? (
                 <Text sx={{ fontSize: 0, color: 'secondary', maxWidth: 340 }}>
                   {timeseries
                     ? 'The time-series copy of this variable is not chunked for point reads yet.'
-                    : 'No time-series copy of this dataset yet: use the Python snippet for a series at this point.'}
+                    : 'No time-series copy of this store yet: use the Python snippet for a series at this point.'}
                 </Text>
               ) : null}
               <Button type='button' onClick={clearPick} sx={chipSx}>

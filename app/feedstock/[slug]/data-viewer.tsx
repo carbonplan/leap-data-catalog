@@ -20,6 +20,7 @@ interface DataViewerProps {
   variables?: Cube['cube:variables']
   onView?: (view: MapView) => void
   timeseries?: string
+  seriesStore?: { name: string; open: () => void }
 }
 
 export const DataViewer = (props: DataViewerProps) => (
