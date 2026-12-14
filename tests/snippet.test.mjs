@@ -76,6 +76,18 @@ test('group and virtual', () => {
     /'gs:\/\/ecmwf-open-data\/': icechunk\.gcs_credentials\(anonymous=True\),\n    's3:\/\/ecmwf-forecasts\/': icechunk\.s3_anonymous_credentials\(\),/,
   )
   assert.doesNotMatch(v, /fetch_config/)
+  // GRIB stores (NOAA, ECMWF buckets) need gribberish; NetCDF and Zarr ones do not.
+  assert.match(v, /^# pip install icechunk gribberish /)
+  assert.match(
+    openSnippet(
+      osn('c', { virtual: true, containers: ['s3://noaa-hrrr-bdp-pds/'] }),
+    ),
+    /^# pip install icechunk gribberish /,
+  )
+  const nc = openSnippet(
+    osn('c', { virtual: true, containers: ['s3://leap-pangeo-pipeline/'] }),
+  )
+  assert.doesNotMatch(nc, /gribberish/)
 })
 
 test('pyramid level 0, with its time-series store', () => {

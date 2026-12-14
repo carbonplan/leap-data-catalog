@@ -25,14 +25,19 @@ export const cfDates = (
     !CALENDARS.includes(String(calendar))
   )
     return undefined
-  return Array.from(values, (v) => {
+  const isos = Array.from(values, (v) => {
     const t = new Date(origin + Number(v) * MS[unit])
-    if (Number.isNaN(t.getTime())) return ''
-    const iso = t.toISOString()
-    return iso.slice(11, 16) === '00:00'
-      ? iso.slice(0, 10)
-      : iso.slice(0, 16).replace('T', ' ')
+    return Number.isNaN(t.getTime()) ? '' : t.toISOString()
   })
+  // Hours on every label once any step is off midnight, so hourly data at 00:00 does not read as daily.
+  const subDaily = isos.some((iso) => iso && iso.slice(11, 16) !== '00:00')
+  return isos.map((iso) =>
+    !iso
+      ? ''
+      : subDaily
+        ? iso.slice(0, 16).replace('T', ' ')
+        : iso.slice(0, 10),
+  )
 }
 
 /** Hour offsets (`+6 h`) of a duration coordinate such as a forecast lead time, or undefined if `units` is not a time unit. */

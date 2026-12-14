@@ -27,7 +27,10 @@ export const dimensionRows = (cube: Cube): DimensionRow[] =>
     ]
     const row = {
       name,
-      size: d.size?.toLocaleString('en') ?? '',
+      // An open-ended time axis has no fixed size: it grows as data arrive.
+      size:
+        d.size?.toLocaleString('en') ??
+        (isTime(d.type) && to === null ? 'growing' : ''),
       from: bound(from, d.type),
       to: bound(to, d.type),
       // A time unit such as "seconds since 1970" describes the encoding, not the dates shown.

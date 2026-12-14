@@ -27,7 +27,7 @@ export const SOURCES: Record<string, string> = {
   external: 'Other',
 }
 export const SORTS = {
-  featured: 'Default',
+  featured: 'LEAP first',
   az: 'A–Z',
   longest: 'Longest record',
 } as const
@@ -422,5 +422,10 @@ export const entrySummary = ({ title, items }: Entry): string => {
       ? kinds[0]
       : `${kinds.slice(0, -1).join(', ')} and ${kinds.at(-1)}`
     : 'datasets'
-  return `${capitalize(what)} from ${title}.`
+  // Members often share the model's full name: "... from the Global Forecast System (GFS) operated by NOAA NWS NCEP."
+  const first = items[0].summary
+  const tail = [...first.matchAll(/ from /g)]
+    .map((m) => first.slice(m.index))
+    .find((t) => items.every((f) => f.summary.endsWith(t)))
+  return `${capitalize(what)}${tail ?? ` from ${title}.`}`
 }

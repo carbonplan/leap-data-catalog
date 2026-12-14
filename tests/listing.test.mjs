@@ -291,6 +291,21 @@ test('entrySummary: shared summary, else the kinds the group holds', async () =>
     }),
     'Datasets from X.',
   )
+  const gfs = (id, summary, kind) => item(id, { summary, tags: [kind] })
+  assert.equal(
+    entrySummary({
+      title: 'NOAA GFS',
+      items: [
+        gfs(
+          'f',
+          'Weather forecasts from the GFS operated by NCEP.',
+          'forecast',
+        ),
+        gfs('g', 'Weather analysis from the GFS operated by NCEP.', 'analysis'),
+      ],
+    }),
+    'Analyses and forecasts from the GFS operated by NCEP.',
+  )
 })
 
 test('facet labels are capitalized, ML-ready kept', async () => {

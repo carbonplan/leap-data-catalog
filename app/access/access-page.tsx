@@ -61,7 +61,8 @@ export const AccessPage = () => (
 
     <Section title='Search by keyword'>
       <p sx={pSx}>
-        Filter with CQL2. Free-text <code>q=</code> is ignored on geoparquet.
+        Filter on <code>keywords</code> with CQL2. Free-text search (
+        <code>q=</code>) does not work on a geoparquet file.
       </p>
       <CodeBlock
         code={`import rustac

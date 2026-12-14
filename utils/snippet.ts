@@ -65,16 +65,21 @@ ts = xr.open_zarr(ts_repo.readonly_session('main').store${zarrGroup(ts)})
 `
     : ''
 
+// shortcut: GRIB-backed means chunks in a NOAA or ECMWF open-data bucket (checked 2026-12: those use the gribberish codec,
+// WeatherNext and PARDIG do not); read each store's codecs at build time if another GRIB source arrives.
+const isGrib = (store: Store) =>
+  !!store.virtual &&
+  !!store.containers?.some((c) => /^[a-z0-9]+:\/\/(noaa|ecmwf)-/.test(c))
+
 export const openSnippet = (store: Store, timeseries?: Store) =>
   store.format === 'icechunk'
-    ? `${install('icechunk')}import icechunk
+    ? `${install(isGrib(store) ? 'icechunk gribberish' : 'icechunk')}import icechunk
 import xarray as xr
 
 ${timeseries ? '# Chunked for maps: one time step over a wide area\n' : ''}storage = ${icechunkStorage(store)}
 ${
   store.virtual
     ? `# Virtual store: chunks are read anonymously from the original files here.
-# GRIB-backed virtual stores also need \`pip install gribberish\`.
 creds = icechunk.containers_credentials({
 ${(store.containers ?? []).map((p) => `    '${p}': ${anonymous(p)},`).join('\n')}
 })

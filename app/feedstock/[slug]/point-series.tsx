@@ -397,6 +397,16 @@ export const PointSeries = ({
       </p>
     )
 
+  if (
+    ![...series.values, ...(series.members ?? []).flat()].some(Number.isFinite)
+  )
+    return (
+      <p sx={{ m: 0, fontSize: 1, color: 'secondary' }}>
+        No data at this point: it is masked (for example land, ice or outside
+        the grid) for the whole record.
+      </p>
+    )
+
   const dated = hasDates(series.labels)
   const ys =
     mode === 'cycle'

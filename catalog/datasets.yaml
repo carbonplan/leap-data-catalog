@@ -234,9 +234,9 @@
     It combines a weather model with historical observations, which makes it the standard reference for past weather
     and a common training set for machine learning weather models. This entry points to ARCO-ERA5, Google Research's
     analysis-ready copy at 0.25°. One store has 273 variables on single and 37 pressure levels; the other, 14
-    variables on 137 model levels. Final data arrive about three months behind real time. The time axis runs to
-    2050; the store attributes valid_time_start and valid_time_stop (valid_time_stop_era5t for preliminary ERA5T
-    data) mark where data exist.
+    variables on 137 model levels. Final data arrive about three months behind real time, preliminary ERA5T data about
+    a week behind. The time axis is padded out to 2090, so check the store attributes valid_time_stop and
+    valid_time_stop_era5t for where data end.
   source_url: https://github.com/leap-stc/arco-era5_feedstock
   license: CC-BY-4.0
   providers:
@@ -1232,6 +1232,7 @@
     snow_depth_water_equivalent_max: mm
     snow_depth_water_equivalent_mean: mm
     snow_depth_water_equivalent_min: mm
+    streamflow: mm/d
     surface_net_solar_radiation_max: W m-2
     surface_net_solar_radiation_mean: W m-2
     surface_net_solar_radiation_min: W m-2

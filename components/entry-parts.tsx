@@ -60,14 +60,19 @@ export const MapBadge = () => (
 )
 
 export const Badges = ({ entry }: { entry: Entry }) => {
-  const { origin } = entry.items[0]
+  const { origin, provenance } = entry.items[0]
+  // Other sources are named by who hosts the data, so every card says where it comes from.
+  const source =
+    origin === 'external'
+      ? provenance.providers.find((p) => p.roles?.includes('host'))?.name
+      : (SOURCES[origin] ?? origin)
   return (
     <>
-      {origin !== 'external' && (
+      {source && (
         <span
           sx={{ ...badgeSx, borderColor: origin === 'leap' ? 'text' : 'line' }}
         >
-          {SOURCES[origin] ?? origin}
+          {source}
         </span>
       )}
       {entry.items.some(hasMap) && <MapBadge />}
@@ -77,6 +82,14 @@ export const Badges = ({ entry }: { entry: Entry }) => {
           sx={{ ...badgeSx, borderColor: 'line' }}
         >
           Pyramid
+        </span>
+      )}
+      {entry.items.every((f) => f.stores.some((s) => s.virtual)) && (
+        <span
+          title='Virtual: opens like any Zarr or Icechunk store, but reads chunks from the original NetCDF or GRIB files'
+          sx={{ ...badgeSx, borderColor: 'line' }}
+        >
+          Virtual
         </span>
       )}
     </>

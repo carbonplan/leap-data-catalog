@@ -36,7 +36,7 @@ test('dimension rows: open time range, values, no time unit', () => {
   const [time, lat, season] = dimensionRows(cube)
   assert.deepEqual(time, {
     name: 'time',
-    size: '',
+    size: 'growing',
     from: '2021-05-01T06:00',
     to: 'present',
     unit: '',
@@ -80,6 +80,10 @@ test('cf time: units, bigint, calendars JavaScript cannot express', () => {
   ])
   assert.deepEqual(cfDates([1.5], 'hours since 1970-01-01 00:00:00'), [
     '1970-01-01 01:30',
+  ])
+  assert.deepEqual(cfDates([0, 1], 'hours since 2014-10-01'), [
+    '2014-10-01 00:00',
+    '2014-10-01 01:00',
   ])
   assert.equal(cfDates([1], 'days since 2000-01-01', 'noleap'), undefined)
   assert.equal(cfDates([1], 'months since 2000-01-01'), undefined)

@@ -40,8 +40,12 @@ const DEFAULT_VARIABLES = [
 ]
 const isSpatial = (d: string) => Y.has(d) || X.has(d)
 
+// 2-D lat/lon coordinate arrays (corrdiff: on y, x) are not data to draw.
 const renderable = (v: ArrayMeta) =>
-  v.dims.some((d) => Y.has(d)) && v.dims.some((d) => X.has(d))
+  !LAT.has(v.name) &&
+  !LON.has(v.name) &&
+  v.dims.some((d) => Y.has(d)) &&
+  v.dims.some((d) => X.has(d))
 
 function defaultClim(v: ArrayMeta): [number, number] {
   const a = v.attrs ?? {}
@@ -403,10 +407,10 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         if (cancelled) return
         storeRef.current = withFillValues(store)
         layerClassRef.current = ZarrLayer
-        hintsRef.current =
-          (store.getMetadata(group ? `/${group}` : '/') as any)?.attributes?.[
-            'zarr-layer'
-          ] ?? {}
+        // A pyramid's level group ('0') has no hints of its own: they sit on the root.
+        const hints = (path: string) =>
+          (store.getMetadata(path) as any)?.attributes?.['zarr-layer']
+        hintsRef.current = (group && hints(`/${group}`)) ?? hints('/') ?? {}
         // Virtual stores only: casm has a spatial_ref too, with WKT2 that proj4 cannot parse.
         const wkt = virtual
           ? (store.getMetadata('/spatial_ref') as any)?.attributes?.crs_wkt
