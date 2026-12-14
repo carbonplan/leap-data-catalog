@@ -29,7 +29,7 @@ The `build-catalog` workflow rebuilds and uploads `catalog.parquet` daily and on
 
 ## search the catalog
 
-The site's [Programmatic access](https://catalog.leap.columbia.edu/access) page has copy-paste snippets for rustac, DuckDB and pandas. A runnable version:
+The site's [Search with Python](https://catalog.leap.columbia.edu/access) page has copy-paste snippets for rustac, DuckDB and pandas. A runnable version:
 
 ```bash
 uv run examples/search_catalog.py

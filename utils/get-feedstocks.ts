@@ -160,6 +160,7 @@ function toFeedstock(
     color: domainColor(item.keywords ?? []),
     thumbnail: item.assets.thumbnail?.href ?? getThumbnail(index),
     thumbnailIsMap: !!item.assets.thumbnail?.href,
+    thumbnailDark: item.assets['thumbnail-dark']?.href ?? undefined,
   }
 }
 

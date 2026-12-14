@@ -90,3 +90,15 @@ test('pyramid level 0, with its time-series store', () => {
   )
   assert.doesNotMatch(openSnippet(osn('c')), /ts_repo|pyramid|Chunked for maps/)
 })
+
+test('every snippet starts with an install line that includes cftime', () => {
+  const ice = openSnippet(osn('arco/x.icechunk'))
+  const zarr = openSnippet({
+    id: 'data',
+    url: 'https://storage.googleapis.com/cmip6/a',
+    nativeUrl: 'gs://cmip6/a',
+    format: 'zarr',
+  })
+  assert.match(ice, /^# pip install icechunk xarray zarr dask cftime\n/)
+  assert.match(zarr, /^# pip install obstore xarray zarr dask cftime\n/)
+})

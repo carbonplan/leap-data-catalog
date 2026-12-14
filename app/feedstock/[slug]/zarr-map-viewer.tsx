@@ -1,5 +1,6 @@
 'use client'
-import { chipSx, pressedSx } from '@/components/styles'
+import { chipSx, controlSx, pressedSx } from '@/components/styles'
+import { theme } from '@/styles/theme'
 import { Cube, Feedstock } from '@/types/types'
 import { framesAhead, latestOnly } from '@/utils/frames'
 import {
@@ -18,6 +19,7 @@ import {
   withFillValues,
   type ArrayMeta,
 } from '@/utils/store-schema'
+import { useDark } from '@/utils/use-dark'
 import { Colorbar } from '@carbonplan/components'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -119,7 +121,11 @@ const MASKS = {
   ocean: '/ocean-50m.geojson',
 } as const
 type Mask = keyof typeof MASKS
-const BG = '#1a1a1a'
+// The page background of each colour mode, so the map follows the site's light/dark toggle.
+const BG = {
+  light: String(theme.colors!.background),
+  dark: String((theme.colors!.modes as any).dark.background),
+}
 
 // The store seen from inside one of its groups: zarr-layer looks for lat/lon at the root, not beside the variable.
 const rootedAt = (store: any, group: string) =>
@@ -169,6 +175,8 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const layerRef = useRef<any>(null)
   const storeRef = useRef<any>(null)
   const bboxRef = useRef(bbox)
+  const bg = BG[useDark() ? 'dark' : 'light']
+  const bgRef = useRef(bg)
   const layerClassRef = useRef<any>(null)
   // A pyramid's levels are groups 0..N; the layer takes the bare variable name and picks the level per zoom.
   const pyramidRef = useRef(false)
@@ -180,7 +188,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
 
   const [arrays, setArrays] = useState<ArrayMeta[]>([])
   const [error, setError] = useState<string | null>(null)
-  const [status, setStatus] = useState('loading...')
+  const [status, setStatus] = useState('Loading...')
   const [mapReady, setMapReady] = useState(false)
   const [storeReady, setStoreReady] = useState(false)
   const [variable, setVariable] = useState('')
@@ -245,7 +253,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
               {
                 id: 'bg',
                 type: 'background',
-                paint: { 'background-color': BG },
+                paint: { 'background-color': bgRef.current },
               },
             ],
           },
@@ -389,9 +397,9 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         onLoadingStateChange: (s: { loading: boolean; error?: Error | null }) =>
           setStatus(
             s.error
-              ? `error: ${s.error.message}`
+              ? `Error: ${s.error.message}`
               : s.loading
-                ? 'loading...'
+                ? 'Loading...'
                 : '',
           ),
       })
@@ -440,7 +448,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         try {
           await layer.setSelector(toSelector(target))
         } catch (e) {
-          if (!stale) setStatus(`error: ${(e as Error).message}`)
+          if (!stale) setStatus(`Error: ${(e as Error).message}`)
         }
         if (stale) return
         setShown(target)
@@ -473,7 +481,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
       showRef.current = null
       // reports a failure of an external system (the map), not derived state
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setStatus(`error: ${(e as Error).message}`)
+      setStatus(`Error: ${(e as Error).message}`)
     }
     return () => {
       stale = true
@@ -499,7 +507,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
       if (kind === mask && !map.getLayer(id)) {
         map.addSource(id, { type: 'geojson', data: MASKS[kind] })
         map.addLayer(
-          { id, type: 'fill', source: id, paint: { 'fill-color': BG } },
+          { id, type: 'fill', source: id, paint: { 'fill-color': bg } },
           'coast',
         )
       }
@@ -510,7 +518,16 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
           kind === mask ? 'visible' : 'none',
         )
     }
-  }, [mapReady, mask])
+  }, [mapReady, mask, bg])
+  useEffect(() => {
+    bgRef.current = bg
+    const map = mapRef.current
+    if (!mapReady || !map) return
+    map.setPaintProperty('bg', 'background-color', bg)
+    for (const kind of Object.keys(MASKS))
+      if (map.getLayer(`mask-${kind}`))
+        map.setPaintProperty(`mask-${kind}`, 'fill-color', bg)
+  }, [mapReady, bg])
   useEffect(() => {
     showRef.current?.(sel)
   }, [sel])
@@ -540,8 +557,8 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
 
   if (error) {
     return (
-      <Box sx={{ fontSize: 0, fontFamily: 'mono', color: 'red', mt: 2 }}>
-        Error: {error}
+      <Box sx={{ fontSize: 1, color: 'red', mt: 2 }}>
+        The map could not be loaded: {error}
       </Box>
     )
   }
@@ -572,17 +589,20 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
               )
             }
             sx={{
-              fontSize: 0,
-              fontFamily: 'mono',
+              ...controlSx,
               width: 'auto',
               minWidth: 120,
+              maxWidth: '100%',
             }}
           >
-            {renderables.map((v) => (
-              <option key={v.path} value={v.path}>
-                {v.name}
-              </option>
-            ))}
+            {renderables.map((v) => {
+              const label = variables?.[v.name]?.long_name
+              return (
+                <option key={v.path} value={v.path}>
+                  {label ? `${v.name}: ${label}` : v.name}
+                </option>
+              )
+            })}
           </Select>
         )}
         {current && (
@@ -630,7 +650,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         </Flex>
         {(status || (current && shown !== sel)) && (
           <Text sx={{ fontSize: 0, fontFamily: 'mono', color: 'secondary' }}>
-            {status || 'loading...'}
+            {status || 'Loading...'}
           </Text>
         )}
       </Flex>

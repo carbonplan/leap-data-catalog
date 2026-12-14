@@ -61,6 +61,8 @@ export interface Feedstock {
   thumbnail: string
   /** thumbnail is a data map (scripts/build_thumbnails.py), not a stock photo. */
   thumbnailIsMap: boolean
+  /** Dark-mode version of a data-map thumbnail. */
+  thumbnailDark?: string
   tags?: string[]
   /** Variable names and long names, for search. */
   variables?: string[]

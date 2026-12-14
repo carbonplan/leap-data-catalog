@@ -12,7 +12,14 @@ import {
   wrapSx,
 } from '@/components/styles'
 import { FeedstockDetail, Link as DataLink } from '@/types/types'
-import { hasMap, memberName, memberSpec } from '@/utils/listing'
+import { inlineParts } from '@/utils/inline'
+import {
+  facetLabel,
+  hasMap,
+  mappedCopy,
+  memberName,
+  memberSpec,
+} from '@/utils/listing'
 import { openSnippet } from '@/utils/snippet'
 import { openedFromList } from '@/utils/use-view'
 import Link from 'next/link'
@@ -51,11 +58,20 @@ const Section = ({
   </section>
 )
 
-// dynamical.org descriptions mark names with backticks.
-const withCode = (text: string) =>
-  text
-    .split(/`([^`]+)`/)
-    .map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))
+const withMarkdown = (text: string) =>
+  inlineParts(text).map((p, i) =>
+    p.kind === 'code' ? (
+      <code key={i}>{p.text}</code>
+    ) : p.kind === 'bold' ? (
+      <strong key={i}>{p.text}</strong>
+    ) : p.kind === 'link' ? (
+      <ExternalLink key={i} href={p.url}>
+        {p.text}
+      </ExternalLink>
+    ) : (
+      p.text
+    ),
+  )
 
 const LinkList = ({ links }: { links: DataLink[] }) => (
   <ul sx={listSx}>
@@ -93,9 +109,7 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
   const picks = stores.filter((s) => !s.timeseries)
   const store = picks.find((s) => s.id === storeId) ?? picks[0]
   // The same data with a map: dynamical.org's time-series stores have none, their virtual copies do.
-  const mapped = related.find(
-    (f) => f.slug === `${feedstock.slug}-virtual` && hasMap(f),
-  )
+  const mapped = mappedCopy(feedstock, related)
   const timeseries = stores.find((s) => s.id === `${store.id}-timeseries`)
 
   return (
@@ -114,7 +128,7 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
           <Badges entry={{ title: feedstock.title, items: [feedstock] }} />
           {feedstock.tags?.map((tag) => (
             <span key={tag} sx={{ ...badgeSx, borderColor: 'line' }}>
-              {tag}
+              {facetLabel('kind', tag)}
             </span>
           ))}
         </div>
@@ -209,7 +223,7 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                 overflowWrap: 'anywhere',
               }}
             >
-              {withCode(feedstock.description)}
+              {withMarkdown(feedstock.description)}
             </p>
           </Section>
 

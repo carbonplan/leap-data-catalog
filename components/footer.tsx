@@ -4,7 +4,8 @@ import { wrapSx } from '@/components/styles'
 import { Column, Row } from '@carbonplan/components'
 import Image from 'next/image'
 import Link from 'next/link'
-import { FaGithub, FaGlobe, FaTwitter, FaYoutube } from 'react-icons/fa'
+import { FaGithub, FaGlobe, FaYoutube } from 'react-icons/fa'
+import { FaXTwitter } from 'react-icons/fa6'
 import { Box, Flex, IconButton, Text } from 'theme-ui'
 
 export const Footer = () => {
@@ -20,17 +21,11 @@ export const Footer = () => {
             }}
           >
             <Flex sx={{ alignItems: 'center' }}>
-              <Image src={'/nsf.png'} height={36} width={36} alt='NSF Logo' />
-              {/* Vertical divider */}
+              <Image src={'/nsf.png'} height={36} width={36} alt='NSF logo' />
               <Box
-                sx={{
-                  mx: 2, // adjusts the spacing around the divider
-                  height: '30px', // match the height with the logo height or as desired
-                  width: '1px',
-                  bg: 'secondary',
-                }}
+                sx={{ mx: 2, height: '30px', width: '1px', bg: 'secondary' }}
               />
-              <Logo width={120} height={30} alt='LEAP Logo' />
+              <Logo width={120} height={30} alt='LEAP logo' />
             </Flex>
           </Link>
         </Column>
@@ -52,12 +47,12 @@ export const Footer = () => {
           <Box sx={{ mt: [3] }}>
             <IconButton
               as='a'
-              aria-label='Twitter'
+              aria-label='LEAP on X'
               // @ts-ignore
-              href='https://twitter.com/LeapStc'
-              // sx={{ mx: 2 }}
+              href='https://x.com/LeapStc'
+              sx={{ mr: 2 }}
             >
-              <FaTwitter size={24} />
+              <FaXTwitter size={24} />
             </IconButton>
             <IconButton
               as='a'

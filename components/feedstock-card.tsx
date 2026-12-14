@@ -7,9 +7,10 @@ import {
   stretchSx,
 } from '@/components/entry-parts'
 import { headingSx, specSx } from '@/components/styles'
-import { entrySpec } from '@/utils/listing'
+import { entrySpec, entrySummary } from '@/utils/listing'
 import type { Entry } from '@/utils/listing'
 import { sizedPhoto } from '@/utils/thumbnail'
+import { useDark } from '@/utils/use-dark'
 import { Image } from 'theme-ui'
 
 interface FeedstockCardProps {
@@ -28,6 +29,7 @@ export const FeedstockCard: React.FC<FeedstockCardProps> = ({
 }) => {
   const first = entry.items[0]
   const group = entry.items.length > 1 && onToggle
+  const dark = useDark()
 
   return (
     <li sx={{ minWidth: 0 }}>
@@ -60,7 +62,7 @@ export const FeedstockCard: React.FC<FeedstockCardProps> = ({
           <Image
             src={
               first.thumbnailIsMap
-                ? first.thumbnail
+                ? (dark && first.thumbnailDark) || first.thumbnail
                 : sizedPhoto(first.thumbnail, 640)
             }
             alt=''
@@ -86,7 +88,7 @@ export const FeedstockCard: React.FC<FeedstockCardProps> = ({
           )}
         </h3>
         <p sx={{ m: 0, fontSize: 1, lineHeight: 1.4, color: 'secondary' }}>
-          {first.summary}
+          {entrySummary(entry)}
         </p>
         {!featured && (
           <>

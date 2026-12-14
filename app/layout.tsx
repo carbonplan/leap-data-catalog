@@ -4,9 +4,12 @@ import { Metadata } from 'next'
 
 import { GoogleAnalytics } from '@next/third-parties/google'
 
+const description =
+  'Search, preview and open climate and weather datasets from LEAP (Learning the Earth with Artificial Intelligence and Physics) and dynamical.org.'
+
 export const metadata: Metadata = {
   title: { default: 'LEAP Data Catalog', template: '%s | LEAP Data Catalog' },
-  description: 'Explore and discover datasets from the LEAP project',
+  description,
   icons: {
     icon: [
       {
@@ -25,8 +28,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'LEAP Data Catalog',
-    description:
-      'Explore and discover datasets from the the Earth with Artificial Intelligence and Physics (LEAP) project.',
+    description,
     url: 'https://catalog.leap.columbia.edu/',
     siteName: 'LEAP Data Catalog',
     images: [
@@ -42,7 +44,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'LEAP Data Catalog',
-    description: 'Explore and discover datasets from the LEAP project',
+    description,
     images: [
       'https://leap.columbia.edu/wp-content/uploads/2023/08/NSF-LEAP-joint-logo.png',
     ],

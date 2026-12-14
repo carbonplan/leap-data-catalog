@@ -35,7 +35,11 @@ const obstoreOptions = (store: Store) => {
 const zarrFormat = (store: Store) =>
   store.zarrFormat ? `, zarr_format=${store.zarrFormat}` : ''
 
-const zarrSnippet = (store: Store) => `import xarray as xr
+// cftime decodes the model calendars (noleap, julian) some stores use.
+const install = (pkgs: string) =>
+  `# pip install ${pkgs} xarray zarr dask cftime\n`
+
+const zarrSnippet = (store: Store) => `${install('obstore')}import xarray as xr
 from obstore.store import from_url
 from zarr.storage import ObjectStore
 
@@ -55,7 +59,7 @@ ts = xr.open_zarr(ts_repo.readonly_session('main').store${zarrGroup(ts)})
 
 export const openSnippet = (store: Store, timeseries?: Store) =>
   store.format === 'icechunk'
-    ? `import icechunk
+    ? `${install('icechunk')}import icechunk
 import xarray as xr
 
 ${timeseries ? '# Chunked for maps: one time step over a wide area\n' : ''}storage = ${icechunkStorage(store)}

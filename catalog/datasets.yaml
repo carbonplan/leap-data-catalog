@@ -18,6 +18,7 @@
   source_url: https://github.com/leap-stc/corrdiff_feedstock
   spatial_domain: New York City
   coverage: regional
+  spatial_resolution: 3 km
   time_resolution: hourly
   license: Apache-2.0
   providers:
@@ -58,11 +59,11 @@
     total_precipitation: Total precipitation
     tp: Total precipitation
     u10: '10 m U wind component'
-    u_component_of_wind_500: U component of wind at 500 hPa
-    u_component_of_wind_850: U component of wind at 850 hPa
+    u_component_of_wind_500: U wind component at 500 hPa
+    u_component_of_wind_850: U wind component at 850 hPa
     v10: '10 m V wind component'
-    v_component_of_wind_500: V component of wind at 500 hPa
-    v_component_of_wind_850: V component of wind at 850 hPa
+    v_component_of_wind_500: V wind component at 500 hPa
+    v_component_of_wind_850: V wind component at 850 hPa
   stores:
     - key: era5
       name: ERA5 on the HRRR grid, 2020
@@ -310,28 +311,28 @@
   kind:
     - simulation
   labels:
-    h250: '250 mb geopotential height'
-    h500: '500 mb geopotential height'
-    h700: '700 mb geopotential height'
-    h850: '850 mb geopotential height'
+    h250: Geopotential height at 250 hPa
+    h500: Geopotential height at 500 hPa
+    h700: Geopotential height at 700 hPa
+    h850: Geopotential height at 850 hPa
     kw: Gas exchange piston velocity for DIC
     prec_ls: Precipitation rate from stratiform cloud
     snow_ls: Frozen precipitation rate from stratiform cloud
     snow_tot: Frozen precipitation rate from all sources
     t_ref_max: Maximum temperature at 2 m
     t_ref_min: Minimum temperature at 2 m
-    u250: '250 mb zonal wind'
-    u500: '500 mb zonal wind'
-    u700: '700 mb zonal wind'
-    u850: '850 mb zonal wind'
+    u250: Zonal wind at 250 hPa
+    u500: Zonal wind at 500 hPa
+    u700: Zonal wind at 700 hPa
+    u850: Zonal wind at 850 hPa
     usurf: Surface zonal current
     vsurf: Surface meridional current
     wind_max: Maximum wind speed for flux calculations
   units:
-    u250: 'm/s'
-    u500: 'm/s'
-    u700: 'm/s'
-    u850: 'm/s'
+    u250: m s-1
+    u500: m s-1
+    u700: m s-1
+    u850: m s-1
   stores:
     - key: ocean
       name: Ocean surface biogeochemistry
@@ -573,7 +574,7 @@
     levels) on the model's curvilinear grid. Check the location before use: the source calls this region Agulhas,
     but its coordinates cover 125°W to 110°W and 55°S to 40°S, in the southeast Pacific.
   source_url: https://github.com/leap-stc/LLC4320_12h_3D-regions_feedstock
-  spatial_domain: Southeast Pacific (labelled Agulhas)
+  spatial_domain: Southeast Pacific (labeled Agulhas)
   coverage: regional
   spatial_resolution: 1/48°
   license: other
@@ -675,7 +676,7 @@
     Samples come from the General Ocean Turbulence Model (GOTM), each with inputs such as wind stress, heat flux and
     latitude and a 16-point vertical profile; there is no map grid or calendar time. The raw store has 2.5 million
     samples. The shape function (SF) store has 1.3 million, with adjusted boundary layer depths, heat flux magnitude
-    below 610 W/m2, wind stress up to 1.2 N/m2 and layer depth between 5 and 750 m.
+    below 610 W m-2, wind stress up to 1.2 N m-2 and layer depth between 5 and 750 m.
   source_url: https://github.com/leap-stc/GOTM
   license: CC-BY-4.0
   providers:
@@ -881,6 +882,12 @@
     - ocean
   kind:
     - simulation
+  # Union of both stores' nav_lon/nav_lat borders; the curvilinear grid has no 1D lat/lon for enrich_datasets.py.
+  bbox:
+    - -99.6751
+    - 6.337
+    - 47.129
+    - 67.3871
   labels:
     vosaline: Salinity
     votemper: Temperature
@@ -1001,7 +1008,7 @@
     advise using only observed (flag 0) and good gap-filled (flag 1) values, which needs the store with the quality
     flag, and not treating the proxy as measured SIF.
   source_url: https://github.com/leap-stc/GLAB-CSIF
-  time_resolution: 2 per month
+  time_resolution: twice monthly
   license: CC-BY-4.0
   providers:
     - name: Columbia University
@@ -1263,7 +1270,7 @@
     eo: Reference evapotranspiration
     tmax: Daily maximum air temperature
   units:
-    eo: mm
+    eo: mm d-1
     tmax: '°C'
   stores:
     - key: eo
@@ -1311,6 +1318,9 @@
       roles:
         - host
       url: https://source.coop
+  maintainers:
+    - name: Raphael Hagen
+      github: norlandrhagen
   references:
     - title: NEX-GDDP-CMIP6 paper (Thrasher et al., 2022)
       href: https://doi.org/10.1038/s41597-022-01393-4
@@ -1326,8 +1336,8 @@
   kind:
     - simulation
   labels:
-    tas: Daily Mean Near-Surface Air Temperature
-    tasmin: Daily Minimum Near-Surface Air Temperature
+    tas: Daily mean near-surface air temperature
+    tasmin: Daily minimum near-surface air temperature
   stores:
     - key: historical
       name: ACCESS-CM2, historical
@@ -1389,6 +1399,9 @@
       roles:
         - processor
       url: https://carbonplan.org
+  maintainers:
+    - name: Raphael Hagen
+      github: norlandrhagen
   references:
     - title: CERES EBAF Edition 4.2.1 data (NASA Langley)
       href: https://doi.org/10.5067/TERRA-AQUA-NOAA20/CERES/EBAF_L3B004.2.1

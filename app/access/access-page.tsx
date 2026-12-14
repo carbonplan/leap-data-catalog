@@ -54,7 +54,9 @@ export const AccessPage = () => (
     </header>
 
     <Section title='Install'>
-      <CodeBlock code={`pip install 'rustac[arrow]' duckdb pandas geopandas`} />
+      <CodeBlock
+        code={`pip install 'rustac[arrow]' duckdb pandas geopandas pyarrow`}
+      />
     </Section>
 
     <Section title='Search by keyword'>

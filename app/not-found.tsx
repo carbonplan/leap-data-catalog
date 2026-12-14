@@ -1,42 +1,25 @@
+/** @jsxImportSource theme-ui */
 'use client'
 
-import { Button } from '@carbonplan/components'
-import { Left } from '@carbonplan/icons'
-import { useRouter } from 'next/navigation'
-import { Box, Flex, Heading, Text } from 'theme-ui'
+import { headingSx, wrapSx } from '@/components/styles'
+import Link from 'next/link'
 
 export default function NotFound() {
-  const router = useRouter()
   return (
-    <Flex
+    <div
       sx={{
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minHeight: '100vh',
-        backgroundColor: 'background',
-        color: 'text',
+        ...wrapSx,
+        display: 'grid',
+        justifyItems: 'start',
+        gap: 3,
+        py: 8,
       }}
     >
-      <Box sx={{}}>
-        <Heading as='h1' sx={{ fontSize: 6, mb: 3, color: 'primary' }}>
-          404 - Page Not Found
-        </Heading>
-        <Text sx={{ fontSize: 3 }}>
-          The page you&apos;re looking for doesn&apos;t exist or has been moved.
-        </Text>
-        <Button
-          inverted
-          size='md'
-          onClick={() => {
-            router.push('/')
-          }}
-          prefix={<Left />}
-          sx={{ mt: 6 }}
-        >
-          Return to Home
-        </Button>
-      </Box>
-    </Flex>
+      <h1 sx={{ ...headingSx, fontSize: 5 }}>Page not found</h1>
+      <p sx={{ m: 0, fontSize: 2 }}>This page does not exist or has moved.</p>
+      <Link href='/' sx={{ fontSize: 2 }}>
+        Browse all datasets
+      </Link>
+    </div>
   )
 }

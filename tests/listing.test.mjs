@@ -255,3 +255,47 @@ test('spec line wraps between parts and after commas, not inside parts', () => {
   assert.ok(!s.includes(' · '), s)
   assert.ok(s.includes('ocean, 1°'), s)
 })
+
+test('mappedCopy finds the virtual copy with a map, exact slug first', async () => {
+  const { mappedCopy } = await import('../utils/listing.ts')
+  const map = { stores: [{ viewer: true }] }
+  const base = item('noaa-gefs-analysis')
+  const copy = item('noaa-gefs-analysis-0-25-degree-virtual', map)
+  assert.equal(mappedCopy(base, [copy]), copy)
+  const exact = item('noaa-gefs-analysis-virtual', map)
+  assert.equal(mappedCopy(base, [copy, exact]), exact)
+  assert.equal(
+    mappedCopy(base, [item('noaa-gefs-analysis-0-25-degree-virtual')]),
+    undefined,
+  )
+  assert.equal(
+    mappedCopy(item('noaa-gfs'), [item('noaa-gefs-x-virtual', map)]),
+    undefined,
+  )
+})
+
+test('entrySummary: shared summary, else the kinds the group holds', async () => {
+  const { entrySummary } = await import('../utils/listing.ts')
+  const a = item('a', { summary: 'Same.', tags: ['forecast'] })
+  const b = item('b', { summary: 'Same.', tags: ['analysis'] })
+  assert.equal(entrySummary({ title: 'NOAA GFS', items: [a, b] }), 'Same.')
+  const c = item('c', { summary: 'Other.', tags: ['forecast'] })
+  assert.equal(
+    entrySummary({ title: 'NOAA GFS', items: [a, b, c] }),
+    'Analyses and forecasts from NOAA GFS.',
+  )
+  assert.equal(
+    entrySummary({
+      title: 'X',
+      items: [item('d', { summary: '1' }), item('e', { summary: '2' })],
+    }),
+    'Datasets from X.',
+  )
+})
+
+test('facet labels are capitalized, ML-ready kept', async () => {
+  const { facetLabel } = await import('../utils/listing.ts')
+  assert.equal(facetLabel('domain', 'ocean'), 'Ocean')
+  assert.equal(facetLabel('kind', 'ML-ready'), 'ML-ready')
+  assert.equal(facetLabel('map', 'yes'), 'Has map')
+})

@@ -46,8 +46,21 @@ export const domainColor = (tags: string[]) =>
 
 export const hasMap = (f: Feedstock) => f.stores.some((s) => s.viewer)
 
+/** The virtual copy with a map of a dynamical.org dataset: `<slug>-virtual`, or one with a resolution in between (`<slug>-0-25-degree-virtual`). */
+export const mappedCopy = (f: Feedstock, related: Feedstock[]) => {
+  const copies = related.filter(
+    (r) =>
+      r.slug.startsWith(`${f.slug}-`) &&
+      r.slug.endsWith('-virtual') &&
+      hasMap(r),
+  )
+  return copies.find((r) => r.slug === `${f.slug}-virtual`) ?? copies[0]
+}
+
 export const compareTitles = (a: { title: string }, b: { title: string }) =>
   a.title.localeCompare(b.title, 'en')
+
+const capitalize = (s: string) => s && s[0].toUpperCase() + s.slice(1)
 
 /* Facets */
 
@@ -58,11 +71,15 @@ export const FACETS: { key: Facet; label: string; values: string[] }[] = [
   { key: 'kind', label: 'Kind', values: KINDS },
   { key: 'source', label: 'Source', values: Object.keys(SOURCES) },
   { key: 'format', label: 'Format', values: FORMATS },
-  { key: 'map', label: 'Preview', values: ['yes'] },
+  { key: 'map', label: 'Map', values: ['yes'] },
 ]
 
 export const facetLabel = (facet: Facet, value: string) =>
-  facet === 'source' ? SOURCES[value] : facet === 'map' ? 'Has map' : value
+  facet === 'source'
+    ? SOURCES[value]
+    : facet === 'map'
+      ? 'Has map'
+      : capitalize(value)
 
 const facetValues: Record<Facet, (f: Feedstock) => string[]> = {
   domain: (f) => domainsOf(f.tags ?? []),
@@ -300,8 +317,6 @@ export const toEntries = (feedstocks: Feedstock[], view: View): Entry[] => {
 
 /* Text */
 
-const capitalize = (s: string) => s && s[0].toUpperCase() + s.slice(1)
-
 const latitude = (y: number) =>
   `${Math.abs(Math.round(y))}°${y < 0 ? 'S' : 'N'}`
 
@@ -376,4 +391,25 @@ export const memberName = ({ title, modelName }: Feedstock): string => {
   return rest && /^[ ,]/.test(rest)
     ? capitalize(rest.replace(/^[ ,]+/, ''))
     : title
+}
+
+const PLURALS: Record<string, string> = {
+  analysis: 'analyses',
+  reanalysis: 'reanalyses',
+  forecast: 'forecasts',
+}
+
+/** A group's own summary when its members share one; otherwise what kinds of data it holds, not one member's summary. */
+export const entrySummary = ({ title, items }: Entry): string => {
+  const summaries = new Set(items.map((f) => f.summary))
+  if (summaries.size === 1) return items[0].summary
+  const kinds = KINDS.filter((k) => items.some((f) => f.tags?.includes(k))).map(
+    (k) => PLURALS[k] ?? k,
+  )
+  const what = kinds.length
+    ? kinds.length === 1
+      ? kinds[0]
+      : `${kinds.slice(0, -1).join(', ')} and ${kinds.at(-1)}`
+    : 'datasets'
+  return `${capitalize(what)} from ${title}.`
 }

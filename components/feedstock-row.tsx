@@ -7,7 +7,7 @@ import {
 } from '@/components/entry-parts'
 import { DomainDot } from '@/components/filter-rail'
 import { headingSx, specSx } from '@/components/styles'
-import { entrySpec } from '@/utils/listing'
+import { entrySpec, entrySummary } from '@/utils/listing'
 import type { Entry } from '@/utils/listing'
 
 interface FeedstockRowProps {
@@ -57,7 +57,7 @@ export const FeedstockRow: React.FC<FeedstockRowProps> = ({
           )}
         </h3>
         <p sx={{ m: 0, fontSize: '15px', lineHeight: 1.4, maxWidth: '78ch' }}>
-          {first.summary}
+          {entrySummary(entry)}
         </p>
         <p sx={specSx}>{entrySpec(entry)}</p>
         {group && <GroupToggle entry={entry} open={open} onToggle={onToggle} />}

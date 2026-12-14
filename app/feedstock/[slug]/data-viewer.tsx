@@ -5,7 +5,10 @@ import dynamic from 'next/dynamic'
 
 const ZarrMapViewer = dynamic(
   () => import('./zarr-map-viewer').then((m) => m.ZarrMapViewer),
-  { ssr: false, loading: () => <p sx={{ m: 0, fontSize: 1 }}>loading...</p> },
+  {
+    ssr: false,
+    loading: () => <p sx={{ m: 0, fontSize: 1 }}>Loading map...</p>,
+  },
 )
 
 interface DataViewerProps {
