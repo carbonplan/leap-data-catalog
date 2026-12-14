@@ -53,9 +53,9 @@ def anonymous(prefix: str) -> icechunk.AnyCredential:
     return icechunk.s3_anonymous_credentials()
 
 
-def icechunk_store(store: dict) -> Store:
+def icechunk_storage(store: dict) -> icechunk.Storage:
     bucket, prefix, where = s3_location(store['href'])
-    storage = icechunk.s3_storage(
+    return icechunk.s3_storage(
         bucket=bucket,
         prefix=prefix,
         region=where['region'],
@@ -63,10 +63,18 @@ def icechunk_store(store: dict) -> Store:
         force_path_style=True,
         anonymous=True,
     )
+
+
+def virtual_containers(storage: icechunk.Storage) -> list[str]:
+    """url_prefix of each virtual chunk container, which the catalog's snippet authorizes by name."""
     config = icechunk.Repository.fetch_config(storage)
-    containers = (config.virtual_chunk_containers if config else None) or {}
+    return sorted((config.virtual_chunk_containers if config else None) or {})
+
+
+def icechunk_store(store: dict) -> Store:
+    storage = icechunk_storage(store)
     # Same anonymous access as the catalog's snippet: coords of a virtual store may be virtual chunks too.
-    creds = icechunk.containers_credentials({p: anonymous(p) for p in containers})
+    creds = icechunk.containers_credentials({p: anonymous(p) for p in virtual_containers(storage)})
     return icechunk.Repository.open(storage, authorize_virtual_chunk_access=creds).readonly_session('main').store
 
 
@@ -218,6 +226,8 @@ def main() -> None:
             try:
                 ds = open_store(store)
                 meta[key] = describe(ds)
+                if store.get('virtual'):
+                    meta[key]['containers'] = virtual_containers(icechunk_storage(store))
             except Exception as err:  # one unreachable store must not lose the others; it keeps its old entry
                 failed.append(key)
                 print(f'FAIL {key}: {type(err).__name__}: {str(err)[:300]}', flush=True)

@@ -64,10 +64,18 @@ test('group and virtual', () => {
     /session\.store, group='climatology\/monthly'\)/,
   )
   assert.doesNotMatch(openSnippet(osn('c')), /authorize_virtual|group=/)
-  assert.match(
-    openSnippet(osn('c', { virtual: true })),
-    /authorize_virtual_chunk_access=creds/,
+  const v = openSnippet(
+    osn('c', {
+      virtual: true,
+      containers: ['gs://ecmwf-open-data/', 's3://ecmwf-forecasts/'],
+    }),
   )
+  assert.match(v, /authorize_virtual_chunk_access=creds/)
+  assert.match(
+    v,
+    /'gs:\/\/ecmwf-open-data\/': icechunk\.gcs_credentials\(anonymous=True\),\n    's3:\/\/ecmwf-forecasts\/': icechunk\.s3_anonymous_credentials\(\),/,
+  )
+  assert.doesNotMatch(v, /fetch_config/)
 })
 
 test('pyramid level 0, with its time-series store', () => {

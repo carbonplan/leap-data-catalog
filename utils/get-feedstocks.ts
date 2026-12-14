@@ -21,6 +21,7 @@ interface StacAsset {
   alternate?: { [scheme: string]: { href: string } | null }
   'leap:group'?: string
   'leap:virtual'?: boolean
+  'leap:containers'?: string[]
   'leap:viewer'?: boolean
   'leap:pyramid'?: boolean
   'leap:timeseries'?: boolean
@@ -52,6 +53,7 @@ interface StacItem {
   'leap:model_name'?: string | null
   'leap:coverage'?: string | null
   'leap:spatial_domain'?: string | null
+  'leap:mask'?: 'land' | 'ocean' | null
   'leap:spatial_resolution'?: string | null
   'leap:time_resolution'?: string | null
   'leap:ongoing'?: boolean | null
@@ -78,6 +80,7 @@ function toStore(key: string, asset: Nullable<StacAsset>): Store {
     format: formatOf(asset.type),
     group: asset['leap:group'] ?? undefined,
     virtual: asset['leap:virtual'] ?? false,
+    containers: asset['leap:containers'] ?? undefined,
     viewer: asset['leap:viewer'] ?? false,
     pyramid: asset['leap:pyramid'] ?? false,
     timeseries: asset['leap:timeseries'] ?? false,
@@ -135,6 +138,7 @@ function toFeedstock(
     modelName: item['leap:model_name'] ?? undefined,
     coverage: item['leap:coverage'] ?? undefined,
     spatialDomain: item['leap:spatial_domain'] ?? undefined,
+    mask: item['leap:mask'] ?? undefined,
     spatialResolution: item['leap:spatial_resolution'] ?? undefined,
     timeResolution: item['leap:time_resolution'] ?? undefined,
     start: (known && item.start_datetime?.toISOString()) || undefined,

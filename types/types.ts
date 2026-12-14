@@ -6,6 +6,8 @@ export interface Store {
   format?: 'zarr' | 'icechunk' | 'netcdf' | 'csv' | 'parquet'
   group?: string
   virtual?: boolean
+  /** url_prefix of each virtual chunk container. */
+  containers?: string[]
   viewer?: boolean
   pyramid?: boolean
   timeseries?: boolean
@@ -49,6 +51,8 @@ export interface Feedstock {
   modelName?: string
   coverage?: string
   spatialDomain?: string
+  /** Drawn over the map by default. */
+  mask?: 'land' | 'ocean'
   spatialResolution?: string
   timeResolution?: string
   /** ISO strings; unset when the dates are unknown. */

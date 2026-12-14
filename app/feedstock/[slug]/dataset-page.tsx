@@ -214,6 +214,7 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                 virtual={store.virtual}
                 group={store.group}
                 bbox={feedstock.bbox}
+                mask={feedstock.mask}
                 variables={feedstock.cubes[store.id]?.['cube:variables']}
                 onView={setView}
                 timeseries={timeseries?.url}

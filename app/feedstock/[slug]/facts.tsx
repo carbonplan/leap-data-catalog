@@ -41,6 +41,17 @@ const formatsOf = (stores: Store[]) => [
   ...new Set(stores.map((s) => `${s.virtual ? 'virtual ' : ''}${s.format}`)),
 ]
 
+// From the store flags; a store with neither has no layout the catalog knows of.
+const chunkingOf = (stores: Store[]) =>
+  lines(
+    [
+      stores.some((s) => s.viewer) &&
+        'For maps: one time step over a wide area',
+      stores.some((s) => s.timeseries) &&
+        'For time series: long series over a small area',
+    ].filter(Boolean),
+  )
+
 export const Facts = ({ feedstock }: { feedstock: FeedstockDetail }) => {
   const { provenance, maintainers, source, docs } = feedstock
   const facts: [string, ReactNode][] = [
@@ -69,6 +80,7 @@ export const Facts = ({ feedstock }: { feedstock: FeedstockDetail }) => {
         )}
       </>,
     ],
+    ['Chunking', chunkingOf(feedstock.stores)],
     ['Version', feedstock.version],
     ['License', licenseOf(feedstock)],
     [

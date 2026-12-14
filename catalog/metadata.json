@@ -7737,6 +7737,12 @@
   "time_resolution": "18 days"
  },
  "glab-vod/data-timeseries": {
+  "bbox": [
+   -180.0,
+   -51.9042,
+   180.0,
+   75.9179
+  ],
   "cube:dimensions": {
    "time": {
     "extent": [
@@ -7808,15 +7814,9 @@
    }
   },
   "end": "2020-12-23T00:00:00Z",
+  "spatial_resolution": "0.218\u00b0",
   "start": "2002-06-19T00:00:00Z",
-  "time_resolution": "18 days",
-  "bbox": [
-   -180.0,
-   -51.9042,
-   180.0,
-   75.9179
-  ],
-  "spatial_resolution": "0.218\u00b0"
+  "time_resolution": "18 days"
  },
  "glad-lclu/data": {
   "cube:dimensions": {
@@ -8721,6 +8721,9 @@
   "time_resolution": "monthly"
  },
  "llc4320-agulhas/data": {
+  "containers": [
+   "s3://leap-pangeo-pipeline/"
+  ],
   "cube:dimensions": {
    "i": {
     "extent": [
@@ -9187,6 +9190,9 @@
    180.0,
    89.875
   ],
+  "containers": [
+   "s3://nex-gddp-cmip6/"
+  ],
   "cube:dimensions": {
    "lat": {
     "axis": "y",
@@ -9319,6 +9325,9 @@
    -59.875,
    180.0,
    89.875
+  ],
+  "containers": [
+   "s3://nex-gddp-cmip6/"
   ],
   "cube:dimensions": {
    "lat": {
@@ -9453,6 +9462,9 @@
    180.0,
    89.875
   ],
+  "containers": [
+   "s3://nex-gddp-cmip6/"
+  ],
   "cube:dimensions": {
    "lat": {
     "axis": "y",
@@ -9586,6 +9598,9 @@
    180.0,
    89.875
   ],
+  "containers": [
+   "s3://nex-gddp-cmip6/"
+  ],
   "cube:dimensions": {
    "lat": {
     "axis": "y",
@@ -9718,6 +9733,9 @@
    -59.875,
    180.0,
    89.875
+  ],
+  "containers": [
+   "s3://nex-gddp-cmip6/"
   ],
   "cube:dimensions": {
    "lat": {

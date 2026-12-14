@@ -1,6 +1,7 @@
 # LEAP data catalog source. One entry per dataset; each store becomes a STAC asset.
 # Dates, bbox, resolution and variables come from metadata.json (scripts/enrich_datasets.py) unless set here.
 # `thumbnail_var` picks the variable of the card's map (scripts/build_thumbnails.py).
+# `mask` (land or ocean) is drawn over the map viewer's data by default, to hide it.
 # `labels` and `units` replace those of a variable in every store of the dataset; the stores are unchanged.
 # Build: uv run scripts/build_catalog.py --out catalog.parquet
 - id: corrdiff-nyc
@@ -96,6 +97,7 @@
       group: output_2021
       viewer: true
 - id: ostia
+  mask: land
   title: OSTIA sea surface temperature
   summary: >-
     Daily, gap-free 0.05° global sea surface temperature and sea ice from the UK Met Office, 1982 to 2023.
@@ -154,6 +156,7 @@
       format: icechunk
       timeseries: true
 - id: ldeo-hpd
+  mask: land
   title: LDEO-HPD surface ocean CO2
   summary: >-
     Monthly 1° surface ocean CO2 and air-sea CO2 flux from machine-learning-corrected ocean models, 1959 to 2022.
@@ -403,6 +406,7 @@
       format: icechunk
       timeseries: true
 - id: pco2-testbed
+  mask: land
   title: Large ensemble pCO2 testbed
   thumbnail_var: pCO2
   summary: >-
@@ -799,6 +803,7 @@
       format: icechunk
       timeseries: true
 - id: modis-lai
+  mask: ocean
   title: MODIS leaf area index, reprocessed
   summary: >-
     Gap-filled, smoothed 0.05° global leaf area index every 8 days, 2002 to 2020.
@@ -917,6 +922,7 @@
       href: s3://leap-pangeo-pipeline/eNATL600m-BLBT02
       format: icechunk
 - id: grace-tws
+  mask: ocean
   thumbnail_var: lwe_thickness
   title: GRACE land water storage
   summary: >-

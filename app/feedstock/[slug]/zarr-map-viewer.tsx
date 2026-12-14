@@ -163,6 +163,8 @@ interface ZarrMapViewerProps {
   /** Group inside the store that holds this dataset's arrays (ceres-ebaf). */
   group?: string
   bbox: Feedstock['bbox']
+  /** Mask shown when the map opens. */
+  mask?: Feedstock['mask']
   /** The catalog's units; some stores have none. */
   variables?: Cube['cube:variables']
   /** Called with the variable, selection and visible area as they change. */
@@ -178,6 +180,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   virtual,
   group,
   bbox,
+  mask: defaultMask,
   variables,
   onView,
   timeseries,
@@ -217,7 +220,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
     playingRef.current = playing
   }, [playing])
   const [globe, setGlobe] = useState(false)
-  const [mask, setMask] = useState<Mask | null>(null)
+  const [mask, setMask] = useState<Mask | null>(defaultMask ?? null)
   const [labels, setLabels] = useState<Record<string, string[]>>({})
   const [bounds, setBounds] = useState<MapView['bounds']>()
   // Hover shows the value under the pointer; a click picks a cell, whose series loads only when asked for.

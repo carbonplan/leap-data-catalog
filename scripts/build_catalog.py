@@ -99,6 +99,7 @@ LEAP_PROPS = (
     'version',
     'ongoing',
     'maintainers',
+    'mask',
 )
 DOMAINS = {'atmosphere', 'ocean', 'land', 'hydrology', 'carbon', 'cryosphere'}
 KINDS = {'observations', 'derived', 'reanalysis', 'analysis', 'simulation', 'forecast', 'ML-ready'}
@@ -166,6 +167,9 @@ def asset(store: dict) -> dict:
     assert https.startswith('https://'), https
     roles = ['data', 'visual'] if store.get('viewer') else ['data']  # visual: the map viewer draws it
     out = {'href': https, 'type': MEDIA[store['format']], 'roles': roles}
+    # The snippet authorizes containers by name; rerun enrich_datasets.py on a new virtual store.
+    if store.get('virtual') and not store.get('containers'):
+        raise ValueError(f'{href}: virtual store has no containers')
     # Some buckets return 403 for a missing zarr.json, so readers cannot probe the version.
     if store['format'] == 'zarr' and store.get('zarr_format') not in (2, 3):
         raise ValueError(f'{href}: zarr stores need zarr_format: 2 or 3')
@@ -174,8 +178,8 @@ def asset(store: dict) -> dict:
     scheme = href.partition('://')[0]
     if scheme in ('s3', 'gs'):
         out['alternate'] = {'s3' if scheme == 's3' else 'gcs': {'href': href}}
-    for k in ('group', 'virtual', 'public', 'viewer', 'pyramid', 'timeseries', 'zarr_format'):
-        if k in store:
+    for k in ('group', 'virtual', 'containers', 'public', 'viewer', 'pyramid', 'timeseries', 'zarr_format'):
+        if store.get(k, []) != []:  # a dynamical.org store with no virtual containers lists none
             out[f'leap:{k}'] = store[k]
     return out
 
@@ -243,6 +247,8 @@ def item(entry: dict, thumbnails: dict[str, dict] | None = None) -> dict:
         props['leap:temporal_unknown'] = True
     if text := entry.get('license_text'):
         props['leap:license_text'] = text
+    if entry.get('mask') not in (None, 'land', 'ocean'):
+        raise ValueError(f'{entry["id"]}: mask must be land or ocean')
     props |= {f'leap:{k}': entry[k] for k in LEAP_PROPS if entry.get(k) is not None}
     if cube := entry.get('cube'):
         # One JSON string: as columns, parquet would get a struct field per variable name in the whole catalog.
@@ -335,7 +341,12 @@ def with_metadata(entry: dict, metadata: dict[str, dict]) -> dict:
             filled[k] = ', '.join(values)
     if cube := {key: {k: m[k] for k in ('cube:dimensions', 'cube:variables')} for key, m in stores.items()}:
         filled['cube'] = relabel(entry, cube)
-    return filled | entry
+    # A virtual store's chunk containers, which its snippet authorizes; a yaml `containers` wins.
+    with_containers = [
+        ({'containers': c} if (c := metadata.get(f'{entry["id"]}/{s["key"]}', {}).get('containers')) else {}) | s
+        for s in entry['stores']
+    ]
+    return filled | entry | {'stores': with_containers}
 
 
 def fetch_json(url: str) -> dict:
@@ -384,6 +395,7 @@ def dynamical_entry(c: dict, now: str) -> dict:
                 'format': 'icechunk',
                 'name': native.get('title'),
                 'virtual': 'icechunk:virtual_chunk_containers' in native,
+                'containers': [v['url_prefix'] for v in native.get('icechunk:virtual_chunk_containers', [])],
                 'viewer': c['id'] in DYNAMICAL_VIEWER,
             }
         ],

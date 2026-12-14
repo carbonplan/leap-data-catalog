@@ -17,6 +17,7 @@ interface DataViewerProps {
   virtual?: boolean
   group?: string
   bbox: Feedstock['bbox']
+  mask?: Feedstock['mask']
   variables?: Cube['cube:variables']
   onView?: (view: MapView) => void
   timeseries?: string

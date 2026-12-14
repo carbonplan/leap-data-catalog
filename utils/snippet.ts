@@ -17,6 +17,14 @@ const icechunkStorage = (store: Store) => {
   return `icechunk.s3_storage(bucket='${s3.hostname}', prefix='${prefix}', ${place}, anonymous=True)`
 }
 
+// Anonymous credentials for a virtual chunk container, by its scheme.
+const anonymous = (prefix: string) =>
+  prefix.startsWith('http')
+    ? 'icechunk.Credentials.HttpAccess()'
+    : prefix.startsWith('gs://')
+      ? 'icechunk.gcs_credentials(anonymous=True)'
+      : 'icechunk.s3_anonymous_credentials()'
+
 const zarrGroup = (store: Store) =>
   store.group ? `, group='${store.group}'` : ''
 
@@ -65,12 +73,10 @@ import xarray as xr
 ${timeseries ? '# Chunked for maps: one time step over a wide area\n' : ''}storage = ${icechunkStorage(store)}
 ${
   store.virtual
-    ? `# Virtual store: allow anonymous reads of the chunk containers it references.
+    ? `# Virtual store: chunks are read anonymously from the original files here.
 # GRIB-backed virtual stores also need \`pip install gribberish\`.
-config = icechunk.Repository.fetch_config(storage)
 creds = icechunk.containers_credentials({
-    p: icechunk.Credentials.HttpAccess() if p.startswith('http') else icechunk.s3_anonymous_credentials()
-    for p in config.virtual_chunk_containers
+${(store.containers ?? []).map((p) => `    '${p}': ${anonymous(p)},`).join('\n')}
 })
 repo = icechunk.Repository.open(storage, authorize_virtual_chunk_access=creds)`
     : 'repo = icechunk.Repository.open(storage)'

@@ -272,6 +272,9 @@ def test_dynamical_items(items: list[dict]) -> None:
     assert data['alternate']['s3']['href'] == 's3://dynamical-noaa-gfs/noaa-gfs-analysis/v0.1.0.icechunk'
     assert data['leap:virtual'] is False and by_id['noaa-gfs-analysis-virtual']['assets']['data']['leap:virtual']
     assert data['leap:viewer'] is False and by_id['noaa-gfs-analysis-virtual']['assets']['data']['leap:viewer']
+    assert 'leap:containers' not in data
+    assert by_id['noaa-gfs-analysis-virtual']['assets']['data']['leap:containers'] == ['s3://noaa-gfs-bdp-pds/']
+    assert by_id['nex-gddp-cmip6-virtual']['assets']['ssp245']['leap:containers'] == ['s3://nex-gddp-cmip6/']
     wn = by_id['google-weathernext2-forecast-operational-virtual']
     assert wn['assets']['data']['href'].startswith('https://google-weathernext2.r2.dynamical.org/')
     assert 'alternate' not in wn['assets']['data']
