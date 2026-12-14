@@ -741,6 +741,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
           >
             {fmtCoord(hover.lat, hover.lng)} · {fmtVal(hover.v)}
             {unitsSuffix}
+            {timeseries && seriesOk && !pick && ' · click for time series'}
           </Box>
         )}
       </Box>
@@ -863,6 +864,16 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
           </Box>
         )
       })}
+
+      {!pick && current && (
+        <Text as='div' sx={{ mt: 3, fontSize: 0, color: 'secondary' }}>
+          {timeseries && seriesOk
+            ? 'Click the map for the value at a point and its time series.'
+            : !timeseries && seriesStore
+              ? `Click the map for the value at a point. Time series at a point are on the ${seriesStore.name} store.`
+              : 'Click the map for the value at a point.'}
+        </Text>
+      )}
 
       {pick && (
         <Box
