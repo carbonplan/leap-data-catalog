@@ -102,7 +102,8 @@ const areaFilter = ({ bounds, lat, lon }: MapView) => {
   const terms: string[] = []
   if (s > -90 || n < 90)
     terms.push(`(da.${lat} >= ${deg(s)}) & (da.${lat} <= ${deg(n)})`)
-  if (e - w < 360) {
+  // A whole-world view spans a hair under 360 degrees.
+  if (e - w < 359) {
     const [a, b] = [((w % 360) + 360) % 360, ((e % 360) + 360) % 360]
     const op = a <= b ? '&' : '|'
     terms.push(

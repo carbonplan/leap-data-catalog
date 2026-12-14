@@ -115,6 +115,11 @@ test('view snippet selects the shown step and clips to the visible area', () => 
     viewSnippet({ ...view, bounds: [-200, -95, 200, 95] }),
     "da = ds['analysed_sst'].isel(time=54)  # 2019-07-01",
   )
+  // A whole-world map reports a hair under 360 degrees of longitude.
+  assert.equal(
+    viewSnippet({ ...view, bounds: [-179.9999, -95, 179.9999, 95] }),
+    "da = ds['analysed_sst'].isel(time=54)  # 2019-07-01",
+  )
   const box = viewSnippet({ ...view, bounds: [-80.123, 30, -60, 50.456] })
   assert.match(box, /\(da\.lat >= 30\) & \(da\.lat <= 50\.46\)/)
   assert.match(

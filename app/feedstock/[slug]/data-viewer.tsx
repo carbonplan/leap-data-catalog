@@ -19,6 +19,7 @@ interface DataViewerProps {
   bbox: Feedstock['bbox']
   variables?: Cube['cube:variables']
   onView?: (view: MapView) => void
+  timeseries?: string
 }
 
 export const DataViewer = (props: DataViewerProps) => (

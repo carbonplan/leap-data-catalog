@@ -1,4 +1,4 @@
-import { fillValue } from '@/utils/map'
+import { cfDates, cfDurations, fillValue } from '@/utils/map'
 import { IcechunkStore } from 'icechunk-js'
 
 export interface ArrayMeta {
@@ -50,3 +50,22 @@ export const withFillValues = (store: IcechunkStore): IcechunkStore =>
       }
     },
   })
+
+// Labels of a dimension's values: dates for time, else the coordinate values.
+export async function coordLabels(
+  store: any,
+  coord: ArrayMeta,
+): Promise<string[]> {
+  const zarr = await import('zarrita')
+  const array = await zarr.open.v3(zarr.root(store).resolve(coord.path), {
+    kind: 'array',
+  })
+  const { data } = await zarr.get(array)
+  const { units, calendar } = coord.attrs ?? {}
+  const values = data as ArrayLike<number>
+  return (
+    cfDates(values, units, calendar) ??
+    cfDurations(values, units) ??
+    Array.from(values, String)
+  )
+}

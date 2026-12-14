@@ -205,9 +205,10 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                 bbox={feedstock.bbox}
                 variables={feedstock.cubes[store.id]?.['cube:variables']}
                 onView={setView}
+                timeseries={timeseries?.url}
               />
               {shownView && (
-                <div sx={{ display: 'grid', gap: 1, mt: 3 }}>
+                <div sx={{ display: 'grid', gap: 1, mt: 3, minWidth: 0 }}>
                   <span sx={labelSx}>Load what the map shows</span>
                   <CodeBlock code={viewSnippet(shownView)} />
                 </div>

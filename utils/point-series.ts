@@ -1,0 +1,83 @@
+/** Most chunk reads one point's full series may take before the map offers it. */
+export const MAX_POINT_READS = 8
+
+interface ZarrJson {
+  shape: number[]
+  chunk_grid?: { configuration?: { chunk_shape?: number[] } }
+  codecs?: { name: string; configuration?: { chunk_shape?: number[] } }[]
+  attributes?: Record<string, unknown>
+}
+
+/** Chunks read for one point's full series: a sharded array is read by its inner chunks. */
+export const readsPerPoint = (meta: ZarrJson, timeAxis: number): number => {
+  const shard = meta.codecs?.find((c) => c.name === 'sharding_indexed')
+  const chunk =
+    shard?.configuration?.chunk_shape ??
+    meta.chunk_grid?.configuration?.chunk_shape
+  if (!chunk) return Infinity
+  return Math.ceil(meta.shape[timeAxis] / chunk[timeAxis])
+}
+
+/** Index of the coordinate value closest to `v`. */
+export const nearestIndex = (coords: ArrayLike<number>, v: number): number => {
+  let best = 0
+  for (let i = 1; i < coords.length; i++)
+    if (Math.abs(coords[i] - v) < Math.abs(coords[best] - v)) best = i
+  return best
+}
+
+/** A longitude in the grid's convention: 0..360 grids take -180..180 clicks as their 0..360 twin. */
+export const gridLon = (coords: ArrayLike<number>, lon: number): number => {
+  let max = -Infinity
+  for (let i = 0; i < coords.length; i++) max = Math.max(max, coords[i])
+  return max > 180 ? (lon + 360) % 360 : lon
+}
+
+/** Stored values decoded as xarray does: fill value (already parsed, see map.ts fillValue) to NaN, then scale and offset. */
+export const decodeCF = (
+  raw: ArrayLike<number | bigint>,
+  attrs: Record<string, unknown> = {},
+  fill?: number,
+): number[] => {
+  const scale = Number(attrs['scale_factor'] ?? 1)
+  const offset = Number(attrs['add_offset'] ?? 0)
+  return Array.from(raw, (r) => {
+    const v = Number(r)
+    return v === fill || Number.isNaN(v) ? NaN : v * scale + offset
+  })
+}
+
+const month = (label: string) => Number(label.slice(5, 7)) - 1
+
+const mean = (xs: number[]) => {
+  const ok = xs.filter(Number.isFinite)
+  return ok.length ? ok.reduce((s, v) => s + v, 0) / ok.length : NaN
+}
+
+/** Mean of each calendar month over the record, from ISO date labels. */
+export const climatology = (labels: string[], values: number[]): number[] =>
+  Array.from({ length: 12 }, (_, m) =>
+    mean(values.filter((_, i) => month(labels[i]) === m)),
+  )
+
+/** Each value minus its calendar month's mean. */
+export const anomaly = (labels: string[], values: number[]): number[] => {
+  const clim = climatology(labels, values)
+  return values.map((v, i) => v - clim[month(labels[i])])
+}
+
+/** True when the labels are ISO dates, so monthly views make sense. */
+export const hasDates = (labels: string[]) =>
+  labels.length > 0 && /^\d{4}-\d{2}-\d{2}/.test(labels[0])
+
+export const toCsv = (
+  header: [string, string],
+  labels: string[],
+  values: number[],
+) =>
+  [
+    header.join(','),
+    ...labels.map((l, i) =>
+      Number.isFinite(values[i]) ? `${l},${values[i]}` : `${l},`,
+    ),
+  ].join('\n') + '\n'
