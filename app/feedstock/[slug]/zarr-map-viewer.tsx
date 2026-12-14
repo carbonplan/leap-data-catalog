@@ -234,6 +234,9 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const [pickValue, setPickValue] = useState<number>()
   const [seriesOpen, setSeriesOpen] = useState(false)
   const [seriesOk, setSeriesOk] = useState<boolean>()
+  // Clicks open the time series unless turned off; a ref, for the click handler bound once at map load.
+  const [autoSeries, setAutoSeries] = useState(true)
+  const autoSeriesRef = useRef(true)
   const queryRef = useRef<
     | ((
         lng: number,
@@ -250,7 +253,8 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const renderables = useMemo(() => arrays.filter(renderable), [arrays])
   const current = renderables.find((v) => v.path === variable)
 
-  // A new variable resets clim and the non-spatial selectors.
+  // A new variable resets clim and the non-spatial selectors. Forecasts open on the latest init time:
+  // the one their native time-series store is sure to hold too.
   const selectVariable = useCallback((v: ArrayMeta) => {
     setVariable(v.path)
     setSeriesOpen(false)
@@ -261,7 +265,12 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
     )
     setSel(
       Object.fromEntries(
-        v.dims.filter((d) => !isSpatial(d)).map((d) => [d, 0]),
+        v.dims
+          .filter((d) => !isSpatial(d))
+          .map((d) => [
+            d,
+            d === 'init_time' ? v.shape[v.dims.indexOf(d)] - 1 : 0,
+          ]),
       ),
     )
   }, [])
@@ -366,7 +375,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
           markerRef.current = new maplibregl.Marker({ element: ring() })
             .setLngLat([lng, lat])
             .addTo(map)
-          setSeriesOpen(false)
+          setSeriesOpen(autoSeriesRef.current)
           setPick({ lng, lat })
         })
 
@@ -684,8 +693,13 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   }, [playing, shown, sel, current])
 
   const extraDims = current?.dims.filter((d) => !isSpatial(d)) ?? []
-  // The series' time axis lines up with the map's only non-spatial dimension.
-  const timeDim = extraDims.length === 1 ? extraDims[0] : undefined
+  // The series' time axis lines up with the map's lead time (forecasts) or its only non-spatial dimension.
+  const timeDim = extraDims.includes('lead_time')
+    ? 'lead_time'
+    : extraDims.length === 1
+      ? extraDims[0]
+      : undefined
+  const initLabel = labels.init_time?.[sel.init_time]
   const clearPick = () => {
     markerRef.current?.remove()
     setPick(null)
@@ -741,7 +755,11 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
           >
             {fmtCoord(hover.lat, hover.lng)} · {fmtVal(hover.v)}
             {unitsSuffix}
-            {timeseries && seriesOk && !pick && ' · click for time series'}
+            {timeseries &&
+              seriesOk &&
+              autoSeries &&
+              !pick &&
+              ' · click for time series'}
           </Box>
         )}
       </Box>
@@ -865,14 +883,31 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         )
       })}
 
-      {!pick && current && (
-        <Text as='div' sx={{ mt: 3, fontSize: 0, color: 'secondary' }}>
-          {timeseries && seriesOk
-            ? 'Click the map for the value at a point and its time series.'
-            : !timeseries && seriesStore
-              ? `Click the map for the value at a point. Time series at a point are on the ${seriesStore.name} store.`
-              : 'Click the map for the value at a point.'}
-        </Text>
+      {current && (!pick || seriesOk) && (
+        <Flex sx={{ mt: 3, gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+          {!pick && (
+            <Text sx={{ fontSize: 0, color: 'secondary' }}>
+              {timeseries && seriesOk && autoSeries
+                ? 'Click the map for the value at a point and its time series.'
+                : !timeseries && seriesStore
+                  ? `Click the map for the value at a point. Time series at a point are on the ${seriesStore.name} store.`
+                  : 'Click the map for the value at a point.'}
+            </Text>
+          )}
+          {timeseries && seriesOk && (
+            <Button
+              type='button'
+              aria-pressed={autoSeries}
+              onClick={() => {
+                autoSeriesRef.current = !autoSeries
+                setAutoSeries(!autoSeries)
+              }}
+              sx={{ ...chipSx, ...(autoSeries && pressedSx) }}
+            >
+              Time series on click
+            </Button>
+          )}
+        </Flex>
       )}
 
       {pick && (
@@ -942,11 +977,12 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
           </Flex>
           {seriesOpen && seriesOk && timeseries && current && (
             <PointSeries
-              key={`${current.name}:${pick.lng}:${pick.lat}`}
+              key={`${current.name}:${pick.lng}:${pick.lat}:${initLabel}`}
               url={timeseries}
               variable={current.name}
               lat={pick.lat}
               lon={pick.lng}
+              init={initLabel}
               units={units && units !== '1' ? units : undefined}
               cursor={timeDim ? sel[timeDim] : undefined}
               onSeek={

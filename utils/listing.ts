@@ -57,6 +57,17 @@ export const mappedCopy = (f: Feedstock, related: Feedstock[]) => {
   return copies.find((r) => r.slug === `${f.slug}-virtual`) ?? copies[0]
 }
 
+/** The native store of a dynamical.org virtual copy, chunked for series at a point: the longest related slug that prefixes it. */
+export const nativeCopy = (f: Feedstock, related: Feedstock[]) =>
+  f.slug.endsWith('-virtual')
+    ? related
+        .filter(
+          (r) =>
+            !r.slug.endsWith('-virtual') && f.slug.startsWith(`${r.slug}-`),
+        )
+        .sort((a, b) => b.slug.length - a.slug.length)[0]
+    : undefined
+
 export const compareTitles = (a: { title: string }, b: { title: string }) =>
   a.title.localeCompare(b.title, 'en')
 

@@ -8,15 +8,39 @@ interface ZarrJson {
   attributes?: Record<string, unknown>
 }
 
-/** Chunks read for one point's full series: a sharded array is read by its inner chunks. */
-export const readsPerPoint = (meta: ZarrJson, timeAxis: number): number => {
+/** Chunks read for one point's full series along `axes`: a sharded array is read by its inner chunks. */
+export const readsPerPoint = (
+  meta: ZarrJson,
+  axes: number | number[],
+): number => {
   const shard = meta.codecs?.find((c) => c.name === 'sharding_indexed')
   const chunk =
     shard?.configuration?.chunk_shape ??
     meta.chunk_grid?.configuration?.chunk_shape
   if (!chunk) return Infinity
-  return Math.ceil(meta.shape[timeAxis] / chunk[timeAxis])
+  return [axes]
+    .flat()
+    .reduce((n, i) => n * Math.ceil(meta.shape[i] / chunk[i]), 1)
 }
+
+/** Lines of a 1-d or 2-d C-order read, one per ensemble member; `along` is the series axis of `shape`. */
+export const memberLines = (
+  data: number[],
+  shape: number[],
+  along: number,
+): number[][] => {
+  if (shape.length < 2) return [data]
+  const [a, b] = shape
+  return along === 0
+    ? Array.from({ length: b }, (_, m) =>
+        Array.from({ length: a }, (_, t) => data[t * b + m]),
+      )
+    : Array.from({ length: a }, (_, m) => data.slice(m * b, (m + 1) * b))
+}
+
+/** Mean across lines at each step, ignoring NaN. */
+export const lineMean = (lines: number[][]): number[] =>
+  lines[0].map((_, t) => mean(lines.map((l) => l[t])))
 
 /** Index of the coordinate value closest to `v`. */
 export const nearestIndex = (coords: ArrayLike<number>, v: number): number => {
@@ -70,15 +94,16 @@ export const anomaly = (labels: string[], values: number[]): number[] => {
 export const hasDates = (labels: string[]) =>
   labels.length > 0 && /^\d{4}-\d{2}-\d{2}/.test(labels[0])
 
+/** CSV of one row per label and one column per series; NaN is left empty. */
 export const toCsv = (
-  header: [string, string],
+  header: string[],
   labels: string[],
-  values: number[],
+  columns: number[][],
 ) =>
   [
     header.join(','),
     ...labels.map((l, i) =>
-      Number.isFinite(values[i]) ? `${l},${values[i]}` : `${l},`,
+      [l, ...columns.map((c) => (Number.isFinite(c[i]) ? c[i] : ''))].join(','),
     ),
   ].join('\n') + '\n'
 

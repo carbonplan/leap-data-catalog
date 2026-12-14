@@ -6,6 +6,8 @@ import {
   climatology,
   decodeCF,
   gridLon,
+  lineMean,
+  memberLines,
   nearestIndex,
   readsPerPoint,
   toCsv,
@@ -60,8 +62,47 @@ test('climatology and anomaly by calendar month', () => {
 
 test('csv leaves missing values empty', () => {
   assert.equal(
-    toCsv(['time', 'sst'], ['2000-01-01', '2000-01-02'], [1.5, NaN]),
+    toCsv(['time', 'sst'], ['2000-01-01', '2000-01-02'], [[1.5, NaN]]),
     'time,sst\n2000-01-01,1.5\n2000-01-02,\n',
+  )
+  assert.equal(
+    toCsv(['lead_time', 'm0', 'm1'], ['+0 h'], [[1], [2]]),
+    'lead_time,m0,m1\n+0 h,1,2\n',
+  )
+})
+
+test('forecast reads count lead time and member chunks', () => {
+  // GEFS 35-day: (init_time, ensemble_member, lead_time, latitude, longitude)
+  const gefs = {
+    shape: [1000, 31, 181, 721, 1440],
+    chunk_grid: { configuration: { chunk_shape: [1, 31, 192, 374, 368] } },
+    codecs: [
+      {
+        name: 'sharding_indexed',
+        configuration: { chunk_shape: [1, 31, 64, 17, 16] },
+      },
+    ],
+  }
+  assert.equal(readsPerPoint(gefs, [2, 1]), 3)
+})
+
+test('member lines split a read along either axis', () => {
+  // (lead_time=3, member=2) and (member=2, lead_time=3) give the same lines
+  assert.deepEqual(memberLines([1, 4, 2, 5, 3, 6], [3, 2], 0), [
+    [1, 2, 3],
+    [4, 5, 6],
+  ])
+  assert.deepEqual(memberLines([1, 2, 3, 4, 5, 6], [2, 3], 1), [
+    [1, 2, 3],
+    [4, 5, 6],
+  ])
+  assert.deepEqual(memberLines([1, 2], [2], 0), [[1, 2]])
+  assert.deepEqual(
+    lineMean([
+      [1, NaN],
+      [3, 4],
+    ]),
+    [2, 4],
   )
 })
 

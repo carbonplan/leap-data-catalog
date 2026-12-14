@@ -17,6 +17,7 @@ import {
   facetLabel,
   hasMap,
   mappedCopy,
+  nativeCopy,
   memberName,
   memberSpec,
 } from '@/utils/listing'
@@ -113,7 +114,10 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
   const store = picks.find((s) => s.id === storeId) ?? picks[0]
   // The same data with a map: dynamical.org's time-series stores have none, their virtual copies do.
   const mapped = mappedCopy(feedstock, related)
-  const timeseries = stores.find((s) => s.id === `${store.id}-timeseries`)
+  // A dynamical.org virtual copy reads series at a point from its native store, chunked along lead time.
+  const timeseries =
+    stores.find((s) => s.id === `${store.id}-timeseries`) ??
+    nativeCopy(feedstock, related)?.stores[0]
   const hasSeries = (s: { id: string }) =>
     stores.some((t) => t.id === `${s.id}-timeseries`)
   const pickStore = (id: string) => {

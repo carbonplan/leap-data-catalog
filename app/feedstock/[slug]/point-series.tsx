@@ -10,7 +10,9 @@ import {
   decodeCF,
   gridLon,
   hasDates,
+  lineMean,
   MAX_POINT_READS,
+  memberLines,
   nearestIndex,
   readsPerPoint,
   toCsv,
@@ -58,11 +60,25 @@ const source = (url: string) => {
   return sources.get(url)!
 }
 
-const axes = (a: ArrayMeta) => ({
-  lat: a.dims.find((d) => LAT.has(d)),
-  lon: a.dims.find((d) => LON.has(d)),
-  time: a.dims.find((d) => !LAT.has(d) && !LON.has(d)),
-})
+// dynamical.org forecasts: one init time's series along lead time, every ensemble member.
+const INIT = 'init_time'
+const LEAD = 'lead_time'
+const MEMBER = 'ensemble_member'
+
+const axes = (a: ArrayMeta) => {
+  const forecast = a.dims.includes(INIT) && a.dims.includes(LEAD)
+  return {
+    lat: a.dims.find((d) => LAT.has(d)),
+    lon: a.dims.find((d) => LON.has(d)),
+    time: forecast ? LEAD : a.dims.find((d) => !LAT.has(d) && !LON.has(d)),
+    init: forecast ? INIT : undefined,
+    member: forecast ? a.dims.find((d) => d === MEMBER) : undefined,
+  }
+}
+
+/** Axes read whole for one point: time, and ensemble members if any. */
+const seriesAxes = (a: ArrayMeta, d: ReturnType<typeof axes>) =>
+  [d.time, d.member].filter((x) => x).map((x) => a.dims.indexOf(x!))
 
 /** Chunk reads for one point's full series of `variable`, or undefined when the store cannot give one. */
 export const pointReads = async (
@@ -71,13 +87,11 @@ export const pointReads = async (
 ): Promise<number | undefined> => {
   const { store, arrays } = await source(url)
   const a = arrays.find((v) => v.name === variable)
-  if (!a || a.dims.length !== 3) return
-  const { lat, lon, time } = axes(a)
-  if (!lat || !lon || !time) return
-  return readsPerPoint(
-    store.getMetadata(`/${a.path}`) as any,
-    a.dims.indexOf(time),
-  )
+  if (!a) return
+  const d = axes(a)
+  const n = 3 + (d.init ? 1 : 0) + (d.member ? 1 : 0)
+  if (!d.lat || !d.lon || !d.time || a.dims.length !== n) return
+  return readsPerPoint(store.getMetadata(`/${a.path}`) as any, seriesAxes(a, d))
 }
 
 /** Whether the map should offer a time series for `variable` from this store. */
@@ -87,6 +101,9 @@ export const offersSeries = async (url: string, variable: string) =>
 interface Series {
   labels: string[]
   values: number[]
+  /** Ensemble members, one line each; `values` is then their mean. */
+  members?: number[][]
+  init?: string
   lat: number
   lon: number
   dims: ReturnType<typeof axes>
@@ -98,6 +115,7 @@ async function loadSeries(
   variable: string,
   lat: number,
   lon: number,
+  init?: string,
 ): Promise<Series> {
   const zarr = await import('zarrita')
   const { store, reader, arrays } = await source(url)
@@ -110,32 +128,49 @@ async function loadSeries(
     return c
   }
   const root = zarr.root(reader as any)
-  const read = async (m: ArrayMeta, sel?: (number | null)[]) => {
+  const get = async (m: ArrayMeta, sel?: (number | null)[]) => {
     const array = await zarr.open.v3(root.resolve(m.path), { kind: 'array' })
-    return (await zarr.get(array, sel)).data as ArrayLike<number>
+    return zarr.get(array, sel)
   }
-  const [lats, lons] = await Promise.all([
+  const read = async (m: ArrayMeta) => (await get(m)).data as ArrayLike<number>
+  const [lats, lons, inits] = await Promise.all([
     read(coord(dims.lat)),
     read(coord(dims.lon)),
+    dims.init ? coordLabels(reader, coord(dims.init)) : undefined,
   ])
+  // The map's init time, by value: the virtual and native stores can hold different init times.
+  const ii = inits?.indexOf(init ?? '') ?? -1
+  if (inits && ii < 0)
+    throw new Error(
+      `init time ${init} is not in the time-series store, which runs from ${inits[0]} to ${inits.at(-1)}`,
+    )
   const iy = nearestIndex(lats, lat)
   const ix = nearestIndex(lons, gridLon(lons, lon))
   const at = a.dims.map((d) =>
-    d === dims.lat ? iy : d === dims.lon ? ix : null,
+    d === dims.lat ? iy : d === dims.lon ? ix : d === dims.init ? ii : null,
   )
   const [raw, labels] = await Promise.all([
-    read(a, at),
+    get(a, at),
     coordLabels(reader, coord(dims.time)),
   ])
+  const values = decodeCF(
+    raw.data as ArrayLike<number>,
+    a.attrs,
+    fillValue(a.attrs?.['_FillValue']),
+  )
+  const kept = a.dims.filter((_, k) => at[k] === null)
+  const lines = memberLines(values, raw.shape, kept.indexOf(dims.time!))
   return {
     labels,
-    values: decodeCF(raw, a.attrs, fillValue(a.attrs?.['_FillValue'])),
+    values: lines.length > 1 ? lineMean(lines) : lines[0],
+    members: lines.length > 1 ? lines : undefined,
+    init: dims.init && init,
     lat: Number(lats[iy]),
     lon: Number(lons[ix]),
     dims,
     reads: readsPerPoint(
       store.getMetadata(`/${a.path}`) as any,
-      a.dims.indexOf(dims.time!),
+      seriesAxes(a, dims),
     ),
   }
 }
@@ -143,15 +178,18 @@ async function loadSeries(
 const round = (x: number) => String(Math.round(x * 1000) / 1000)
 
 const snippet = (variable: string, s: Series, mode: Mode) => {
-  const { lat, lon, time } = s.dims
+  const { lat, lon, time, init } = s.dims
   const by = `point.groupby('${time}.month')`
+  const at = init ? `${init}='${s.init}', ` : ''
   return [
-    `point = ts['${variable}'].sel(${lat}=${round(s.lat)}, ${lon}=${round(s.lon)}, method='nearest')`,
-    mode === 'cycle'
-      ? `${by}.mean().plot()`
-      : mode === 'anomaly'
-        ? `(${by} - ${by}.mean()).plot()`
-        : 'point.plot()',
+    `point = ts['${variable}'].sel(${at}${lat}=${round(s.lat)}, ${lon}=${round(s.lon)}, method='nearest')`,
+    s.members
+      ? `point.plot.line(x='${time}', add_legend=False)`
+      : mode === 'cycle'
+        ? `${by}.mean().plot()`
+        : mode === 'anomaly'
+          ? `(${by} - ${by}.mean()).plot()`
+          : 'point.plot()',
   ].join('\n')
 }
 
@@ -182,6 +220,7 @@ const fmt = (x: number) =>
 
 const Chart = ({
   ys,
+  members = [],
   ticks,
   cursor,
   zero,
@@ -189,13 +228,14 @@ const Chart = ({
   label,
 }: {
   ys: number[]
+  members?: number[][]
   ticks: { i: number; label: string }[]
   cursor?: number
   zero: boolean
   onSeek?: (i: number) => void
   label: string
 }) => {
-  const finite = ys.filter(Number.isFinite)
+  const finite = [ys, ...members].flat().filter(Number.isFinite)
   const lo = Math.min(...finite, ...(zero ? [0] : []))
   const hi = Math.max(...finite, ...(zero ? [0] : []))
   const x = (i: number) =>
@@ -260,6 +300,16 @@ const Chart = ({
           sx={{ stroke: 'secondary' }}
         />
       )}
+      {members.map((m, k) => (
+        <path
+          key={k}
+          d={path(m, x, y)}
+          fill='none'
+          strokeWidth={0.8}
+          opacity={0.35}
+          sx={{ stroke: 'secondary' }}
+        />
+      ))}
       <path
         d={path(ys, x, y)}
         fill='none'
@@ -284,6 +334,8 @@ interface PointSeriesProps {
   variable: string
   lat: number
   lon: number
+  /** The map's init time, for forecasts: the series runs along lead time from it. */
+  init?: string
   units?: string
   /** Index of the map's time step, drawn as a cursor. */
   cursor?: number
@@ -297,6 +349,7 @@ export const PointSeries = ({
   variable,
   lat,
   lon,
+  init,
   units,
   cursor,
   onSeek,
@@ -307,13 +360,13 @@ export const PointSeries = ({
 
   useEffect(() => {
     let stale = false
-    loadSeries(url, variable, lat, lon)
+    loadSeries(url, variable, lat, lon, init)
       .then((s) => !stale && setSeries(s))
       .catch((e: Error) => !stale && setError(e.message))
     return () => {
       stale = true
     }
-  }, [url, variable, lat, lon])
+  }, [url, variable, lat, lon, init])
 
   if (error)
     return (
@@ -346,10 +399,14 @@ export const PointSeries = ({
         ? Number(series.labels[cursor].slice(5, 7)) - 1
         : cursor
   const download = () => {
+    const { members } = series
     const csv = toCsv(
-      [series.dims.time ?? 'time', variable],
+      [
+        series.dims.time ?? 'time',
+        ...(members ? members.map((_, k) => `${variable}_${k}`) : [variable]),
+      ],
       series.labels,
-      series.values,
+      members ?? [series.values],
     )
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
@@ -370,7 +427,10 @@ export const PointSeries = ({
         }}
       >
         <span sx={labelSx}>
+          {series.init && `Init ${series.init} · `}
           {series.labels[0]} to {series.labels.at(-1)}
+          {series.members &&
+            ` · ${series.members.length} members, mean in bold`}
           {units ? ` · ${units}` : ''} · {series.reads}{' '}
           {series.reads === 1 ? 'request' : 'requests'}
         </span>
@@ -392,6 +452,7 @@ export const PointSeries = ({
       </div>
       <Chart
         ys={ys}
+        members={mode === 'series' ? series.members : undefined}
         ticks={ticks}
         cursor={at}
         zero={mode === 'anomaly'}
