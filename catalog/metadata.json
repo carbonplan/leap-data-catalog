@@ -379,6 +379,81 @@
   "start": "2002-06-19T00:00:00Z",
   "time_resolution": "3 days"
  },
+ "casm/data-timeseries": {
+  "cube:dimensions": {
+   "time": {
+    "extent": [
+     "2002-06-19T00:00:00Z",
+     "2020-08-31T00:00:00Z"
+    ],
+    "size": 2210,
+    "type": "temporal"
+   },
+   "x": {
+    "extent": [
+     -17354987.228728756,
+     17355048.402537927
+    ],
+    "size": 1388,
+    "type": "other",
+    "unit": "m"
+   },
+   "y": {
+    "extent": [
+     -6018583.651021695,
+     7219778.893275404
+    ],
+    "size": 530,
+    "type": "other",
+    "unit": "m"
+   }
+  },
+  "cube:variables": {
+   "CASM_soil_moisture": {
+    "dimensions": [
+     "time",
+     "y",
+     "x"
+    ],
+    "long_name": "CASM soil moisture in the top soil layer",
+    "type": "data",
+    "unit": "m^3/m^3"
+   },
+   "data_uncertainty": {
+    "dimensions": [
+     "time",
+     "y",
+     "x"
+    ],
+    "long_name": "example aleatoric uncertainty for small (<10%) perturbation in the input data",
+    "type": "data",
+    "unit": "m^3/m^3"
+   },
+   "seasonal_cycle": {
+    "dimensions": [
+     "time",
+     "y",
+     "x"
+    ],
+    "long_name": "calculated auxiliary variable representing SM seasonal cycle",
+    "type": "data",
+    "unit": "m^3/m^3"
+   },
+   "structural_uncertainty": {
+    "dimensions": [
+     "time",
+     "y",
+     "x"
+    ],
+    "long_name": "epistemic uncertainty",
+    "type": "data",
+    "unit": "m^3/m^3"
+   }
+  },
+  "end": "2020-08-31T00:00:00Z",
+  "start": "2002-06-19T00:00:00Z",
+  "time_resolution": "3 days"
+ },
  "ceres-ebaf/annual": {
   "bbox": [
    -180.0,
@@ -7661,6 +7736,88 @@
   "start": "2002-06-19T00:00:00Z",
   "time_resolution": "18 days"
  },
+ "glab-vod/data-timeseries": {
+  "cube:dimensions": {
+   "time": {
+    "extent": [
+     "2002-06-19T00:00:00Z",
+     "2020-12-23T00:00:00Z"
+    ],
+    "size": 377,
+    "type": "temporal"
+   },
+   "x": {
+    "extent": [
+     -17355017.675144095,
+     17355017.95612259
+    ],
+    "size": 1388,
+    "type": "other",
+    "unit": "m"
+   },
+   "y": {
+    "extent": [
+     -5768322.419577122,
+     7119686.484606253
+    ],
+    "size": 516,
+    "type": "other",
+    "unit": "m"
+   }
+  },
+  "cube:variables": {
+   "VOD": {
+    "dimensions": [
+     "time",
+     "y",
+     "x"
+    ],
+    "long_name": "mean VOD from an ensemble of NN, full signal",
+    "type": "data",
+    "unit": "unitless"
+   },
+   "VOD_residual": {
+    "dimensions": [
+     "time",
+     "y",
+     "x"
+    ],
+    "long_name": "residual part of the VOD signal, full signal minus seasonal cycle",
+    "type": "data",
+    "unit": "unitless"
+   },
+   "VOD_residual_std": {
+    "dimensions": [
+     "time",
+     "y",
+     "x"
+    ],
+    "long_name": "the standard deviation of the residual part of the VOD signal",
+    "type": "data",
+    "unit": "unitless"
+   },
+   "VOD_std": {
+    "dimensions": [
+     "time",
+     "y",
+     "x"
+    ],
+    "long_name": "VOD standard deviation, based on the ensemble NN output",
+    "type": "data",
+    "unit": "unitless"
+   }
+  },
+  "end": "2020-12-23T00:00:00Z",
+  "start": "2002-06-19T00:00:00Z",
+  "time_resolution": "18 days",
+  "bbox": [
+   -180.0,
+   -51.9042,
+   180.0,
+   75.9179
+  ],
+  "spatial_resolution": "0.218\u00b0"
+ },
  "glad-lclu/data": {
   "cube:dimensions": {
    "x": {
@@ -7852,16 +8009,16 @@
  "gpcp-daily/data": {
   "bbox": [
    -180.0,
-   -90.0,
+   -89.5,
    180.0,
-   89.0
+   89.5
   ],
   "cube:dimensions": {
    "latitude": {
     "axis": "y",
     "extent": [
-     -90.0,
-     89.0
+     -89.5,
+     89.5
     ],
     "size": 180,
     "type": "spatial",
@@ -7870,8 +8027,8 @@
    "longitude": {
     "axis": "x",
     "extent": [
-     0.0,
-     359.0
+     -179.5,
+     179.5
     ],
     "size": 360,
     "type": "spatial",
@@ -7900,14 +8057,106 @@
      "latitude",
      "nv"
     ],
-    "type": "data"
+    "long_name": "Latitude",
+    "type": "data",
+    "unit": "degrees_north"
    },
    "lon_bounds": {
     "dimensions": [
      "longitude",
      "nv"
     ],
-    "type": "data"
+    "long_name": "Longitude",
+    "type": "data",
+    "unit": "degrees_east"
+   },
+   "precip": {
+    "dimensions": [
+     "time",
+     "latitude",
+     "longitude"
+    ],
+    "long_name": "NOAA Climate Data Record (CDR) of Daily GPCP Satellite-Gauge Combined Precipitation",
+    "type": "data",
+    "unit": "mm/day"
+   },
+   "time_bounds": {
+    "dimensions": [
+     "time",
+     "nv"
+    ],
+    "type": "data",
+    "unit": "nanoseconds since 1970-01-01"
+   }
+  },
+  "end": "2025-02-28T00:00:00Z",
+  "spatial_resolution": "1\u00b0",
+  "start": "1996-10-01T00:00:00Z",
+  "time_resolution": "daily"
+ },
+ "gpcp-daily/data-timeseries": {
+  "bbox": [
+   -180.0,
+   -89.5,
+   180.0,
+   89.5
+  ],
+  "cube:dimensions": {
+   "latitude": {
+    "axis": "y",
+    "extent": [
+     -89.5,
+     89.5
+    ],
+    "size": 180,
+    "type": "spatial",
+    "unit": "degrees_north"
+   },
+   "longitude": {
+    "axis": "x",
+    "extent": [
+     -179.5,
+     179.5
+    ],
+    "size": 360,
+    "type": "spatial",
+    "unit": "degrees_east"
+   },
+   "nv": {
+    "extent": [
+     0.0,
+     1.0
+    ],
+    "size": 2,
+    "type": "other"
+   },
+   "time": {
+    "extent": [
+     "1996-10-01T00:00:00Z",
+     "2025-02-28T00:00:00Z"
+    ],
+    "size": 10378,
+    "type": "temporal"
+   }
+  },
+  "cube:variables": {
+   "lat_bounds": {
+    "dimensions": [
+     "latitude",
+     "nv"
+    ],
+    "long_name": "Latitude",
+    "type": "data",
+    "unit": "degrees_north"
+   },
+   "lon_bounds": {
+    "dimensions": [
+     "longitude",
+     "nv"
+    ],
+    "long_name": "Longitude",
+    "type": "data",
+    "unit": "degrees_east"
    },
    "precip": {
     "dimensions": [
@@ -7962,8 +8211,107 @@
    "lon": {
     "axis": "x",
     "extent": [
-     0.5,
-     359.50000000000006
+     -179.5,
+     179.5
+    ],
+    "size": 360,
+    "type": "spatial",
+    "unit": "degrees_east"
+   },
+   "time": {
+    "extent": [
+     "2002-04-17T12:00:00Z",
+     "2017-06-11T00:00:00Z"
+    ],
+    "size": 163,
+    "type": "temporal"
+   }
+  },
+  "cube:variables": {
+   "lat_bounds": {
+    "dimensions": [
+     "lat",
+     "bounds"
+    ],
+    "long_name": "latitude boundaries",
+    "type": "data",
+    "unit": "degrees_north"
+   },
+   "lon_bounds": {
+    "dimensions": [
+     "lon",
+     "bounds"
+    ],
+    "long_name": "longitude boundaries",
+    "type": "data",
+    "unit": "degrees_east"
+   },
+   "lwe_thickness": {
+    "dimensions": [
+     "time",
+     "lat",
+     "lon"
+    ],
+    "long_name": "Liquid_Water_Equivalent_Thickness",
+    "type": "data",
+    "unit": "m"
+   },
+   "time_bounds": {
+    "dimensions": [
+     "time",
+     "bounds"
+    ],
+    "long_name": "time bounds for each time value, i.e. the first day and last day included in the monthly solution",
+    "type": "data",
+    "unit": "days since 2002-01-01T00:00:00"
+   },
+   "uncertainty": {
+    "dimensions": [
+     "time",
+     "lat",
+     "lon"
+    ],
+    "long_name": "uncertainty",
+    "type": "data",
+    "unit": "m"
+   }
+  },
+  "end": "2017-06-11T00:00:00Z",
+  "spatial_resolution": "1\u00b0",
+  "start": "2002-04-17T12:00:00Z",
+  "time_resolution": "monthly"
+ },
+ "grace-tws/data-timeseries": {
+  "bbox": [
+   -180.0,
+   -89.5,
+   180.0,
+   89.5
+  ],
+  "cube:dimensions": {
+   "bounds": {
+    "extent": [
+     0.0,
+     1.0
+    ],
+    "size": 2,
+    "type": "other"
+   },
+   "lat": {
+    "axis": "y",
+    "extent": [
+     -89.5,
+     89.5
+    ],
+    "size": 180,
+    "type": "spatial",
+    "unit": "degrees_north"
+   },
+   "lon": {
+    "axis": "x",
+    "extent": [
+     -179.5,
+     179.5
     ],
     "size": 360,
     "type": "spatial",
@@ -8253,6 +8601,66 @@
   "time_resolution": "annual"
  },
  "ldeo-hpd/monthly": {
+  "bbox": [
+   -180.0,
+   -89.5,
+   180.0,
+   89.5
+  ],
+  "cube:dimensions": {
+   "lat": {
+    "axis": "y",
+    "extent": [
+     -89.5,
+     89.5
+    ],
+    "size": 180,
+    "type": "spatial"
+   },
+   "lon": {
+    "axis": "x",
+    "extent": [
+     -179.5,
+     179.5
+    ],
+    "size": 360,
+    "type": "spatial"
+   },
+   "time": {
+    "extent": [
+     "1959-01-15T00:00:00Z",
+     "2022-12-15T00:00:00Z"
+    ],
+    "size": 768,
+    "type": "temporal"
+   }
+  },
+  "cube:variables": {
+   "fgco2": {
+    "dimensions": [
+     "time",
+     "lat",
+     "lon"
+    ],
+    "type": "data",
+    "unit": "mol m-2 s-1"
+   },
+   "sfco2": {
+    "dimensions": [
+     "time",
+     "lat",
+     "lon"
+    ],
+    "type": "data",
+    "unit": "uatm"
+   }
+  },
+  "end": "2022-12-15T00:00:00Z",
+  "spatial_resolution": "1\u00b0",
+  "start": "1959-01-15T00:00:00Z",
+  "time_resolution": "monthly"
+ },
+ "ldeo-hpd/monthly-timeseries": {
   "bbox": [
    -180.0,
    -89.5,
@@ -10630,6 +11038,58 @@
   "time_resolution": "daily"
  },
  "pisco/tmax": {
+  "bbox": [
+   -81.355,
+   -18.625,
+   -67.155,
+   1.175
+  ],
+  "cube:dimensions": {
+   "latitude": {
+    "axis": "y",
+    "extent": [
+     -18.625,
+     1.175
+    ],
+    "size": 199,
+    "type": "spatial",
+    "unit": "degrees_north"
+   },
+   "longitude": {
+    "axis": "x",
+    "extent": [
+     -81.355,
+     -67.155
+    ],
+    "size": 143,
+    "type": "spatial",
+    "unit": "degrees_east"
+   },
+   "time": {
+    "extent": [
+     "1981-01-01T00:00:00Z",
+     "2020-12-31T00:00:00Z"
+    ],
+    "size": 14610,
+    "type": "temporal"
+   }
+  },
+  "cube:variables": {
+   "tmax": {
+    "dimensions": [
+     "time",
+     "latitude",
+     "longitude"
+    ],
+    "type": "data"
+   }
+  },
+  "end": "2020-12-31T00:00:00Z",
+  "spatial_resolution": "0.1\u00b0",
+  "start": "1981-01-01T00:00:00Z",
+  "time_resolution": "daily"
+ },
+ "pisco/tmax-timeseries": {
   "bbox": [
    -81.355,
    -18.625,

@@ -210,6 +210,11 @@
       href: s3://leap-pangeo-pipeline/arco/ldeo-hpd-monthly.icechunk
       format: icechunk
       viewer: true
+    - key: monthly-timeseries
+      name: Monthly fCO2 and air-sea flux, time series
+      href: s3://leap-pangeo-pipeline/arco/ldeo-hpd-monthly-timeseries.icechunk
+      format: icechunk
+      timeseries: true
     - key: annual
       name: Annual fCO2, measured and reconstructed
       href: s3://leap-pangeo-pipeline/arco/ldeo-hpd-annual.icechunk
@@ -392,6 +397,11 @@
       href: s3://leap-pangeo-pipeline/arco/gpcp-daily.icechunk
       format: icechunk
       viewer: true
+    - key: data-timeseries
+      name: Time series
+      href: s3://leap-pangeo-pipeline/arco/gpcp-daily-timeseries.icechunk
+      format: icechunk
+      timeseries: true
 - id: pco2-testbed
   title: Large ensemble pCO2 testbed
   thumbnail_var: pCO2
@@ -663,7 +673,7 @@
       viewer: true
     - key: data-timeseries
       name: Daily, time series
-      href: s3://leap-pangeo-pipeline/arco/chirps-daily-timeseries.icechunk
+      href: s3://leap-pangeo-pipeline/arco/chirps-daily-timeseries-v2.icechunk
       format: icechunk
       timeseries: true
 - id: gotm
@@ -783,6 +793,11 @@
       href: s3://leap-pangeo-pipeline/arco/casm-v3.icechunk
       format: icechunk
       viewer: true
+    - key: data-timeseries
+      name: Time series
+      href: s3://leap-pangeo-pipeline/arco/casm-timeseries.icechunk
+      format: icechunk
+      timeseries: true
 - id: modis-lai
   title: MODIS leaf area index, reprocessed
   summary: >-
@@ -950,6 +965,11 @@
       href: s3://leap-pangeo-pipeline/arco/grace-tws-v2.icechunk
       format: icechunk
       viewer: true
+    - key: data-timeseries
+      name: Time series
+      href: s3://leap-pangeo-pipeline/arco/grace-tws-timeseries.icechunk
+      format: icechunk
+      timeseries: true
 - id: glab-vod
   title: GLAB-VOD vegetation optical depth
   summary: >-
@@ -996,6 +1016,11 @@
       href: s3://leap-pangeo-pipeline/arco/glab-vod.icechunk
       format: icechunk
       viewer: true
+    - key: data-timeseries
+      name: Time series
+      href: s3://leap-pangeo-pipeline/arco/glab-vod-timeseries.icechunk
+      format: icechunk
+      timeseries: true
 - id: lcspp-avhrr
   title: LCSPP-AVHRR photosynthesis proxy
   summary: >-
@@ -1280,7 +1305,7 @@
       viewer: true
     - key: eo-timeseries
       name: Reference evapotranspiration (PISCOeo_pm), time series
-      href: s3://leap-pangeo-pipeline/arco/pisco-eo-timeseries.icechunk
+      href: s3://leap-pangeo-pipeline/arco/pisco-eo-timeseries-v2.icechunk
       format: icechunk
       timeseries: true
     - key: tmax
@@ -1288,6 +1313,11 @@
       href: s3://leap-pangeo-pipeline/tmax
       format: icechunk
       viewer: true
+    - key: tmax-timeseries
+      name: Maximum temperature (PISCOt v1.2), time series
+      href: s3://leap-pangeo-pipeline/arco/pisco-tmax-timeseries.icechunk
+      format: icechunk
+      timeseries: true
 - id: nex-gddp-cmip6-virtual
   source: external
   title: NEX-GDDP-CMIP6 downscaled projections
