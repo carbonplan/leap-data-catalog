@@ -508,7 +508,7 @@
       viewer: true
     - key: daily-timeseries
       name: Daily, time series
-      href: s3://leap-pangeo-pipeline/arco/metaflux-daily-timeseries.icechunk
+      href: s3://leap-pangeo-pipeline/arco/metaflux-daily-timeseries-v2.icechunk
       format: icechunk
       timeseries: true
     - key: monthly
