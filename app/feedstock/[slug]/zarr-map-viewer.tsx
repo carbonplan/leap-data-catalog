@@ -25,7 +25,7 @@ import { Colorbar } from '@carbonplan/components'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Box, Button, Flex, Slider, Text } from 'theme-ui'
-import { offersSeries, PointSeries } from './point-series'
+import { PointSeries, seriesStatus, type SeriesStatus } from './point-series'
 
 const LAT = new Set(['lat', 'latitude', 'ylat'])
 const LON = new Set(['lon', 'longitude', 'xlon'])
@@ -233,7 +233,9 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const [pick, setPick] = useState<{ lng: number; lat: number } | null>(null)
   const [pickValue, setPickValue] = useState<number>()
   const [seriesOpen, setSeriesOpen] = useState(false)
-  const [seriesOk, setSeriesOk] = useState<boolean>()
+  const [seriesByVar, setSeriesByVar] = useState<Record<string, SeriesStatus>>(
+    {},
+  )
   // Clicks open the time series unless turned off; a ref, for the click handler bound once at map load.
   const [autoSeries, setAutoSeries] = useState(true)
   const autoSeriesRef = useRef(true)
@@ -653,15 +655,20 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
     }
   }, [pick, shown, current])
   useEffect(() => {
-    if (!timeseries || !current) return
+    if (!timeseries || !renderables.length) return
     let stale = false
-    offersSeries(timeseries, current.name)
-      .then((ok) => !stale && setSeriesOk(ok))
-      .catch(() => !stale && setSeriesOk(false))
+    seriesStatus(
+      timeseries,
+      renderables.map((v) => v.name),
+    )
+      .then((s) => !stale && setSeriesByVar(s))
+      .catch(() => !stale && setSeriesByVar({}))
     return () => {
       stale = true
     }
-  }, [timeseries, current])
+  }, [timeseries, renderables])
+  const seriesState = current && seriesByVar[current.name]
+  const seriesOk = seriesState && seriesState === 'ok'
   useEffect(() => {
     if (!current || !onView) return
     const lat = current.dims.find((d) => LAT.has(d))
@@ -784,7 +791,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
               const label = variables?.[v.name]?.long_name
               return (
                 <option key={v.path} value={v.path}>
-                  {label ? `${v.name}: ${label}` : v.name}
+                  {`${label ? `${v.name}: ${label}` : v.name}${seriesByVar[v.name] === 'ok' ? ' · time series' : ''}`}
                 </option>
               )
             })}
@@ -965,9 +972,11 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
                 </>
               ) : seriesOk === false || !timeseries ? (
                 <Text sx={{ fontSize: 0, color: 'secondary', maxWidth: 340 }}>
-                  {timeseries
-                    ? 'The time-series copy of this variable is not chunked for point reads yet.'
-                    : 'No time-series copy of this store yet: use the Python snippet for a series at this point.'}
+                  {seriesState === 'missing'
+                    ? 'No time series for this variable: it is only in the map store.'
+                    : timeseries
+                      ? 'The time-series copy of this variable is not chunked for point reads yet.'
+                      : 'No time-series copy of this store yet: use the Python snippet for a series at this point.'}
                 </Text>
               ) : null}
               <Button type='button' onClick={clearPick} sx={chipSx}>

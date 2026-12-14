@@ -94,9 +94,25 @@ export const pointReads = async (
   return readsPerPoint(store.getMetadata(`/${a.path}`) as any, seriesAxes(a, d))
 }
 
-/** Whether the map should offer a time series for `variable` from this store. */
-export const offersSeries = async (url: string, variable: string) =>
-  ((await pointReads(url, variable)) ?? Infinity) <= MAX_POINT_READS
+/** ok: the store gives a series at a point; chunks: it has the variable, chunked for maps; missing: it lacks it. */
+export type SeriesStatus = 'ok' | 'chunks' | 'missing'
+
+/** Each variable's SeriesStatus in this store, from its metadata alone. */
+export const seriesStatus = async (
+  url: string,
+  names: string[],
+): Promise<Record<string, SeriesStatus>> => {
+  const { arrays } = await source(url)
+  const status = async (n: string): Promise<SeriesStatus> =>
+    !arrays.some((a) => a.name === n)
+      ? 'missing'
+      : ((await pointReads(url, n)) ?? Infinity) <= MAX_POINT_READS
+        ? 'ok'
+        : 'chunks'
+  return Object.fromEntries(
+    await Promise.all(names.map(async (n) => [n, await status(n)])),
+  )
+}
 
 interface Series {
   labels: string[]
