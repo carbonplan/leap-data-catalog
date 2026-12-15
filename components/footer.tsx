@@ -25,7 +25,7 @@ export const Footer = () => {
               <Box
                 sx={{ mx: 2, height: '30px', width: '1px', bg: 'secondary' }}
               />
-              <Logo width={120} height={30} alt='LEAP logo' />
+              <Logo width={120} height={27} alt='LEAP logo' />
             </Flex>
           </Link>
         </Column>
