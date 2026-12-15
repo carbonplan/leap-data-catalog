@@ -76,6 +76,7 @@ def ic(href: str) -> dict:
 JOBS: dict[str, Job] = {
     'ldeo-hpd-annual': Job(zarr2(f'{LDEO}/annual-sfco2.zarr'), 'copy'),
     'ldeo-hpd-monthly': Job(zarr2(f'{LDEO}/GCB-2023_dataprod_LDEO-HPD_1959-2022-updated-flipped-lon.zarr'), 'copy'),
+    # Source deleted 2026-12-15; recreate arco/grace-tws.icechunk before rerunning.
     'grace-tws-v2': Job(ic(f'{OSN}/arco/grace-tws.icechunk'), 'roll'),
     'pco2-testbed-cesm': Job(ic(f'{OSN}/CESM'), 'roll'),
     'pco2-testbed-canesm2': Job(ic(f'{OSN}/CanESM2'), 'roll'),

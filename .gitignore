@@ -39,3 +39,6 @@ __pycache__/
 # claude worktrees
 .claude/worktrees/
 tsconfig.tsbuildinfo
+
+# build_thumbnails.py local previews; the real images live on OSN
+thumbnails/
