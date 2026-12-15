@@ -142,6 +142,9 @@ const COLORMAPS = {
     '331418 521e22 732724 8f341f a54a17 b66413 c47f15 cf9c1d d8ba2a dedb3a e1fd4b',
   RdYlBu_r:
     '313695 4574b3 74add1 aad8e9 e0f3f8 fffebe fee090 fdad60 f46d43 d62f27 a50026',
+  BrBG: '543005 8b500a bf812d dec17b f6e8c3 f4f5f5 c7eae5 7fccc0 35978f 01655d 003c30',
+  magma:
+    '000004 140e36 3b0f70 641a80 8c2981 b73779 de4968 f7705c fe9f6d fecf92 fcfdbf',
   YlGnBu:
     'ffffd9 f1faba d6efb3 abdeb7 73c8bd 40b5c4 2498c1 2072b1 234da0 1f2f87 081d58',
   // Its 0.1 to 0.7 span, as on the cards: the ends vanish on a light or dark background.
@@ -179,6 +182,8 @@ const COLORMAP_RULES: [string[], keyof typeof COLORMAPS][] = [
   ],
   [['sst', 'surface_temp', 'theta'], 'cmo.thermal'],
   [['sw_down', 'solar'], 'cmo.solar'],
+  [['dew_point'], 'BrBG'],
+  [['wind_speed', 'wind_gust'], 'magma'],
   [['temp', 'tas', 't2m'], 'RdYlBu_r'],
   [
     [

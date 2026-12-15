@@ -122,6 +122,8 @@ def test_conventional_cmaps() -> None:
     assert bt.cmap_for('analysed_sst') == 'cmo.thermal'
     assert bt.cmap_for('Theta') == 'cmo.thermal'
     assert bt.cmap_for('2m_temperature') == 'RdYlBu_r'
+    assert bt.cmap_for('dew_point_temperature_2m') == 'BrBG'
+    assert bt.cmap_for('wind_gust_surface') == 'magma'
     assert bt.cmap_for('precip') == 'cmo.rain'
     assert bt.cmap_for('precipitable_water_atmosphere') == 'YlGnBu'
     assert bt.cmap_for('total_cloud_cover_atmosphere') == 'Greys_r'
@@ -134,7 +136,10 @@ def test_conventional_cmaps() -> None:
 
 def test_dynamical_vars_by_prefix() -> None:
     assert bt.thumbnail_var({'id': 'noaa-gefs-forecast-35-day-0-5-degree-virtual'}) == 'temperature_2m'
-    assert bt.thumbnail_var({'id': 'ecmwf-ifs-subs-forecast-46-day-daily-1-5-degree'}) == 'average_temperature_2m'
+    assert bt.thumbnail_var({'id': 'ecmwf-ifs-subs-forecast-46-day-daily-1-5-degree'}) == 'sea_surface_temperature'
+    assert bt.thumbnail_var({'id': 'ecmwf-ifs-subs-forecast-46-day-6-hourly-1-5-degree'}) == 'average_temperature_2m'
+    assert bt.thumbnail_var({'id': 'noaa-rrfs-ens-forecast-virtual'}) == 'relative_humidity_2m'
+    assert bt.thumbnail_var({'id': 'noaa-rrfs-forecast-18-hour-virtual'}) == 'wind_gust_surface'
     assert bt.thumbnail_var({'id': 'ecmwf-ifs-ens-forecast-15-day-0-25-degree'}) == 'wind_u_100m'
     assert bt.thumbnail_var({'id': 'nasa-imerg-analysis-late'}) == 'precipitation_surface'
     assert bt.thumbnail_var({'id': 'era5', 'thumbnail_var': 'total_column_water_vapour'}) == 'total_column_water_vapour'

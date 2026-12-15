@@ -25,19 +25,19 @@
     "rescale": [274.0, 282.8]
   },
   "dwd-icon-eu-forecast-5-day": {
-    "variable": "temperature_2m",
-    "cmap": "RdYlBu_r",
-    "rescale": [-21.5, 17.75]
+    "variable": "pressure_reduced_to_mean_sea_level",
+    "cmap": "viridis",
+    "rescale": [98560.0, 102500.0]
   },
   "dwd-icon-eu-forecast-5-day-icosahedral": {
-    "variable": "temperature_2m",
-    "cmap": "RdYlBu_r",
-    "rescale": [-21.5, 17.75]
+    "variable": "pressure_reduced_to_mean_sea_level",
+    "cmap": "viridis",
+    "rescale": [98560.0, 102500.0]
   },
   "eccc-hrdps-forecast": {
-    "variable": "temperature_2m",
-    "cmap": "RdYlBu_r",
-    "rescale": [2.719, 30.25]
+    "variable": "wind_speed_10m",
+    "cmap": "magma",
+    "rescale": [0.6094, 11.38]
   },
   "ecmwf-aifs-ens-forecast": {
     "variable": "pressure_reduced_to_mean_sea_level",
@@ -100,9 +100,9 @@
     "rescale": [-47.0, 30.25]
   },
   "ecmwf-ifs-subs-forecast-46-day-daily-1-5-degree": {
-    "variable": "average_temperature_2m",
-    "cmap": "RdYlBu_r",
-    "rescale": [-48.75, 28.88]
+    "variable": "sea_surface_temperature",
+    "cmap": "cmo.thermal",
+    "rescale": [-1.688, 30.58]
   },
   "enatl60": {
     "variable": "vosaline",
@@ -310,39 +310,39 @@
     "rescale": [14.06, 35.69]
   },
   "noaa-rrfs-ens-forecast-virtual": {
-    "variable": "temperature_2m",
-    "cmap": "RdYlBu_r",
-    "rescale": [12.26, 37.17]
+    "variable": "relative_humidity_2m",
+    "cmap": "YlGnBu",
+    "rescale": [12.3, 100.0]
   },
   "noaa-rrfs-forecast-18-hour-virtual": {
-    "variable": "temperature_2m",
-    "cmap": "RdYlBu_r",
-    "rescale": [12.96, 37.93]
+    "variable": "wind_gust_surface",
+    "cmap": "magma",
+    "rescale": [1.5, 12.2]
   },
   "noaa-rrfs-forecast-84-hour-virtual": {
-    "variable": "temperature_2m",
-    "cmap": "RdYlBu_r",
-    "rescale": [12.96, 37.93]
+    "variable": "wind_gust_surface",
+    "cmap": "magma",
+    "rescale": [1.5, 12.2]
   },
   "noaa-rrfs-forecast-sub-hourly-virtual": {
-    "variable": "temperature_2m",
-    "cmap": "RdYlBu_r",
-    "rescale": [14.3, 37.63]
+    "variable": "wind_gust_surface",
+    "cmap": "magma",
+    "rescale": [1.4, 14.2]
   },
   "noaa-rtma-analysis-virtual": {
-    "variable": "temperature_2m",
-    "cmap": "RdYlBu_r",
-    "rescale": [-0.79, 31.24]
+    "variable": "dew_point_temperature_2m",
+    "cmap": "BrBG",
+    "rescale": [-9.63, 22.82]
   },
   "noaa-rtma-ru-analysis-virtual": {
-    "variable": "temperature_2m",
-    "cmap": "RdYlBu_r",
-    "rescale": [-26.47, 24.46]
+    "variable": "dew_point_temperature_2m",
+    "cmap": "BrBG",
+    "rescale": [-30.33, 19.43]
   },
   "noaa-urma-analysis-virtual": {
-    "variable": "temperature_2m",
-    "cmap": "RdYlBu_r",
-    "rescale": [-0.76, 31.31]
+    "variable": "total_cloud_cover_atmosphere",
+    "cmap": "Greys_r",
+    "rescale": [0.0, 98.91]
   },
   "ostia": {
     "variable": "analysed_sst",

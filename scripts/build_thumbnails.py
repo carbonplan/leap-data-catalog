@@ -48,11 +48,18 @@ DYNAMICAL_VARS = {
     'noaa-gfs-': 'precipitable_water_atmosphere',
     'noaa-gefs-': 'temperature_2m',
     'ecmwf-aifs-': 'pressure_reduced_to_mean_sea_level',
+    'ecmwf-ifs-subs-forecast-46-day-daily-': 'sea_surface_temperature',  # the 6-hourly store has none
     'ecmwf-ifs-subs-': 'average_temperature_2m',  # before 'ecmwf-ifs-': the first matching prefix wins
     'ecmwf-ifs-': 'wind_u_100m',
     'google-weathernext2-': 'wind_u_100m',
     'nasa-imerg-': 'precipitation_surface',  # not the quality index
     'noaa-mrms-': 'precipitation_surface',  # not the precipitation type
+    'noaa-rrfs-ens-': 'relative_humidity_2m',  # before 'noaa-rrfs-'
+    'noaa-rrfs-': 'wind_gust_surface',
+    'noaa-rtma-': 'dew_point_temperature_2m',
+    'noaa-urma-': 'total_cloud_cover_atmosphere',
+    'dwd-icon-eu-': 'pressure_reduced_to_mean_sea_level',
+    'eccc-hrdps-': 'wind_speed_10m',
     'noaa-refs-forecast-3-hourly': 'total_precipitation_3_hour_surface',  # no temperature; mostly probabilities
 }
 # Conventional colormap by variable name: the first rule with a substring in the lowercased name wins.
@@ -65,6 +72,8 @@ CMAP_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     (('fgco2', 'flux', 'lwe_thickness', 'anomal', 'wind_u', 'wind_v', 'u_component', 'v_component'), 'RdBu_r'),
     (('sst', 'surface_temp', 'theta'), 'cmo.thermal'),
     (('sw_down', 'solar'), 'cmo.solar'),
+    (('dew_point',), 'BrBG'),  # dry brown to moist green; before 'temp'
+    (('wind_speed', 'wind_gust'), 'magma'),
     (('temp', 'tas', 't2m'), 'RdYlBu_r'),
     (('vapour', 'precipitable', 'column_water', 'hurs', 'humid', 'soil_moisture'), 'YlGnBu'),  # before 'precip'
     (('precip', 'rain'), 'cmo.rain'),
