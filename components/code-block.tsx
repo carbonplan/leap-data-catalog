@@ -39,7 +39,9 @@ export const CodeBlock = ({ code }: { code: string }) => {
       >
         <span aria-live='polite'>{copied ? 'Copied' : 'Copy'}</span>
       </button>
-      <Code language='python'>{code}</Code>
+      <Code language='python' theme='polychrome'>
+        {code}
+      </Code>
     </div>
   )
 }
