@@ -54,6 +54,8 @@ def anonymous(prefix: str) -> icechunk.AnyCredential:
 
 
 def icechunk_storage(store: dict) -> icechunk.Storage:
+    if store['href'].startswith('https://'):  # dynamical.org's Cloudflare R2 stores have no s3 address
+        return icechunk.http_storage(store['href'])
     bucket, prefix, where = s3_location(store['href'])
     return icechunk.s3_storage(
         bucket=bucket,

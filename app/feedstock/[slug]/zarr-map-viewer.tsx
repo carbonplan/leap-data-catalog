@@ -10,6 +10,7 @@ import {
   colorRange,
   dataRange,
   mapBounds,
+  rainRange,
   sampleBox,
   viewDiagonal,
 } from '@/utils/map'
@@ -106,7 +107,10 @@ async function layerRange(
     undefined,
     { includeSpatialCoordinates: false },
   )
-  return dataRange(result[key] as number[])
+  const values = result[key] as number[]
+  return colormapName(variable.name) === 'cmo.rain'
+    ? rainRange(values)
+    : dataRange(values)
 }
 
 // Precipitation below 1% of the colour range is drawn as the basemap: a near-white "dry" fill reads as data.

@@ -12,7 +12,7 @@
   "chirps-daily": {
     "variable": "precip",
     "cmap": "cmo.rain",
-    "rescale": [0.0, 24.95]
+    "rescale": [0.0, 53.36]
   },
   "cm26-control": {
     "variable": "surface_temp",
@@ -25,6 +25,11 @@
     "rescale": [274.0, 282.8]
   },
   "dwd-icon-eu-forecast-5-day": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [-21.5, 17.75]
+  },
+  "dwd-icon-eu-forecast-5-day-icosahedral": {
     "variable": "temperature_2m",
     "cmap": "RdYlBu_r",
     "rescale": [-21.5, 17.75]
@@ -89,6 +94,16 @@
     "cmap": "RdBu_r",
     "rescale": [-17.01, 17.01]
   },
+  "ecmwf-ifs-subs-forecast-46-day-6-hourly-1-5-degree": {
+    "variable": "maximum_temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [-47.0, 30.25]
+  },
+  "ecmwf-ifs-subs-forecast-46-day-daily-1-5-degree": {
+    "variable": "average_temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [-48.75, 28.88]
+  },
   "enatl60": {
     "variable": "vosaline",
     "cmap": "viridis",
@@ -104,10 +119,60 @@
     "cmap": "YlGn",
     "rescale": [-0.01571, 1.028]
   },
+  "google-pardig-lr-analysis": {
+    "variable": "precipitation_rate_surface",
+    "cmap": "cmo.rain",
+    "rescale": [0.0, 0.00212]
+  },
+  "google-pardig-lr-analysis-virtual": {
+    "variable": "precipitation_rate_surface",
+    "cmap": "cmo.rain",
+    "rescale": [0.0, 0.00212]
+  },
+  "google-pardig-nrt-analysis": {
+    "variable": "precipitation_rate_surface",
+    "cmap": "cmo.rain",
+    "rescale": [0.0, 0.00301]
+  },
+  "google-pardig-nrt-analysis-virtual": {
+    "variable": "precipitation_rate_surface",
+    "cmap": "cmo.rain",
+    "rescale": [0.0, 0.00301]
+  },
+  "google-weathernext2-forecast-historical-virtual": {
+    "variable": "wind_u_100m",
+    "cmap": "RdBu_r",
+    "rescale": [-15.3, 15.3]
+  },
+  "google-weathernext2-forecast-operational-virtual": {
+    "variable": "wind_u_100m",
+    "cmap": "RdBu_r",
+    "rescale": [-14.79, 14.79]
+  },
+  "google-weathernext3-forecast-15-day-0-05-degree-virtual": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [-30.1, 29.29]
+  },
+  "google-weathernext3-forecast-15-day-0-1-degree-virtual": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [-30.89, 28.87]
+  },
+  "google-weathernext3-forecast-48-hour-0-05-degree-virtual": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [-30.1, 29.29]
+  },
+  "google-weathernext3-forecast-48-hour-0-1-degree-virtual": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [-30.89, 28.87]
+  },
   "gpcp-daily": {
     "variable": "precip",
     "cmap": "cmo.rain",
-    "rescale": [0.0, 20.95]
+    "rescale": [0.0, 28.97]
   },
   "grace-tws": {
     "variable": "lwe_thickness",
@@ -124,6 +189,11 @@
     "cmap": "RdBu_r",
     "rescale": [-1.183e-7, 1.183e-7]
   },
+  "llc4320-agulhas": {
+    "variable": "Theta",
+    "cmap": "cmo.thermal",
+    "rescale": [4.549, 10.95]
+  },
   "metaflux": {
     "variable": "GPP",
     "cmap": "YlGn",
@@ -133,6 +203,16 @@
     "variable": "lai",
     "cmap": "YlGn",
     "rescale": [0.0, 2.813]
+  },
+  "nasa-imerg-analysis-early": {
+    "variable": "precipitation_surface",
+    "cmap": "cmo.rain",
+    "rescale": [0.0, 0.0019]
+  },
+  "nasa-imerg-analysis-late": {
+    "variable": "precipitation_surface",
+    "cmap": "cmo.rain",
+    "rescale": [0.0, 0.001816]
   },
   "nex-gddp-cmip6-virtual": {
     "variable": "tas",
@@ -214,10 +294,15 @@
     "cmap": "RdYlBu_r",
     "rescale": [10.02, 29.34]
   },
+  "noaa-mrms-conus-analysis-hourly": {
+    "variable": "precipitation_surface",
+    "cmap": "cmo.rain",
+    "rescale": [0.0, 0.00206]
+  },
   "noaa-refs-forecast-3-hourly-virtual": {
     "variable": "total_precipitation_3_hour_surface",
     "cmap": "cmo.rain",
-    "rescale": [-1e-5, 4.961]
+    "rescale": [0.0, 8.142]
   },
   "noaa-refs-forecast-hourly-virtual": {
     "variable": "temperature_2m",
@@ -278,5 +363,15 @@
     "variable": "elevation",
     "cmap": "cmo.topo",
     "rescale": [97.0, 241.0]
+  },
+  "ucsb-chc-chirps-analysis-final": {
+    "variable": "precipitation_surface",
+    "cmap": "cmo.rain",
+    "rescale": [0.0, 0.0003891]
+  },
+  "ucsb-chc-chirps-analysis-preliminary": {
+    "variable": "precipitation_surface",
+    "cmap": "cmo.rain",
+    "rescale": [0.0, 0.0004282]
   }
 }

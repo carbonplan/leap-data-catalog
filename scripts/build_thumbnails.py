@@ -37,6 +37,7 @@ import xarray as xr
 import yaml
 from build_catalog import DATASETS, THUMBNAILS, THUMBNAILS_MANIFEST, dynamical_collections, dynamical_entry, map_store
 from enrich_datasets import LAT, LON, open_store
+from matplotlib.colors import Colormap, ListedColormap
 from obstore.store import S3Store
 from upload_catalog import BUCKET, OSN, scrub
 
@@ -47,7 +48,11 @@ DYNAMICAL_VARS = {
     'noaa-gfs-': 'precipitable_water_atmosphere',
     'noaa-gefs-': 'temperature_2m',
     'ecmwf-aifs-': 'pressure_reduced_to_mean_sea_level',
+    'ecmwf-ifs-subs-': 'average_temperature_2m',  # before 'ecmwf-ifs-': the first matching prefix wins
     'ecmwf-ifs-': 'wind_u_100m',
+    'google-weathernext2-': 'wind_u_100m',
+    'nasa-imerg-': 'precipitation_surface',  # not the quality index
+    'noaa-mrms-': 'precipitation_surface',  # not the precipitation type
     'noaa-refs-forecast-3-hourly': 'total_precipitation_3_hour_surface',  # no temperature; mostly probabilities
 }
 # Conventional colormap by variable name: the first rule with a substring in the lowercased name wins.
@@ -58,7 +63,7 @@ CMAP_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     # One-way radiation is never negative, so it comes before the zero-centred 'flux'.
     (('ward_long_wave', 'ward_short_wave', 'downward_solar'), 'cmo.solar'),
     (('fgco2', 'flux', 'lwe_thickness', 'anomal', 'wind_u', 'wind_v', 'u_component', 'v_component'), 'RdBu_r'),
-    (('sst', 'surface_temp'), 'cmo.thermal'),
+    (('sst', 'surface_temp', 'theta'), 'cmo.thermal'),
     (('sw_down', 'solar'), 'cmo.solar'),
     (('temp', 'tas', 't2m'), 'RdYlBu_r'),
     (('vapour', 'precipitable', 'column_water', 'hurs', 'humid', 'soil_moisture'), 'YlGnBu'),  # before 'precip'
@@ -71,6 +76,7 @@ CMAP_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
 )
 DIVERGING = {'RdBu_r'}
 DEFAULT_CMAP = 'viridis'
+RAIN_SPAN = (0.1, 0.7)  # part of cmo.rain drawn: its near-white end vanishes on light cards, its near-black on dark
 # Instantaneous fields with data at the first step; averages and accumulations are NaN at lead time 0.
 PREFERRED = ('temperature_2m', '2m_temperature', 't2m', 'tas', 'analysed_sst', 'sst')
 MIN_FINITE = 0.05  # a slice with less data than this is treated as empty
@@ -112,6 +118,17 @@ def read_mb(da: xr.DataArray) -> float:
     return math.prod(da.sizes[d] if d in (lat, lon) else chunks[d] for d in da.dims) * da.dtype.itemsize / 1e6
 
 
+def regular_axes(ds: xr.Dataset) -> xr.Dataset:
+    """MITgcm cell centers (2D XC/YC) as 1D lon/lat dims, if the grid is regular; a curvilinear one is returned as is."""
+    if not {'XC', 'YC'} <= set(ds.coords):
+        return ds
+    lon, lat = ds['XC'].load(), ds['YC'].load()
+    if not ((lon == lon.isel(j=0)).all() and (lat == lat.isel(i=0)).all()):
+        return ds
+    axes = {'i': ('i', lon.isel(j=0).values), 'j': ('j', lat.isel(i=0).values)}
+    return ds.assign_coords(axes).rename(i='lon', j='lat')
+
+
 def slice2d(da: xr.DataArray, max_mb: float = math.inf, at: float = 0.0) -> xr.DataArray:
     """Fraction `at` (0 first, 1 last) of every non-spatial dim, strided to <= WIDTH per axis, lon in -180..180, lat ascending."""
     lat, lon = spatial_dims(da)
@@ -123,7 +140,9 @@ def slice2d(da: xr.DataArray, max_mb: float = math.inf, at: float = 0.0) -> xr.D
         {d: slice(None, None, s) for d, s in step.items()}
     )
     da = da.load()
-    if lon in LON and float(da[lon].max()) > 180:
+    # WeatherNext names its longitude `x`; on projected grids `x` is in metres.
+    in_degrees = lon in LON or str(da[lon].attrs.get('units', '')).startswith('degree')
+    if in_degrees and float(da[lon].max()) > 180:
         da = da.assign_coords({lon: (da[lon] + 180) % 360 - 180})
     return da.sortby([lat, lon]).transpose(lat, lon)
 
@@ -142,8 +161,19 @@ def cmap_for(name: str) -> str:
     return next((cmap for keys, cmap in CMAP_RULES if any(k in lower for k in keys)), DEFAULT_CMAP)
 
 
+def colors(cmap: str) -> Colormap:
+    full = plt.get_cmap(cmap)
+    return ListedColormap(full(np.linspace(*RAIN_SPAN, 256))) if cmap == 'cmo.rain' else full
+
+
+def rain_max(values: np.ndarray, hi: float) -> float:
+    """98th percentile of the wet cells; `hi`, that of all cells, is near zero when most are dry. Same as rainRange in utils/map.ts."""
+    wet = values[values > max(0.01 * hi, 0)]
+    return float(np.percentile(wet, 98)) if wet.size else hi
+
+
 def render(da: xr.DataArray, cmap: str, path: Path) -> tuple[float, float]:
-    """Plate carree image of `da` with robust (2-98 pct) limits, no axes, transparent where NaN."""
+    """Plate carree image of `da` with robust (2-98 pct; wet cells only for rain) limits, no axes, transparent where NaN."""
     lat, lon = da.dims
     values = da.values.astype('float64')
     if not np.isfinite(values).any():
@@ -152,7 +182,9 @@ def render(da: xr.DataArray, cmap: str, path: Path) -> tuple[float, float]:
     if cmap in DIVERGING:
         vmax = max(abs(vmin), abs(vmax))
         vmin = -vmax
-    if cmap == 'cmo.rain':  # dry cells show the basemap; keep in step with dryMask in zarr-map-viewer.tsx
+    if cmap == 'cmo.rain':
+        vmin, vmax = 0.0, rain_max(values, vmax)
+        # Dry cells show the basemap; keep in step with dryMask in zarr-map-viewer.tsx
         values = np.where(values < vmin + 0.01 * (vmax - vmin), np.nan, values)
     x0, x1 = float(da[lon][0]), float(da[lon][-1])
     y0, y1 = float(da[lat][0]), float(da[lat][-1])
@@ -164,7 +196,7 @@ def render(da: xr.DataArray, cmap: str, path: Path) -> tuple[float, float]:
         values,
         origin='lower',
         extent=(x0, x1, y0, y1),
-        cmap=cmap,
+        cmap=colors(cmap),
         vmin=vmin,
         vmax=vmax,
         aspect='auto',
@@ -186,7 +218,8 @@ def entries(dynamical: bool) -> list[dict]:
 
 def map_source(entry: dict, by_id: dict[str, dict]) -> dict:
     """The entry to read the map from. A dynamical.org store is chunked for time series, so a step reads GBs;
-    its `<id>-...-virtual` twin holds the original GRIB, one field per chunk, so a step reads a few MB."""
+    its `<id>-...-virtual` twin holds the original GRIB, one field per chunk, so a step reads a few MB. An icosahedral store is drawn from its regular-grid sibling."""
+    entry = by_id.get(entry['id'].removesuffix('-icosahedral'), entry)
     twins = [v for i, v in by_id.items() if i.startswith(f'{entry["id"]}-') and i.endswith('-virtual')]
     return min(twins, key=lambda v: len(v['id']), default=entry)
 
@@ -198,7 +231,7 @@ def thumbnail_var(entry: dict) -> str | None:
 def thumbnail(entry: dict, out: Path, name: str, max_mb: float) -> dict:
     """Write <out>/<name>.webp and <name>-dark.webp, styled like topozarr's docs (cps.style per mode).
     Returns the manifest entry: variable, colormap and color limits."""
-    ds = open_store(map_store(entry))
+    ds = regular_axes(open_store(map_store(entry)))
     # Later steps cover stores padded with empty years around the data (ERA5 spans 1900 to past today).
     tries = ((v, at) for v in candidates(ds, thumbnail_var(entry))[:TRIES] for at in (0.0, 0.5, 1.0))
     da = next((da for v, at in tries if usable(da := slice2d(v, max_mb, at))), None)

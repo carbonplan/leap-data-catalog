@@ -12,6 +12,7 @@ import {
   dataRange,
   fillValue,
   mapBounds,
+  rainRange,
   sampleBox,
   viewDiagonal,
 } from '../utils/map.ts'
@@ -105,6 +106,13 @@ test('colour range ignores missing values and outliers', () => {
   assert.deepEqual(dataRange([...values, NaN, Infinity]), [2, 98])
   assert.equal(dataRange([NaN]), undefined)
   assert.equal(dataRange([3, 3, 3]), undefined)
+})
+
+test('rain range ignores dry cells', () => {
+  const dry = Array(1000).fill(0)
+  const wet = Array.from({ length: 10 }, (_, i) => i + 1)
+  assert.deepEqual(rainRange([...dry, ...wet, NaN]), [0, 10])
+  assert.equal(rainRange(dry), undefined)
 })
 
 test('map bounds stay inside mercator', () => {

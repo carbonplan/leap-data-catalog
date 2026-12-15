@@ -74,6 +74,33 @@ def test_map_source_prefers_virtual_twin() -> None:
     assert bt.map_source(by_id['noaa-gfs-forecast-virtual'], by_id)['id'] == 'noaa-gfs-forecast-virtual'
 
 
+def test_map_source_icosahedral_uses_regular_grid() -> None:
+    by_id = {i: {'id': i} for i in ('dwd-icon-eu-forecast-5-day', 'dwd-icon-eu-forecast-5-day-icosahedral')}
+    source = bt.map_source(by_id['dwd-icon-eu-forecast-5-day-icosahedral'], by_id)
+    assert source['id'] == 'dwd-icon-eu-forecast-5-day'
+
+
+def test_x_in_degrees_is_rolled_but_not_metres() -> None:
+    da = cube(np.arange(0, 360, 1.0), np.arange(-90, 91, 1.0))['t2m'].rename(lat='y', lon='x')
+    da['x'].attrs['units'] = 'degree_east'
+    assert float(bt.slice2d(da).x.min()) == -180
+    da['x'].attrs['units'] = 'm'
+    assert float(bt.slice2d(da).x.max()) == 359
+
+
+def test_regular_axes_only_on_separable_grid() -> None:
+    lon, lat = np.meshgrid(np.linspace(-125, -110, 6), np.linspace(-55, -40, 5))
+    data = np.random.default_rng(0).random((5, 6))
+    ds = xr.Dataset(
+        {'Theta': (('j', 'i'), data)},
+        coords={'XC': (('j', 'i'), lon), 'YC': (('j', 'i'), lat), 'i': np.arange(6), 'j': np.arange(5)},
+    )
+    da = bt.slice2d(bt.candidates(bt.regular_axes(ds), 'Theta')[0])
+    assert da.dims == ('lat', 'lon') and float(da.lon[0]) == -125 and float(da.lat[-1]) == -40
+    with pytest.raises(ValueError):
+        bt.candidates(bt.regular_axes(ds.assign_coords(XC=ds.XC + ds.YC)), 'Theta')
+
+
 def test_candidates_prefer_instantaneous_fields() -> None:
     ds = cube(np.linspace(0, 10, 5), np.linspace(0, 10, 5))
     ds['average_cloud_cover'] = ds['t2m'] * np.nan
@@ -93,6 +120,7 @@ def test_conventional_cmaps() -> None:
     assert bt.cmap_for('downward_short_wave_radiation_flux_surface') == 'cmo.solar'
     assert bt.cmap_for('sensible_heat_flux_surface') == 'RdBu_r'
     assert bt.cmap_for('analysed_sst') == 'cmo.thermal'
+    assert bt.cmap_for('Theta') == 'cmo.thermal'
     assert bt.cmap_for('2m_temperature') == 'RdYlBu_r'
     assert bt.cmap_for('precip') == 'cmo.rain'
     assert bt.cmap_for('precipitable_water_atmosphere') == 'YlGnBu'
@@ -106,6 +134,9 @@ def test_conventional_cmaps() -> None:
 
 def test_dynamical_vars_by_prefix() -> None:
     assert bt.thumbnail_var({'id': 'noaa-gefs-forecast-35-day-0-5-degree-virtual'}) == 'temperature_2m'
+    assert bt.thumbnail_var({'id': 'ecmwf-ifs-subs-forecast-46-day-daily-1-5-degree'}) == 'average_temperature_2m'
+    assert bt.thumbnail_var({'id': 'ecmwf-ifs-ens-forecast-15-day-0-25-degree'}) == 'wind_u_100m'
+    assert bt.thumbnail_var({'id': 'nasa-imerg-analysis-late'}) == 'precipitation_surface'
     assert bt.thumbnail_var({'id': 'era5', 'thumbnail_var': 'total_column_water_vapour'}) == 'total_column_water_vapour'
     assert bt.thumbnail_var({'id': 'metaflux'}) is None
 
@@ -118,6 +149,13 @@ def test_projected_grid_drawn_on_y_x(tmp_path: Path) -> None:
     da = bt.slice2d(bt.candidates(ds, None)[0])
     assert da.dims == ('y', 'x') and np.all(np.diff(da.y) > 0)
     bt.render(da, 'viridis', tmp_path / 'p.webp')
+
+
+def test_rain_limits_ignore_dry_cells(tmp_path: Path) -> None:
+    ds = cube(np.linspace(-80, -60, 40), np.linspace(30, 45, 30))
+    da = bt.slice2d(ds['t2m'] * 0)
+    da[0, :12] = 5.0  # 1% of the map is wet, so the 98th percentile of all cells is 0
+    assert bt.render(da, 'cmo.rain', tmp_path / 'r.webp') == (0.0, 5.0)
 
 
 def test_dry_precip_is_transparent(tmp_path: Path) -> None:

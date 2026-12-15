@@ -60,6 +60,16 @@ export const dataRange = (values: number[]): [number, number] | undefined => {
   return at(0.02) < at(0.98) ? [at(0.02), at(0.98)] : undefined
 }
 
+/** Zero to the 98th percentile of the wet cells: most cells are dry, which would pull a plain percentile near zero.
+ * Same as rain_max in scripts/build_thumbnails.py. */
+export const rainRange = (values: number[]): [number, number] | undefined => {
+  const trace = Math.max(0.01 * (dataRange(values)?.[1] ?? 0), 0)
+  const wet = Float64Array.from(
+    values.filter((v) => Number.isFinite(v) && v > trace),
+  ).sort()
+  return wet.length ? [0, wet[Math.round(0.98 * (wet.length - 1))]] : undefined
+}
+
 // Mercator maps stop at 85 degrees.
 export const mapBounds = ([w, s, e, n]: number[]): [
   [number, number],
@@ -134,8 +144,9 @@ const COLORMAPS = {
     '313695 4574b3 74add1 aad8e9 e0f3f8 fffebe fee090 fdad60 f46d43 d62f27 a50026',
   YlGnBu:
     'ffffd9 f1faba d6efb3 abdeb7 73c8bd 40b5c4 2498c1 2072b1 234da0 1f2f87 081d58',
+  // Its 0.1 to 0.7 span, as on the cards: the ends vanish on a light or dark background.
   'cmo.rain':
-    'eeedf3 ded3c9 cbba98 a1ac82 739d75 3d8e6e 0c7b6e 08636b 1e4b5f 25334b 221b38',
+    'ded3c9 d6c3ac c3b791 a9af85 8ea67c 739d75 55956f 318b6e 147f6e 04726e 08636b',
   Greys_r:
     '000000 1d1d1d 404040 5f5f5f 7a7a7a 979797 b5b5b5 cecece e2e2e2 f3f3f3 ffffff',
   'cmo.algae':
@@ -166,7 +177,7 @@ const COLORMAP_RULES: [string[], keyof typeof COLORMAPS][] = [
     ],
     'RdBu_r',
   ],
-  [['sst', 'surface_temp'], 'cmo.thermal'],
+  [['sst', 'surface_temp', 'theta'], 'cmo.thermal'],
   [['sw_down', 'solar'], 'cmo.solar'],
   [['temp', 'tas', 't2m'], 'RdYlBu_r'],
   [

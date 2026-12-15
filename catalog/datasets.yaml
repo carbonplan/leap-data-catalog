@@ -577,6 +577,7 @@
       href: s3://leap-pangeo-pipeline/arco/climsim-lowres.icechunk
       format: icechunk
 - id: llc4320-agulhas
+  thumbnail_var: Theta
   title: LLC4320 regional ocean simulation
   summary: >-
     12-hourly 3D ocean fields at 1/48° for one region of the global LLC4320 simulation, 2011 to 2012.
