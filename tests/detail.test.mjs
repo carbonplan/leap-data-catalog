@@ -165,8 +165,10 @@ test('json-ld cannot close its script element; model years are left out', () => 
 
 test('a map has the colors of its card', () => {
   const cards = JSON.parse(readFileSync('catalog/thumbnails.json', 'utf8'))
-  for (const { variable, cmap } of Object.values(cards))
-    assert.equal(colormapName(variable), cmap, variable)
+  // MEAN_CMAPS in build_thumbnails.py: rain cards with their own colormap, whose pages have no map.
+  const noMap = /^(google-pardig|nasa-imerg|noaa-mrms|ucsb-chc-chirps)-/
+  for (const [id, { variable, cmap }] of Object.entries(cards))
+    if (!noMap.test(id)) assert.equal(colormapName(variable), cmap, id)
   for (const oneWay of [
     'downward_short_wave_radiation_flux_surface',
     'upward_long_wave_radiation_flux_top_of_atmosphere',

@@ -80,6 +80,9 @@ def test_rain_cards_average_the_time_series_store() -> None:
         assert bt.map_source(entry, by_id)['id'] == 'google-pardig-lr-analysis'
     assert bt.mean_cmap({'id': 'noaa-mrms-conus-analysis-hourly'}) == 'turbo'
     assert bt.mean_cmap({'id': 'gpcp-daily'}) is None
+    from build_catalog import DYNAMICAL_VIEWER
+
+    assert not [i for i in DYNAMICAL_VIEWER if bt.mean_cmap({'id': i})]  # else the card and the page's map would differ
 
 
 def test_time_mean_covers_first_chunk_only() -> None:
