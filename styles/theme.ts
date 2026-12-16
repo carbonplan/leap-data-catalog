@@ -71,6 +71,7 @@ export const theme: Theme = {
       fontWeight: 'body',
       // Plain links follow the page; classes still override this.
       a: { color: 'text' },
+      code: { fontFamily: 'mono' },
       letterSpacing: 'body',
       scrollBehavior: 'smooth',
     },

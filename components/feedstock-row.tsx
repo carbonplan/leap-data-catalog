@@ -23,6 +23,7 @@ export const FeedstockRow: React.FC<FeedstockRowProps> = ({
 }) => {
   const first = entry.items[0]
   const group = entry.items.length > 1
+  const spec = entrySpec(entry)
 
   return (
     <li
@@ -59,7 +60,7 @@ export const FeedstockRow: React.FC<FeedstockRowProps> = ({
         <p sx={{ m: 0, fontSize: '15px', lineHeight: 1.4, maxWidth: '78ch' }}>
           {entrySummary(entry)}
         </p>
-        <p sx={specSx}>{entrySpec(entry)}</p>
+        {spec && <p sx={specSx}>{spec}</p>}
         {group && <GroupToggle entry={entry} open={open} onToggle={onToggle} />}
         {group && <GroupMembers entry={entry} open={open} sideBySide />}
       </div>

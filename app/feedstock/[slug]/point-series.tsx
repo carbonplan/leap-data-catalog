@@ -442,7 +442,13 @@ export const PointSeries = ({
   }
 
   return (
-    <div sx={{ display: 'grid', gap: 2 }}>
+    <div
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 1fr)',
+        gap: 2,
+      }}
+    >
       <div
         sx={{
           display: 'flex',
@@ -461,7 +467,7 @@ export const PointSeries = ({
           {series.reads === 1 ? 'request' : 'requests'}
         </span>
         {dated && (
-          <div sx={{ display: 'flex', gap: 1 }}>
+          <div sx={{ display: 'flex', gap: 2 }}>
             {(Object.keys(MODES) as Mode[]).map((m) => (
               <button
                 key={m}

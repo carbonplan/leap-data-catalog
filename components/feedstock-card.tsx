@@ -30,6 +30,7 @@ export const FeedstockCard: React.FC<FeedstockCardProps> = ({
   const first = entry.items[0]
   const group = entry.items.length > 1 && onToggle
   const dark = useDark()
+  const spec = entrySpec(entry)
 
   return (
     <li sx={{ minWidth: 0 }}>
@@ -92,8 +93,8 @@ export const FeedstockCard: React.FC<FeedstockCardProps> = ({
         </p>
         {!featured && (
           <>
-            <p sx={specSx}>{entrySpec(entry)}</p>
-            <div sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+            {spec && <p sx={specSx}>{spec}</p>}
+            <div sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
               <Badges entry={entry} />
             </div>
           </>

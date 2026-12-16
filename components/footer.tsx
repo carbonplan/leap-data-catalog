@@ -10,7 +10,7 @@ import { Box, Flex, IconButton, Text } from 'theme-ui'
 
 export const Footer = () => {
   return (
-    <Box as='footer' sx={{ bg: 'hinted', py: 4, mt: 4 }}>
+    <Box as='footer' sx={{ bg: 'hinted', py: 4, mt: 6 }}>
       <Row sx={wrapSx}>
         <Column start={[1, 1, 1, 1]} width={[3, 3, 3, 3]}>
           <Link

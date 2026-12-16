@@ -78,9 +78,8 @@ const Featured = ({ feedstocks, onBrowse }: FeaturedProps) => (
       onClick={onBrowse}
       sx={{
         mx: 'auto',
-        pt: '26px',
         px: 3,
-        pb: '22px',
+        py: 4,
         border: 0,
         bg: 'transparent',
         color: 'text',
@@ -108,7 +107,7 @@ const Chips = ({ view, update }: ControlsProps) => {
   )
   if (chips.length === 0 && !isNarrowed(view)) return null
   return (
-    <div sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+    <div sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
       {chips.map(({ key, value }) => (
         <button
           key={`${key} ${value}`}

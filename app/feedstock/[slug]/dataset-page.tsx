@@ -187,7 +187,13 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
         >
           <Section title='Open this dataset'>
             {picks.length > 1 && (
-              <label sx={{ display: 'grid', gap: 1 }}>
+              <label
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: 'minmax(0, 1fr)',
+                  gap: 1,
+                }}
+              >
                 <span sx={labelSx}>Store</span>
                 <select
                   value={store.id}
@@ -226,7 +232,14 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                 }
               />
               {shownView && (
-                <div sx={{ display: 'grid', gap: 1, mt: 3, minWidth: 0 }}>
+                <div
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0, 1fr)',
+                    gap: 1,
+                    mt: 3,
+                  }}
+                >
                   <span sx={labelSx}>Load what the map shows</span>
                   <CodeBlock code={viewSnippet(shownView)} />
                 </div>

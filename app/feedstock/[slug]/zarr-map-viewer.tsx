@@ -238,8 +238,8 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
     lng: number
     lat: number
     v: number
-    /** Near the right edge: the label goes left of the pointer. */
-    flip: boolean
+    /** How far across the map the pointer is, 0 to 1. */
+    across: number
   } | null>(null)
   const [pick, setPick] = useState<{ lng: number; lat: number } | null>(null)
   const [pickValue, setPickValue] = useState<number>()
@@ -367,10 +367,10 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
                 .current?.(at.lng, at.lat)
                 .catch(() => undefined)
               if (cancelled) return
-              const flip = at.x > map.getContainer().clientWidth - 240
+              const across = at.x / map.getContainer().clientWidth
               setHover(
                 inside && v !== undefined && Number.isFinite(v)
-                  ? { ...at, v, flip }
+                  ? { ...at, v, across }
                   : null,
               )
             }
@@ -736,14 +736,14 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
 
   if (error) {
     return (
-      <Box sx={{ fontSize: 1, color: 'red', mt: 2 }}>
+      <Box sx={{ fontSize: 1, color: 'red' }}>
         The map could not be loaded: {error}
       </Box>
     )
   }
 
   return (
-    <Box sx={{ mt: 2 }} data-testid='zarr-map-viewer'>
+    <Box data-testid='zarr-map-viewer'>
       <Box
         sx={{
           position: 'relative',
@@ -759,8 +759,8 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
           <Box
             sx={{
               position: 'absolute',
-              left: hover.flip ? hover.x - 240 : hover.x + 14,
-              top: Math.max(0, hover.y - 34),
+              width: 'max-content',
+              maxWidth: '100%',
               pointerEvents: 'none',
               bg: 'text',
               color: 'background',
@@ -768,7 +768,12 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
               py: 1,
               fontFamily: 'mono',
               fontSize: 0,
-              whiteSpace: 'nowrap',
+            }}
+            // Shifted left by the same share of its own width, so it never leaves the map.
+            style={{
+              left: hover.x,
+              top: hover.y < 48 ? hover.y + 14 : hover.y - 10,
+              transform: `translate(${-100 * hover.across}%, ${hover.y < 48 ? 0 : -100}%)`,
             }}
           >
             {fmtCoord(hover.lat, hover.lng)} · {fmtVal(hover.v)}
@@ -782,7 +787,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         )}
       </Box>
 
-      <Flex sx={{ gap: 3, mt: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+      <Flex sx={{ gap: 3, mt: 3, alignItems: 'center', flexWrap: 'wrap' }}>
         {renderables.length > 0 && (
           <select
             aria-label='Variable'
@@ -830,7 +835,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         {units && units !== '1' && (
           <Text sx={{ fontSize: 0, fontFamily: 'mono' }}>{units}</Text>
         )}
-        <Flex sx={{ gap: 1 }}>
+        <Flex sx={{ gap: 2 }}>
           <Button
             type='button'
             aria-pressed={globe}
@@ -868,7 +873,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
       {extraDims.map((d) => {
         const size = current!.shape[current!.dims.indexOf(d)] ?? 1
         return (
-          <Box key={d} sx={{ mt: 2, maxWidth: 320 }}>
+          <Box key={d} sx={{ mt: 3, maxWidth: 320 }}>
             <Text
               sx={{
                 fontSize: 0,
@@ -943,6 +948,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
             borderTop: '1px solid',
             borderColor: 'line',
             display: 'grid',
+            gridTemplateColumns: 'minmax(0, 1fr)',
             gap: 3,
           }}
         >

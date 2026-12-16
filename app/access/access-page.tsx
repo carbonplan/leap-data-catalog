@@ -28,7 +28,7 @@ export const AccessPage = () => (
       display: 'grid',
       gridTemplateColumns: 'minmax(0, 1fr)',
       gap: '40px',
-      py: '32px',
+      pt: '32px',
     }}
   >
     <header sx={{ display: 'grid', gap: '12px' }}>

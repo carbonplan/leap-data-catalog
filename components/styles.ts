@@ -25,6 +25,9 @@ export const headingSx: ThemeUICSSObject = {
 
 export const controlSx: ThemeUICSSObject = {
   height: 36,
+  // theme-ui's Button sets its own padding and line height, which push the label off center.
+  py: 0,
+  lineHeight: 'normal',
   px: '12px',
   fontFamily: 'body',
   fontSize: 1,

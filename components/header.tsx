@@ -13,13 +13,15 @@ export const Header = () => {
         sx={{
           ...wrapSx,
           display: 'flex',
+          flexWrap: 'wrap',
           justifyContent: 'space-between',
           alignItems: 'center',
-          gap: 3,
+          gap: '12px 16px',
           py: '14px',
         }}
       >
-        <Link href='/'>
+        {/* The logo file has a transparent left edge, 6px at this size. */}
+        <Link href='/' sx={{ ml: '-6px' }}>
           <Logo width={120} height={27} alt='LEAP Data Catalog home' />
         </Link>
         <nav
@@ -29,6 +31,7 @@ export const Header = () => {
             alignItems: 'center',
             gap: '20px',
             fontSize: 1,
+            '@media (max-width: 600px)': { gap: '14px' },
           }}
         >
           <Link href='/' sx={linkSx}>
