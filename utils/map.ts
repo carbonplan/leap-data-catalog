@@ -142,6 +142,9 @@ const COLORMAPS = {
     '331418 521e22 732724 8f341f a54a17 b66413 c47f15 cf9c1d d8ba2a dedb3a e1fd4b',
   RdYlBu_r:
     '313695 4574b3 74add1 aad8e9 e0f3f8 fffebe fee090 fdad60 f46d43 d62f27 a50026',
+  PRGn: '40004b 752982 9970ab c1a4ce e7d4e8 f6f7f6 d9f0d3 a5da9f 5aae61 1a7736 00441b',
+  twilight:
+    'e2d9e2 a6bfca 6d90c0 5f58b0 531e7c 2f1436 64194b 9f3c50 c0755e d0b39e e2d9e2',
   BrBG: '543005 8b500a bf812d dec17b f6e8c3 f4f5f5 c7eae5 7fccc0 35978f 01655d 003c30',
   magma:
     '000004 140e36 3b0f70 641a80 8c2981 b73779 de4968 f7705c fe9f6d fecf92 fcfdbf',
@@ -168,18 +171,11 @@ const COLORMAP_RULES: [string[], keyof typeof COLORMAPS][] = [
   // One-way radiation is never negative, so it comes before the zero-centered 'flux'.
   [['ward_long_wave', 'ward_short_wave', 'downward_solar'], 'cmo.solar'],
   [
-    [
-      'fgco2',
-      'flux',
-      'lwe_thickness',
-      'anomal',
-      'wind_u',
-      'wind_v',
-      'u_component',
-      'v_component',
-    ],
+    ['fgco2', 'flux', 'lwe_thickness', 'anomal', 'wind_u', 'u_component'],
     'RdBu_r',
   ],
+  [['wind_v', 'v_component'], 'PRGn'],
+  [['wind_direction'], 'twilight'],
   [['sst', 'surface_temp', 'theta'], 'cmo.thermal'],
   [['sw_down', 'solar'], 'cmo.solar'],
   [['dew_point'], 'BrBG'],
@@ -215,12 +211,14 @@ export const colormapName = (variable: string) => {
 export const colormapFor = (variable: string): string[] =>
   COLORMAPS[colormapName(variable)].split(' ').map((hex) => `#${hex}`)
 
-/** The range to draw a variable with: centered on zero when its colormap is diverging. */
+/** The range to draw a variable with: centered on zero when its colormap is diverging, 0 to 360 when it is cyclic. */
 export const colorRange = (
   variable: string,
   [lo, hi]: [number, number],
 ): [number, number] => {
-  if (colormapName(variable) !== 'RdBu_r') return [lo, hi]
+  const cmap = colormapName(variable)
+  if (cmap === 'twilight') return [0, 360]
+  if (cmap !== 'RdBu_r' && cmap !== 'PRGn') return [lo, hi]
   const max = Math.max(Math.abs(lo), Math.abs(hi))
   return [-max, max]
 }

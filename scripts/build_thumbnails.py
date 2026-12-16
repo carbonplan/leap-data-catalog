@@ -49,7 +49,7 @@ DYNAMICAL_VARS = {
     'noaa-gefs-': 'temperature_2m',
     'ecmwf-aifs-': 'pressure_reduced_to_mean_sea_level',
     'ecmwf-ifs-subs-forecast-46-day-daily-': 'sea_surface_temperature',  # the 6-hourly store has none
-    'ecmwf-ifs-subs-': 'average_temperature_2m',  # before 'ecmwf-ifs-': the first matching prefix wins
+    'ecmwf-ifs-subs-': 'wind_v_10m',  # before 'ecmwf-ifs-': the first matching prefix wins
     'ecmwf-ifs-': 'wind_u_100m',
     'google-weathernext2-': 'wind_u_100m',
     'nasa-imerg-': 'precipitation_surface',  # not the quality index
@@ -57,11 +57,20 @@ DYNAMICAL_VARS = {
     'noaa-rrfs-ens-': 'relative_humidity_2m',  # before 'noaa-rrfs-'
     'noaa-rrfs-': 'wind_gust_surface',
     'noaa-rtma-': 'dew_point_temperature_2m',
-    'noaa-urma-': 'total_cloud_cover_atmosphere',
+    'noaa-urma-': 'wind_direction_10m',
     'dwd-icon-eu-': 'pressure_reduced_to_mean_sea_level',
     'eccc-hrdps-': 'wind_speed_10m',
     'noaa-refs-forecast-3-hourly': 'total_precipitation_3_hour_surface',  # no temperature; mostly probabilities
 }
+# Rain-only datasets, by id prefix: one step is mostly dry, so the card averages the first time chunk, which one step
+# reads whole anyway. Each has its own colormap, as none has a map on its dataset page that the card must match.
+MEAN_CMAPS = {
+    'google-pardig-': 'cmo.ice',
+    'nasa-imerg-': 'plasma',
+    'noaa-mrms-': 'turbo',
+    'ucsb-chc-chirps-': 'YlGnBu',
+}
+MEAN_STEPS = 100  # about how many steps of the chunk are averaged, to bound memory
 # Conventional colormap by variable name: the first rule with a substring in the lowercased name wins.
 # Keep in step with COLORMAP_RULES in utils/map.ts, which colors the dataset page's map.
 # cmocean (Thyng et al. 2016) for ocean fields; matplotlib's ColorBrewer maps as in ECMWF/NOAA-style plots.
@@ -69,7 +78,9 @@ DYNAMICAL_VARS = {
 CMAP_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     # One-way radiation is never negative, so it comes before the zero-centred 'flux'.
     (('ward_long_wave', 'ward_short_wave', 'downward_solar'), 'cmo.solar'),
-    (('fgco2', 'flux', 'lwe_thickness', 'anomal', 'wind_u', 'wind_v', 'u_component', 'v_component'), 'RdBu_r'),
+    (('fgco2', 'flux', 'lwe_thickness', 'anomal', 'wind_u', 'u_component'), 'RdBu_r'),
+    (('wind_v', 'v_component'), 'PRGn'),  # so northward wind differs from eastward
+    (('wind_direction',), 'twilight'),  # cyclic: 0 and 360 degrees are the same color
     (('sst', 'surface_temp', 'theta'), 'cmo.thermal'),
     (('sw_down', 'solar'), 'cmo.solar'),
     (('dew_point',), 'BrBG'),  # dry brown to moist green; before 'temp'
@@ -83,7 +94,7 @@ CMAP_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     (('lai', 'vod', 'gpp', 'reco', 'ndvi', 'lcspp'), 'YlGn'),
     (('elev', 'dem', 'orography'), 'cmo.topo'),
 )
-DIVERGING = {'RdBu_r'}
+DIVERGING = {'RdBu_r', 'PRGn'}
 DEFAULT_CMAP = 'viridis'
 RAIN_SPAN = (0.1, 0.7)  # part of cmo.rain drawn: its near-white end vanishes on light cards, its near-black on dark
 # Instantaneous fields with data at the first step; averages and accumulations are NaN at lead time 0.
@@ -156,6 +167,16 @@ def slice2d(da: xr.DataArray, max_mb: float = math.inf, at: float = 0.0) -> xr.D
     return da.sortby([lat, lon]).transpose(lat, lon)
 
 
+def time_mean(da: xr.DataArray, max_mb: float = math.inf) -> xr.DataArray:
+    """Mean over about MEAN_STEPS evenly spaced steps of the first time chunk, strided like slice2d."""
+    if (mb := read_mb(da)) > max_mb:
+        raise ValueError(f'first time chunk reads {mb:.0f} MB > --max-mb {max_mb:g}')
+    n = dict(zip(da.dims, da.encoding.get('chunks') or da.shape))['time']
+    stride = {d: slice(None, None, max(1, math.ceil(da.sizes[d] / WIDTH))) for d in spatial_dims(da)}
+    steps = slice(0, n, max(1, n // MEAN_STEPS))
+    return slice2d(da.isel(time=steps, **stride).load().mean('time', keep_attrs=True))
+
+
 def usable(da: xr.DataArray) -> bool:
     """Enough data, and not one value everywhere (e.g. pco2-testbed's Chl_socat is 0 off the ship tracks)."""
     values = da.values
@@ -191,6 +212,8 @@ def render(da: xr.DataArray, cmap: str, path: Path) -> tuple[float, float]:
     if cmap in DIVERGING:
         vmax = max(abs(vmin), abs(vmax))
         vmin = -vmax
+    if cmap == 'twilight':
+        vmin, vmax = 0.0, 360.0
     if cmap == 'cmo.rain':
         vmin, vmax = 0.0, rain_max(values, vmax)
         # Dry cells show the basemap; keep in step with dryMask in zarr-map-viewer.tsx
@@ -228,9 +251,15 @@ def entries(dynamical: bool) -> list[dict]:
 def map_source(entry: dict, by_id: dict[str, dict]) -> dict:
     """The entry to read the map from. A dynamical.org store is chunked for time series, so a step reads GBs;
     its `<id>-...-virtual` twin holds the original GRIB, one field per chunk, so a step reads a few MB. An icosahedral store is drawn from its regular-grid sibling."""
+    if mean_cmap(entry):  # averaged over a time chunk, so the time-series store is the one to read
+        return by_id.get(entry['id'].removesuffix('-virtual'), entry)
     entry = by_id.get(entry['id'].removesuffix('-icosahedral'), entry)
     twins = [v for i, v in by_id.items() if i.startswith(f'{entry["id"]}-') and i.endswith('-virtual')]
     return min(twins, key=lambda v: len(v['id']), default=entry)
+
+
+def mean_cmap(entry: dict) -> str | None:
+    return next((c for p, c in MEAN_CMAPS.items() if entry['id'].startswith(p)), None)
 
 
 def thumbnail_var(entry: dict) -> str | None:
@@ -241,12 +270,16 @@ def thumbnail(entry: dict, out: Path, name: str, max_mb: float) -> dict:
     """Write <out>/<name>.webp and <name>-dark.webp, styled like topozarr's docs (cps.style per mode).
     Returns the manifest entry: variable, colormap and color limits."""
     ds = regular_axes(open_store(map_store(entry)))
+    averaged = mean_cmap(entry)
     # Later steps cover stores padded with empty years around the data (ERA5 spans 1900 to past today).
     tries = ((v, at) for v in candidates(ds, thumbnail_var(entry))[:TRIES] for at in (0.0, 0.5, 1.0))
-    da = next((da for v, at in tries if usable(da := slice2d(v, max_mb, at))), None)
+    if averaged:
+        da = time_mean(candidates(ds, thumbnail_var(entry))[0], max_mb)
+    else:
+        da = next((da for v, at in tries if usable(da := slice2d(v, max_mb, at))), None)
     if da is None:
         raise ValueError(f'first {TRIES} variables are empty or constant at the first, middle and last step')
-    cmap = cmap_for(str(da.name))
+    cmap = averaged or cmap_for(str(da.name))
     for mode, suffix in (('light', ''), ('dark', '-dark')):
         with plt.style.context(cps.style(mode)):
             vmin, vmax = render(da, cmap, out / f'{name}{suffix}.webp')

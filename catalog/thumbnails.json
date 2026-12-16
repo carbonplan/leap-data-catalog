@@ -95,9 +95,9 @@
     "rescale": [-17.01, 17.01]
   },
   "ecmwf-ifs-subs-forecast-46-day-6-hourly-1-5-degree": {
-    "variable": "maximum_temperature_2m",
-    "cmap": "RdYlBu_r",
-    "rescale": [-47.0, 30.25]
+    "variable": "wind_v_10m",
+    "cmap": "PRGn",
+    "rescale": [-10.0, 10.0]
   },
   "ecmwf-ifs-subs-forecast-46-day-daily-1-5-degree": {
     "variable": "sea_surface_temperature",
@@ -121,23 +121,23 @@
   },
   "google-pardig-lr-analysis": {
     "variable": "precipitation_rate_surface",
-    "cmap": "cmo.rain",
-    "rescale": [0.0, 0.00212]
+    "cmap": "cmo.ice",
+    "rescale": [0.0, 0.0001286]
   },
   "google-pardig-lr-analysis-virtual": {
     "variable": "precipitation_rate_surface",
-    "cmap": "cmo.rain",
-    "rescale": [0.0, 0.00212]
+    "cmap": "cmo.ice",
+    "rescale": [0.0, 0.0001286]
   },
   "google-pardig-nrt-analysis": {
     "variable": "precipitation_rate_surface",
-    "cmap": "cmo.rain",
-    "rescale": [0.0, 0.00301]
+    "cmap": "cmo.ice",
+    "rescale": [0.0, 0.0001592]
   },
   "google-pardig-nrt-analysis-virtual": {
     "variable": "precipitation_rate_surface",
-    "cmap": "cmo.rain",
-    "rescale": [0.0, 0.00301]
+    "cmap": "cmo.ice",
+    "rescale": [0.0, 0.0001592]
   },
   "google-weathernext2-forecast-historical-virtual": {
     "variable": "wind_u_100m",
@@ -206,13 +206,13 @@
   },
   "nasa-imerg-analysis-early": {
     "variable": "precipitation_surface",
-    "cmap": "cmo.rain",
-    "rescale": [0.0, 0.0019]
+    "cmap": "plasma",
+    "rescale": [0.0, 0.0002021]
   },
   "nasa-imerg-analysis-late": {
     "variable": "precipitation_surface",
-    "cmap": "cmo.rain",
-    "rescale": [0.0, 0.001816]
+    "cmap": "plasma",
+    "rescale": [0.0, 0.0001927]
   },
   "nex-gddp-cmip6-virtual": {
     "variable": "tas",
@@ -296,8 +296,8 @@
   },
   "noaa-mrms-conus-analysis-hourly": {
     "variable": "precipitation_surface",
-    "cmap": "cmo.rain",
-    "rescale": [0.0, 0.00206]
+    "cmap": "turbo",
+    "rescale": [4.444e-5, 0.0008612]
   },
   "noaa-refs-forecast-3-hourly-virtual": {
     "variable": "total_precipitation_3_hour_surface",
@@ -340,9 +340,9 @@
     "rescale": [-30.33, 19.43]
   },
   "noaa-urma-analysis-virtual": {
-    "variable": "total_cloud_cover_atmosphere",
-    "cmap": "Greys_r",
-    "rescale": [0.0, 98.91]
+    "variable": "wind_direction_10m",
+    "cmap": "twilight",
+    "rescale": [0.0, 360.0]
   },
   "ostia": {
     "variable": "analysed_sst",
@@ -366,12 +366,12 @@
   },
   "ucsb-chc-chirps-analysis-final": {
     "variable": "precipitation_surface",
-    "cmap": "cmo.rain",
-    "rescale": [0.0, 0.0003891]
+    "cmap": "YlGnBu",
+    "rescale": [1.166e-7, 0.0001086]
   },
   "ucsb-chc-chirps-analysis-preliminary": {
     "variable": "precipitation_surface",
-    "cmap": "cmo.rain",
-    "rescale": [0.0, 0.0004282]
+    "cmap": "YlGnBu",
+    "rescale": [2.888e-7, 0.0001157]
   }
 }

@@ -74,6 +74,25 @@ def test_map_source_prefers_virtual_twin() -> None:
     assert bt.map_source(by_id['noaa-gfs-forecast-virtual'], by_id)['id'] == 'noaa-gfs-forecast-virtual'
 
 
+def test_rain_cards_average_the_time_series_store() -> None:
+    by_id = {i: {'id': i} for i in ('google-pardig-lr-analysis', 'google-pardig-lr-analysis-virtual')}
+    for entry in by_id.values():
+        assert bt.map_source(entry, by_id)['id'] == 'google-pardig-lr-analysis'
+    assert bt.mean_cmap({'id': 'noaa-mrms-conus-analysis-hourly'}) == 'turbo'
+    assert bt.mean_cmap({'id': 'gpcp-daily'}) is None
+
+
+def test_time_mean_covers_first_chunk_only() -> None:
+    da = cube(np.arange(0, 360, 1.0), np.arange(90, -91, -1.0))['t2m'].isel(member=0, drop=True)
+    da[0], da[1], da[2] = 1.0, 3.0, 99.0
+    da.encoding['chunks'] = (2, 181, 360)
+    mean = bt.time_mean(da)
+    assert mean.dims == ('lat', 'lon') and np.allclose(mean, 2.0)
+    assert float(mean.lon.min()) == -180 and float(mean.lat[0]) == -90
+    with pytest.raises(ValueError, match='max-mb'):
+        bt.time_mean(da, max_mb=0.1)
+
+
 def test_map_source_icosahedral_uses_regular_grid() -> None:
     by_id = {i: {'id': i} for i in ('dwd-icon-eu-forecast-5-day', 'dwd-icon-eu-forecast-5-day-icosahedral')}
     source = bt.map_source(by_id['dwd-icon-eu-forecast-5-day-icosahedral'], by_id)
@@ -123,6 +142,8 @@ def test_conventional_cmaps() -> None:
     assert bt.cmap_for('Theta') == 'cmo.thermal'
     assert bt.cmap_for('2m_temperature') == 'RdYlBu_r'
     assert bt.cmap_for('dew_point_temperature_2m') == 'BrBG'
+    assert bt.cmap_for('wind_v_10m') == 'PRGn'
+    assert bt.cmap_for('wind_direction_10m') == 'twilight'
     assert bt.cmap_for('wind_gust_surface') == 'magma'
     assert bt.cmap_for('precip') == 'cmo.rain'
     assert bt.cmap_for('precipitable_water_atmosphere') == 'YlGnBu'
@@ -137,7 +158,7 @@ def test_conventional_cmaps() -> None:
 def test_dynamical_vars_by_prefix() -> None:
     assert bt.thumbnail_var({'id': 'noaa-gefs-forecast-35-day-0-5-degree-virtual'}) == 'temperature_2m'
     assert bt.thumbnail_var({'id': 'ecmwf-ifs-subs-forecast-46-day-daily-1-5-degree'}) == 'sea_surface_temperature'
-    assert bt.thumbnail_var({'id': 'ecmwf-ifs-subs-forecast-46-day-6-hourly-1-5-degree'}) == 'average_temperature_2m'
+    assert bt.thumbnail_var({'id': 'ecmwf-ifs-subs-forecast-46-day-6-hourly-1-5-degree'}) == 'wind_v_10m'
     assert bt.thumbnail_var({'id': 'noaa-rrfs-ens-forecast-virtual'}) == 'relative_humidity_2m'
     assert bt.thumbnail_var({'id': 'noaa-rrfs-forecast-18-hour-virtual'}) == 'wind_gust_surface'
     assert bt.thumbnail_var({'id': 'ecmwf-ifs-ens-forecast-15-day-0-25-degree'}) == 'wind_u_100m'

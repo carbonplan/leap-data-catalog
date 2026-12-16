@@ -182,6 +182,8 @@ test('a map has the colors of its card', () => {
 test('diverging ranges are centered on zero, others are left alone', () => {
   assert.deepEqual(colorRange('lwe_thickness', [-0.29, 0.19]), [-0.29, 0.29])
   assert.deepEqual(colorRange('GPP', [1.4, 6.6]), [1.4, 6.6])
+  assert.deepEqual(colorRange('wind_v_10m', [-4, 9]), [-9, 9])
+  assert.deepEqual(colorRange('wind_direction_10m', [12, 350]), [0, 360])
 })
 
 test('viewDiagonal spans the overlap of the view and the data', () => {
