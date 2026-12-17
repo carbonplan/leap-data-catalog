@@ -1,9 +1,14 @@
 import Providers from '@/app/providers'
 import PageCard from '@/components/layouts/page-card'
-import '@carbonplan/components/fonts.css'
 import { Metadata } from 'next'
+import { Montserrat } from 'next/font/google'
 
 import { GoogleAnalytics } from '@next/third-parties/google'
+
+const montserrat = Montserrat({
+  subsets: ['latin'],
+  variable: '--font-montserrat',
+})
 
 const description =
   'Search, preview and open climate and weather datasets from LEAP (Learning the Earth with Artificial Intelligence and Physics) and dynamical.org.'
@@ -61,7 +66,12 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang='en' data-scroll-behavior='smooth' suppressHydrationWarning>
+    <html
+      lang='en'
+      className={montserrat.variable}
+      data-scroll-behavior='smooth'
+      suppressHydrationWarning
+    >
       <body>
         <Providers>
           <PageCard>{children}</PageCard>

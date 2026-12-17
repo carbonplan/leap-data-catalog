@@ -31,7 +31,7 @@ export const Header = () => {
             alignItems: 'center',
             gap: '20px',
             fontSize: 1,
-            [phone]: { gap: '14px' },
+            [phone]: { gap: '14px', fontSize: 0 },
           }}
         >
           <Link href='/' sx={linkSx}>

@@ -12,9 +12,10 @@ export const wrapSx: ThemeUICSSObject = {
 }
 
 export const labelSx: ThemeUICSSObject = {
-  fontFamily: 'mono',
+  fontFamily: 'heading',
   fontSize: 0,
-  letterSpacing: 'mono',
+  fontWeight: 500,
+  letterSpacing: 'smallcaps',
   textTransform: 'uppercase',
   color: 'secondary',
 }
@@ -22,7 +23,7 @@ export const labelSx: ThemeUICSSObject = {
 export const headingSx: ThemeUICSSObject = {
   m: 0,
   fontFamily: 'heading',
-  fontWeight: 500,
+  fontWeight: 700,
   letterSpacing: 'heading',
   textWrap: 'balance',
 }
@@ -30,10 +31,11 @@ export const headingSx: ThemeUICSSObject = {
 /** For CarbonPlan's Button. Padding makes it easier to hit; the component has none. */
 export const buttonSx: ThemeUICSSObject = {
   py: 2,
-  fontFamily: 'mono',
+  fontFamily: 'heading',
+  fontWeight: 500,
   // One size per breakpoint: CarbonPlan's controls set larger text on wide screens.
   fontSize: [0, 0, 0, 0],
-  letterSpacing: 'mono',
+  letterSpacing: 'smallcaps',
   lineHeight: 1.2,
   textTransform: 'uppercase',
   whiteSpace: 'nowrap',
@@ -49,6 +51,8 @@ export const selectSx: ThemeUICSSObject = {
   svg: { flex: 'none' },
 }
 export const selectInnerSx: ThemeUICSSObject = {
+  fontFamily: 'heading',
+  letterSpacing: 'normal',
   fontSize: [1, 1, 1, 1],
   minWidth: 0,
   maxWidth: '100%',

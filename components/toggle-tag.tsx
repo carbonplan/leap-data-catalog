@@ -17,6 +17,9 @@ export const ToggleTag = ({ pressed, onClick, children }: ToggleTagProps) => (
     aria-pressed={pressed}
     onClick={onClick}
     sx={{
+      fontFamily: 'heading',
+      fontWeight: 500,
+      letterSpacing: 'smallcaps',
       fontSize: [0, 0, 0, 0],
       py: '6px',
       whiteSpace: 'nowrap',

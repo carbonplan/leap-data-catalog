@@ -47,7 +47,8 @@ export const DatasetLink = ({
 export const badgeSx: ThemeUICSSObject = {
   px: '7px',
   py: '5px',
-  fontFamily: 'mono',
+  fontFamily: 'heading',
+  fontWeight: 500,
   fontSize: '11.5px',
   lineHeight: 1,
   letterSpacing: '.04em',

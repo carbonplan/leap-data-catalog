@@ -3,24 +3,23 @@ import { Theme } from 'theme-ui'
 export const theme: Theme = {
   space: [0, 4, 8, 16, 24, 32, 48, 64, 96, 128, 172, 256, 512],
   fonts: {
-    body: 'relative-book-pro, Roboto, system-ui, -apple-system, BlinkMacSystemFont',
-    faux: 'relative-faux-book-pro, Roboto, system-ui, -apple-system, BlinkMacSystemFont',
-    heading:
-      'relative-medium-pro, Roboto, system-ui, -apple-system, BlinkMacSystemFont',
-    mono: 'relative-mono-11-pitch-pro, Menlo, monospace',
+    body: 'Verdana, Geneva, "DejaVu Sans", sans-serif',
+    faux: 'Verdana, Geneva, "DejaVu Sans", sans-serif',
+    heading: 'var(--font-montserrat), Verdana, sans-serif',
+    mono: 'ui-monospace, Menlo, Consolas, monospace',
   },
   fontSizes: [12, 14, 16, 18, 24, 34, 48, 64, 80, 96, 128],
   letterSpacings: {
-    body: '0.01em',
-    mono: '0.07em',
+    body: 'normal',
+    mono: 'normal',
     faux: '0.05em',
     heading: '-0.015em',
     smallcaps: '0.07em',
   },
   fontWeights: {
     body: 400,
-    heading: 400,
-    bold: 400,
+    heading: 700,
+    bold: 700,
   },
   lineHeights: {
     body: 1.35,
