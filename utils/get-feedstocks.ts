@@ -95,6 +95,9 @@ const rank = (item: StacItem) =>
 const byRank = (a: StacItem, b: StacItem) =>
   (rank(a) ?? Infinity) - (rank(b) ?? Infinity) || compareTitles(a, b)
 
+// dynamical.org's note on its own Python client, which the snippets here do not use.
+const CLIENT_NOTE = /\s*Note: `dynamical-catalog[^\n]*/
+
 const toLink = (l: StacLink) => ({ label: l.title || l.rel, url: l.href })
 
 function licenseLink(item: StacItem, link?: StacLink) {
@@ -132,7 +135,7 @@ function toFeedstock(
     slug: item.id,
     title: item.title,
     summary: item['leap:summary'] ?? item.description,
-    description: item.description,
+    description: item.description.replace(CLIENT_NOTE, ''),
     origin: item['leap:source'],
     featured: rank(item),
     modelName: item['leap:model_name'] ?? undefined,
@@ -186,7 +189,6 @@ const toDetail = (
     })),
     citations: linksOf('cite-as'),
     docs: linksOf('about'),
-    examples: linksOf('example'),
     source: linksOf('via')[0],
     related: all.filter(
       (f) =>

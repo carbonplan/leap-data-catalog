@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { dimensionRows, variableRows } from '../utils/cube.ts'
+import {
+  dimensionNote,
+  dimensionRows,
+  shapeLine,
+  sharedDimensions,
+  variableRows,
+} from '../utils/cube.ts'
 import { jsonLd } from '../utils/json-ld.ts'
 import {
   cfDates,
@@ -72,6 +78,23 @@ test('variables are sorted and filter on name or label', () => {
     variableRows(cube, ' AIR ').map((v) => v.name),
     ['tas'],
   )
+})
+
+test('shared dimensions are said once; a variable names only what differs', () => {
+  const of = (...dims) => ({
+    'cube:variables': Object.fromEntries(
+      dims.map((d, i) => [`v${i}`, { dimensions: d }]),
+    ),
+  })
+  const yx = ['time', 'y', 'x']
+  assert.deepEqual(sharedDimensions(of(yx, yx)), yx)
+  assert.deepEqual(sharedDimensions(of(yx, yx, ['y'])), yx)
+  assert.equal(sharedDimensions(of(yx, ['y'])), undefined)
+  assert.equal(dimensionNote(yx, yx), '')
+  assert.equal(dimensionNote(['time', 'level', 'y', 'x'], yx), '+ level')
+  assert.equal(dimensionNote(['y', 'x'], yx), '(y, x)')
+  assert.equal(dimensionNote(['y'], undefined), '(y)')
+  assert.equal(shapeLine(cube), 'time: growing · lat: 180 · season: 3')
 })
 
 test('cf time: units, bigint, calendars JavaScript cannot express', () => {

@@ -1,10 +1,14 @@
 import { ThemeUICSSObject } from 'theme-ui'
 
+// The only two breakpoints: one column below `narrow`, phone tweaks below `phone`.
+export const narrow = '@media (max-width: 940px)'
+export const phone = '@media (max-width: 600px)'
+
 export const wrapSx: ThemeUICSSObject = {
   maxWidth: 1360,
   mx: 'auto',
-  px: 3,
-  '@media (min-width: 800px)': { px: 5 },
+  px: 5,
+  [narrow]: { px: 3 },
 }
 
 export const labelSx: ThemeUICSSObject = {
@@ -23,34 +27,32 @@ export const headingSx: ThemeUICSSObject = {
   textWrap: 'balance',
 }
 
-export const controlSx: ThemeUICSSObject = {
-  height: 36,
-  // theme-ui's Button sets its own padding and line height, which push the label off center.
-  py: 0,
-  lineHeight: 'normal',
-  px: '12px',
-  fontFamily: 'body',
-  fontSize: 1,
-  color: 'text',
-  bg: 'background',
-  border: '1px solid',
-  borderColor: 'line',
-  borderRadius: 0,
-  cursor: 'pointer',
-  ':hover': { borderColor: 'text' },
+/** For CarbonPlan's Button. Padding makes it easier to hit; the component has none. */
+export const buttonSx: ThemeUICSSObject = {
+  py: 2,
+  fontFamily: 'mono',
+  // One size per breakpoint: CarbonPlan's controls set larger text on wide screens.
+  fontSize: [0, 0, 0, 0],
+  letterSpacing: 'mono',
+  lineHeight: 1.2,
+  textTransform: 'uppercase',
+  whiteSpace: 'nowrap',
 }
 
-export const pressedSx: ThemeUICSSObject = {
-  bg: 'text',
-  color: 'background',
-  borderColor: 'text',
+/** For the wrapper and the inner select of CarbonPlan's Select: long names shrink to the space there is. */
+export const selectSx: ThemeUICSSObject = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifySelf: 'start',
+  maxWidth: '100%',
+  minWidth: 0,
+  svg: { flex: 'none' },
 }
-
-export const chipSx: ThemeUICSSObject = {
-  ...controlSx,
-  height: 30,
-  px: '10px',
-  fontSize: '13px',
+export const selectInnerSx: ThemeUICSSObject = {
+  fontSize: [1, 1, 1, 1],
+  minWidth: 0,
+  maxWidth: '100%',
+  textOverflow: 'ellipsis',
 }
 
 export const checkSx: ThemeUICSSObject = {
@@ -77,6 +79,12 @@ export const specSx: ThemeUICSSObject = {
   color: 'secondary',
   // Spec parts are joined with no-break spaces; long ones must still wrap.
   overflowWrap: 'break-word',
+}
+
+/** Cards and rows: a light fill under the pointer or the keyboard focus. */
+export const highlightSx: ThemeUICSSObject = {
+  transition: 'background-color 150ms, border-color 150ms',
+  '&:hover, &:has(:focus-visible)': { bg: 'hinted', borderColor: 'secondary' },
 }
 
 export const plainListSx: ThemeUICSSObject = {

@@ -107,7 +107,6 @@ export interface FeedstockDetail extends Feedstock {
   maintainers: Maintainer[]
   citations: Link[]
   docs: Link[]
-  examples: Link[]
   source?: Link
   /** Other datasets of the same model. */
   related: Feedstock[]

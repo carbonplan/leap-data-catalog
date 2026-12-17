@@ -1,26 +1,20 @@
 /** @jsxImportSource theme-ui */
+import { ExternalLink } from '@/components/external-link'
 import { FeedstockDetail, Link, Store } from '@/types/types'
-import { coverage, frequency, resolution, timeRange } from '@/utils/listing'
+import {
+  coverage,
+  frequency,
+  hasMap,
+  mappedCopy,
+  nativeCopy,
+  resolution,
+  timeRange,
+} from '@/utils/listing'
+import NextLink from 'next/link'
 import { ReactNode } from 'react'
+import { Cite } from './cite'
 
-export const ExternalLink = ({
-  href,
-  children,
-}: {
-  href: string
-  children: ReactNode
-}) => (
-  <a
-    href={href}
-    target='_blank'
-    rel='noopener noreferrer'
-    sx={{ color: 'text', ':hover': { color: 'secondary' } }}
-  >
-    {children}
-  </a>
-)
-
-export const licenseOf = ({ provenance }: FeedstockDetail) => {
+const licenseOf = ({ provenance }: FeedstockDetail) => {
   const { license, license_link: link } = provenance
   if (!link?.url) return license || 'Not stated'
   return <ExternalLink href={link.url}>{license || link.title}</ExternalLink>
@@ -41,16 +35,28 @@ const formatsOf = (stores: Store[]) => [
   ...new Set(stores.map((s) => `${s.virtual ? 'virtual ' : ''}${s.format}`)),
 ]
 
-// From the store flags; a store with neither has no layout the catalog knows of.
-const chunkingOf = (stores: Store[]) =>
-  lines(
+const FOR_MAPS = 'For maps: one time step over a wide area'
+const FOR_SERIES = 'For time series: long series over a small area'
+
+// From the store flags. dynamical.org keeps its two layouts as two datasets, so each links to the other.
+const chunkingOf = (feedstock: FeedstockDetail) => {
+  const { stores, related } = feedstock
+  const native = nativeCopy(feedstock, related)
+  const mapped = hasMap(feedstock) ? undefined : mappedCopy(feedstock, related)
+  const inCopy = (text: string, slug: string, name: string) => (
+    <>
+      {text}, in the <NextLink href={`/feedstock/${slug}`}>{name}</NextLink>
+    </>
+  )
+  return lines(
     [
-      stores.some((s) => s.viewer) &&
-        'For maps: one time step over a wide area',
-      stores.some((s) => s.timeseries) &&
-        'For time series: long series over a small area',
+      hasMap(feedstock) && FOR_MAPS,
+      mapped && inCopy(FOR_MAPS, mapped.slug, 'virtual copy'),
+      (stores.some((s) => s.timeseries) || mapped) && FOR_SERIES,
+      native && inCopy(FOR_SERIES, native.slug, 'native copy'),
     ].filter(Boolean),
   )
+}
 
 export const Facts = ({ feedstock }: { feedstock: FeedstockDetail }) => {
   const { provenance, maintainers, source, docs } = feedstock
@@ -80,9 +86,10 @@ export const Facts = ({ feedstock }: { feedstock: FeedstockDetail }) => {
         )}
       </>,
     ],
-    ['Chunking', chunkingOf(feedstock.stores)],
+    ['Chunking', chunkingOf(feedstock)],
     ['Version', feedstock.version],
     ['License', licenseOf(feedstock)],
+    ['Citation', <Cite key='cite' feedstock={feedstock} />],
     [
       'Providers',
       lines(

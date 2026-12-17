@@ -45,9 +45,17 @@ export const dimensionRows = (cube: Cube): DimensionRow[] =>
     }
   })
 
+/** Like the Dimensions line of xarray's repr. */
+export const shapeLine = (cube?: Cube) =>
+  cube &&
+  dimensionRows(cube)
+    .map((d) => (d.size ? `${d.name}: ${d.size}` : d.name))
+    .join(' · ')
+
 interface VariableRow {
   name: string
   label: string
+  comment: string
   unit: string
   dimensions: string[]
 }
@@ -57,12 +65,32 @@ export const variableRows = (cube: Cube, query = ''): VariableRow[] => {
   return Object.entries(cube['cube:variables'])
     .map(([name, v]) => ({
       name,
-      label: [v.long_name, v.comment !== 'none' && v.comment]
-        .filter(Boolean)
-        .join('. '),
+      label: v.long_name ?? '',
+      comment: v.comment && v.comment !== 'none' ? v.comment : '',
       unit: v.unit ?? '',
       dimensions: v.dimensions,
     }))
-    .filter((v) => `${v.name} ${v.label}`.toLowerCase().includes(q))
+    .filter((v) =>
+      `${v.name} ${v.label} ${v.comment}`.toLowerCase().includes(q),
+    )
     .sort((a, b) => a.name.localeCompare(b.name, 'en'))
+}
+
+/** The dimensions most variables have, so that only the others name theirs. */
+export const sharedDimensions = (cube: Cube) => {
+  const all = Object.values(cube['cube:variables']).map((v) => v.dimensions)
+  const count = (dims: string[]) =>
+    all.filter((d) => d.join() === dims.join()).length
+  return all.find((dims) => count(dims) > all.length / 2)
+}
+
+/** How a variable's dimensions differ from the shared ones; empty when they do not. */
+export const dimensionNote = (dims: string[], shared: string[] = []) => {
+  if (dims.join() === shared.join()) return ''
+  const extra = dims.filter((d) => !shared.includes(d))
+  return shared.length > 0 &&
+    shared.every((d) => dims.includes(d)) &&
+    extra.length
+    ? `+ ${extra.join(', ')}`
+    : `(${dims.join(', ')})`
 }

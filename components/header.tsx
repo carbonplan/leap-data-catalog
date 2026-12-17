@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { wrapSx } from '@/components/styles'
+import { phone, wrapSx } from '@/components/styles'
 import { Logo } from '@/components/logo'
 import { Dimmer } from '@carbonplan/components'
 import Link from 'next/link'
@@ -31,7 +31,7 @@ export const Header = () => {
             alignItems: 'center',
             gap: '20px',
             fontSize: 1,
-            '@media (max-width: 600px)': { gap: '14px' },
+            [phone]: { gap: '14px' },
           }}
         >
           <Link href='/' sx={linkSx}>

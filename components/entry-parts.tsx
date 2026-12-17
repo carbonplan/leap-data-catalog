@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { plainListSx, specSx } from '@/components/styles'
+import { phone, plainListSx, specSx } from '@/components/styles'
 import { Feedstock } from '@/types/types'
 import { hasMap, memberName, memberSpec, SOURCES } from '@/utils/listing'
 import type { Entry } from '@/utils/listing'
@@ -56,10 +56,16 @@ export const badgeSx: ThemeUICSSObject = {
 }
 
 export const MapBadge = () => (
-  <span sx={{ ...badgeSx, borderColor: 'hinted', bg: 'hinted' }}>Map</span>
+  <span sx={{ ...badgeSx, borderColor: 'line', bg: 'hinted' }}>Map</span>
 )
 
-export const Badges = ({ entry }: { entry: Entry }) => {
+interface BadgesProps {
+  entry: Entry
+  /** In the list only; a dataset's own page leaves it out. */
+  labelFeatured?: boolean
+}
+
+export const Badges = ({ entry, labelFeatured }: BadgesProps) => {
   const { origin, provenance } = entry.items[0]
   // Other sources are named by who hosts the data, so every card says where it comes from.
   const source =
@@ -68,6 +74,18 @@ export const Badges = ({ entry }: { entry: Entry }) => {
       : (SOURCES[origin] ?? origin)
   return (
     <>
+      {labelFeatured && entry.items.some((f) => f.featured !== undefined) && (
+        <span
+          sx={{
+            ...badgeSx,
+            bg: 'text',
+            borderColor: 'text',
+            color: 'background',
+          }}
+        >
+          Featured
+        </span>
+      )}
       {source && (
         <span
           sx={{ ...badgeSx, borderColor: origin === 'leap' ? 'text' : 'line' }}
@@ -150,7 +168,8 @@ export const GroupMembers = ({
   <ul
     id={`group-${entry.items[0].slug}`}
     hidden={!open}
-    sx={{ ...plainListSx, mt: 2 }}
+    // Above the stretched link of the card or row, so each dataset can be clicked.
+    sx={{ ...plainListSx, position: 'relative', zIndex: 1, mt: 2 }}
   >
     {entry.items.map((f) => (
       <li
@@ -164,9 +183,8 @@ export const GroupMembers = ({
           borderColor: 'line',
           fontSize: '14.5px',
           ...(sideBySide && {
-            '@media (min-width: 601px)': {
-              gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.1fr)',
-            },
+            gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.1fr)',
+            [phone]: { gridTemplateColumns: 'minmax(0, 1fr)' },
           }),
         }}
       >

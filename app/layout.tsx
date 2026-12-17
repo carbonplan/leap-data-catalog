@@ -1,5 +1,6 @@
 import Providers from '@/app/providers'
 import PageCard from '@/components/layouts/page-card'
+import '@carbonplan/components/fonts.css'
 import { Metadata } from 'next'
 
 import { GoogleAnalytics } from '@next/third-parties/google'

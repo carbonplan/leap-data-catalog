@@ -2,6 +2,7 @@
 'use client'
 
 import { CodeBlock } from '@/components/code-block'
+import { CopyButton } from '@/components/copy-button'
 import { headingSx, wrapSx } from '@/components/styles'
 import { CATALOG_URL as url } from '@/utils/listing'
 import { ReactNode } from 'react'
@@ -50,7 +51,19 @@ export const AccessPage = () => (
         <a href='https://github.com/stac-utils/rustac-py'>rustac</a> or query it
         with SQL in DuckDB. No API key or account is needed.
       </p>
-      <code sx={{ fontSize: 1, overflowWrap: 'anywhere' }}>{url}</code>
+      <div
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: '4px 16px',
+        }}
+      >
+        <code sx={{ minWidth: 0, fontSize: 1, overflowWrap: 'anywhere' }}>
+          {url}
+        </code>
+        <CopyButton text={url} label='catalog URL' />
+      </div>
     </header>
 
     <Section title='Install'>

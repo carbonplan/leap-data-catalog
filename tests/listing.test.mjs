@@ -95,9 +95,9 @@ test('search ranks title over description over variables, then featured', () => 
     'ecmwf',
   ])
   assert.deepEqual(titles(all, ''), [
-    'desc',
-    'ecmwf',
     'gfs',
+    'ecmwf',
+    'desc',
     'OSTIA sea surface temperature',
   ])
 })
@@ -201,8 +201,9 @@ test('sorting', () => {
     'Undated',
   ])
   assert.equal(titles(all, '?sort=az')[0], 'A')
-  // featured are not repeated first, unless a search hides them above
-  assert.deepEqual(titles(all, '')[0], 'Control')
+  // featured lead the default sort; the rest keep LEAP before dynamical.org
+  assert.equal(titles(all, '')[0], 'Metaflux')
+  assert.equal(titles(all, '').at(-1), 'A')
   assert.equal(titles(all, '?q=t').at(0), 'Metaflux')
 })
 

@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { checkSx, labelSx } from '@/components/styles'
+import { checkSx, labelSx, narrow } from '@/components/styles'
 import { Feedstock } from '@/types/types'
 import { domainColor, facetCounts, facetLabel } from '@/utils/listing'
 import type { Facet, View } from '@/utils/listing'
@@ -21,7 +21,7 @@ interface FilterRailProps {
   id: string
   feedstocks: Feedstock[]
   view: View
-  /** Phones only; wider screens always show the rail. */
+  /** One-column screens only; wider screens always show the rail. */
   open: boolean
   onToggle: (facet: Facet, value: string) => void
 }
@@ -40,7 +40,7 @@ export const FilterRail: React.FC<FilterRailProps> = ({
       display: 'grid',
       alignContent: 'start',
       gap: 4,
-      '@media (max-width: 860px)': {
+      [narrow]: {
         display: open ? 'grid' : 'none',
         gridTemplateColumns: '1fr 1fr',
         p: 3,

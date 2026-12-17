@@ -6,26 +6,30 @@ import {
   GroupToggle,
   stretchSx,
 } from '@/components/entry-parts'
-import { headingSx, specSx } from '@/components/styles'
+import { headingSx, highlightSx, specSx } from '@/components/styles'
 import { entrySpec, entrySummary } from '@/utils/listing'
 import type { Entry } from '@/utils/listing'
 import { sizedPhoto } from '@/utils/thumbnail'
 import { useDark } from '@/utils/use-dark'
 import { Image } from 'theme-ui'
 
+const textSx = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '7px',
+  p: '14px',
+} as const
+
 interface FeedstockCardProps {
   entry: Entry
   open?: boolean
   onToggle?: () => void
-  /** Larger photo, no spec line or badges. */
-  featured?: boolean
 }
 
 export const FeedstockCard: React.FC<FeedstockCardProps> = ({
   entry,
   open = false,
   onToggle,
-  featured,
 }) => {
   const first = entry.items[0]
   const group = entry.items.length > 1 && onToggle
@@ -33,19 +37,25 @@ export const FeedstockCard: React.FC<FeedstockCardProps> = ({
   const spec = entrySpec(entry)
 
   return (
-    <li sx={{ minWidth: 0 }}>
+    <li
+      sx={{
+        ...highlightSx,
+        minWidth: 0,
+        border: '1px solid',
+        borderColor: 'line',
+      }}
+    >
       <div
         sx={{
           position: 'relative',
           display: 'flex',
           flexDirection: 'column',
-          gap: '7px',
         }}
       >
         <div
           sx={{
             position: 'relative',
-            height: featured ? 'clamp(120px, 21svh, 210px)' : 120,
+            height: 120,
             overflow: 'hidden',
             bg: 'hinted',
             '::after': first.thumbnailIsMap
@@ -67,7 +77,7 @@ export const FeedstockCard: React.FC<FeedstockCardProps> = ({
                 : sizedPhoto(first.thumbnail, 640)
             }
             alt=''
-            loading={featured ? 'eager' : 'lazy'}
+            loading='lazy'
             width={640}
             height={240}
             sx={{
@@ -79,36 +89,38 @@ export const FeedstockCard: React.FC<FeedstockCardProps> = ({
             }}
           />
         </div>
-        <h3 sx={{ ...headingSx, fontSize: 3, lineHeight: 1.2 }}>
-          {group ? (
-            entry.title
-          ) : (
-            <DatasetLink feedstock={first} sx={stretchSx}>
-              {entry.title}
-            </DatasetLink>
+        <div sx={textSx}>
+          <h3 sx={{ ...headingSx, fontSize: 3, lineHeight: 1.2 }}>
+            {group ? (
+              entry.title
+            ) : (
+              <DatasetLink feedstock={first} sx={stretchSx}>
+                {entry.title}
+              </DatasetLink>
+            )}
+          </h3>
+          <p sx={{ m: 0, fontSize: 1, lineHeight: 1.4, color: 'secondary' }}>
+            {entrySummary(entry)}
+          </p>
+          {spec && <p sx={specSx}>{spec}</p>}
+          <div sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+            <Badges entry={entry} labelFeatured />
+          </div>
+          {group && (
+            <GroupToggle
+              entry={entry}
+              open={open}
+              onToggle={onToggle}
+              sx={stretchSx}
+            />
           )}
-        </h3>
-        <p sx={{ m: 0, fontSize: 1, lineHeight: 1.4, color: 'secondary' }}>
-          {entrySummary(entry)}
-        </p>
-        {!featured && (
-          <>
-            {spec && <p sx={specSx}>{spec}</p>}
-            <div sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-              <Badges entry={entry} />
-            </div>
-          </>
-        )}
-        {group && (
-          <GroupToggle
-            entry={entry}
-            open={open}
-            onToggle={onToggle}
-            sx={stretchSx}
-          />
-        )}
+        </div>
       </div>
-      {group && <GroupMembers entry={entry} open={open} />}
+      {group && (
+        <div sx={{ px: '14px', pb: open ? '14px' : 0 }}>
+          <GroupMembers entry={entry} open={open} />
+        </div>
+      )}
     </li>
   )
 }

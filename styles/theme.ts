@@ -74,6 +74,8 @@ export const theme: Theme = {
       code: { fontFamily: 'mono' },
       letterSpacing: 'body',
       scrollBehavior: 'smooth',
+      // CarbonPlan's scrollbar colours, inherited by every scrolling box.
+      scrollbarColor: 'rgb(128, 128, 128, 0.5) transparent',
     },
     a: {
       color: 'text',

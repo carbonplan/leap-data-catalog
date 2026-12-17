@@ -1,7 +1,8 @@
 /** @jsxImportSource theme-ui */
 'use client'
 
-import { controlSx, headingSx, wrapSx } from '@/components/styles'
+import { buttonSx, headingSx, wrapSx } from '@/components/styles'
+import { Button } from '@carbonplan/components'
 import { useEffect } from 'react'
 
 export default function Error({
@@ -29,9 +30,9 @@ export default function Error({
       <p sx={{ m: 0, fontSize: 2 }}>
         The catalog may be briefly unavailable. Try again in a moment.
       </p>
-      <button type='button' onClick={() => retry()} sx={controlSx}>
+      <Button type='button' onClick={() => retry()} sx={buttonSx}>
         Try again
-      </button>
+      </Button>
     </div>
   )
 }

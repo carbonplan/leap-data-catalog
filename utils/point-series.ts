@@ -94,13 +94,15 @@ export const anomaly = (labels: string[], values: number[]): number[] => {
 export const hasDates = (labels: string[]) =>
   labels.length > 0 && /^\d{4}-\d{2}-\d{2}/.test(labels[0])
 
-/** CSV of one row per label and one column per series; NaN is left empty. */
+/** CSV of one row per label and one column per series, after a `#` line per note; NaN is left empty. */
 export const toCsv = (
   header: string[],
   labels: string[],
   columns: number[][],
+  notes: string[] = [],
 ) =>
   [
+    ...notes.map((n) => `# ${n.replace(/\s+/g, ' ')}`),
     header.join(','),
     ...labels.map((l, i) =>
       [l, ...columns.map((c) => (Number.isFinite(c[i]) ? c[i] : ''))].join(','),

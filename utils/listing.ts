@@ -27,7 +27,7 @@ export const SOURCES: Record<string, string> = {
   external: 'Other',
 }
 export const SORTS = {
-  featured: 'LEAP first',
+  featured: 'Featured',
   az: 'A–Z',
   longest: 'Longest record',
 } as const
@@ -291,13 +291,13 @@ const sorters: Record<Sort, (view: View) => (a: Entry, b: Entry) => number> = {
   az: () => compareTitles,
   longest: () => (a, b) => duration(b) - duration(a) || compareTitles(a, b),
   featured: (view) => {
-    // Featured datasets lead only in a search; the home page already shows them above the list.
-    // Otherwise LEAP, then other, then dynamical.org; inside each, map first, then data-map thumbnail.
+    // Featured datasets lead, in the order of catalog/featured.yaml.
+    // Then LEAP, then other, then dynamical.org; inside each, map first, then data-map thumbnail.
     const rank = ({ items }: Entry) =>
       Math.min(
         ...items.map(
           (f) =>
-            (isSearching(view) ? f.featured : undefined) ??
+            f.featured ??
             1e6 +
               4 * ['leap', 'external', 'dynamical'].indexOf(f.origin) +
               (hasMap(f) ? 0 : 2) +

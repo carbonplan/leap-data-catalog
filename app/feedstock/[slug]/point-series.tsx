@@ -1,7 +1,8 @@
 /** @jsxImportSource theme-ui */
 'use client'
 import { CodeBlock } from '@/components/code-block'
-import { chipSx, controlSx, labelSx, pressedSx } from '@/components/styles'
+import { buttonSx, labelSx } from '@/components/styles'
+import { ToggleTag } from '@/components/toggle-tag'
 import { fillValue } from '@/utils/map'
 import {
   anomaly,
@@ -17,11 +18,14 @@ import {
   readsPerPoint,
   toCsv,
 } from '@/utils/point-series'
+import { pyCall } from '@/utils/snippet'
 import {
   arraysFromStore,
   coordLabels,
   type ArrayMeta,
 } from '@/utils/store-schema'
+import { Button } from '@carbonplan/components'
+import { Down } from '@carbonplan/icons'
 import type { IcechunkStore } from 'icechunk-js'
 import { useEffect, useState } from 'react'
 
@@ -123,7 +127,6 @@ interface Series {
   lat: number
   lon: number
   dims: ReturnType<typeof axes>
-  reads: number
 }
 
 async function loadSeries(
@@ -134,7 +137,7 @@ async function loadSeries(
   init?: string,
 ): Promise<Series> {
   const zarr = await import('zarrita')
-  const { store, reader, arrays } = await source(url)
+  const { reader, arrays } = await source(url)
   const a = arrays.find((v) => v.name === variable)
   if (!a) throw new Error(`no ${variable} in the time-series store`)
   const dims = axes(a)
@@ -184,10 +187,6 @@ async function loadSeries(
     lat: Number(lats[iy]),
     lon: Number(lons[ix]),
     dims,
-    reads: readsPerPoint(
-      store.getMetadata(`/${a.path}`) as any,
-      seriesAxes(a, dims),
-    ),
   }
 }
 
@@ -196,9 +195,13 @@ const round = (x: number) => String(Math.round(x * 1000) / 1000)
 const snippet = (variable: string, s: Series, mode: Mode) => {
   const { lat, lon, time, init } = s.dims
   const by = `point.groupby('${time}.month')`
-  const at = init ? `${init}='${s.init}', ` : ''
   return [
-    `point = ts['${variable}'].sel(${at}${lat}=${round(s.lat)}, ${lon}=${round(s.lon)}, method='nearest')`,
+    pyCall(`point = ts['${variable}'].sel`, [
+      ...(init ? [`${init}='${s.init}'`] : []),
+      `${lat}=${round(s.lat)}`,
+      `${lon}=${round(s.lon)}`,
+      "method='nearest'",
+    ]),
     s.members
       ? `point.plot.line(x='${time}', add_legend=False)`
       : mode === 'cycle'
@@ -353,6 +356,8 @@ interface PointSeriesProps {
   /** The map's init time, for forecasts: the series runs along lead time from it. */
   init?: string
   units?: string
+  /** Where the data is from, one line each, for the top of the CSV. */
+  about?: string[]
   /** Index of the map's time step, drawn as a cursor. */
   cursor?: number
   /** Moves the map to a time step clicked on the chart. */
@@ -367,6 +372,7 @@ export const PointSeries = ({
   lon,
   init,
   units,
+  about = [],
   cursor,
   onSeek,
 }: PointSeriesProps) => {
@@ -433,6 +439,14 @@ export const PointSeries = ({
       ],
       series.labels,
       members ?? [series.values],
+      [
+        ...about,
+        `Variable: ${variable}${units ? ` (${units})` : ''}`,
+        `Grid cell: ${round(series.lat)}, ${round(series.lon)} (latitude, longitude)`,
+        ...(series.init ? [`Initialized: ${series.init}`] : []),
+        `Downloaded: ${new Date().toISOString().slice(0, 10)}`,
+        "Read with: pandas.read_csv(path, comment='#')",
+      ],
     )
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
@@ -453,34 +467,36 @@ export const PointSeries = ({
         sx={{
           display: 'flex',
           flexWrap: 'wrap',
-          gap: 2,
+          gap: '0 16px',
           alignItems: 'center',
-          justifyContent: 'space-between',
         }}
       >
-        <span sx={labelSx}>
-          {series.init && `Init ${series.init} · `}
-          {series.labels[0]} to {series.labels.at(-1)}
-          {series.members &&
-            ` · ${series.members.length} members, mean in bold`}
-          {units ? ` · ${units}` : ''} · {series.reads}{' '}
-          {series.reads === 1 ? 'request' : 'requests'}
-        </span>
         {dated && (
-          <div sx={{ display: 'flex', gap: 2 }}>
+          <div sx={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px' }}>
             {(Object.keys(MODES) as Mode[]).map((m) => (
-              <button
+              <ToggleTag
                 key={m}
-                type='button'
-                aria-pressed={mode === m}
+                pressed={mode === m}
                 onClick={() => setMode(m)}
-                sx={{ ...chipSx, ...(mode === m && pressedSx) }}
               >
                 {MODES[m]}
-              </button>
+              </ToggleTag>
             ))}
           </div>
         )}
+        {series.members && (
+          <span sx={{ fontSize: 0, color: 'secondary' }}>
+            {series.members.length} members, mean in bold
+          </span>
+        )}
+        <Button
+          type='button'
+          onClick={download}
+          suffix={<Down />}
+          sx={{ ...buttonSx, ml: 'auto' }}
+        >
+          Download CSV
+        </Button>
       </div>
       <Chart
         ys={ys}
@@ -491,14 +507,17 @@ export const PointSeries = ({
         onSeek={mode === 'cycle' ? undefined : onSeek}
         label={`${MODES[mode]} of ${variable} at ${round(series.lat)}, ${round(series.lon)}`}
       />
-      <CodeBlock code={snippet(variable, series, mode)} />
-      <button
-        type='button'
-        onClick={download}
-        sx={{ ...controlSx, justifySelf: 'start' }}
+      <div
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 1fr)',
+          gap: 1,
+          mt: 4,
+        }}
       >
-        Download CSV
-      </button>
+        <span sx={labelSx}>Load this time series in xarray</span>
+        <CodeBlock code={snippet(variable, series, mode)} />
+      </div>
     </div>
   )
 }

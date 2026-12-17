@@ -69,6 +69,10 @@ test('csv leaves missing values empty', () => {
     toCsv(['lead_time', 'm0', 'm1'], ['+0 h'], [[1], [2]]),
     'lead_time,m0,m1\n+0 h,1,2\n',
   )
+  assert.equal(
+    toCsv(['t', 'v'], ['a'], [[1]], ['Dataset: x', 'Cite: a\nb']),
+    '# Dataset: x\n# Cite: a b\nt,v\na,1\n',
+  )
 })
 
 test('forecast reads count lead time and member chunks', () => {

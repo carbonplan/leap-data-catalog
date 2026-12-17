@@ -2,49 +2,61 @@
 'use client'
 
 import { CodeBlock } from '@/components/code-block'
-import { Badges, badgeSx, MapBadge } from '@/components/entry-parts'
+import { Collapsible } from '@/components/collapsible'
+import { Badges, badgeSx } from '@/components/entry-parts'
 import {
-  controlSx,
   headingSx,
   labelSx,
-  plainListSx,
-  specSx,
+  narrow,
+  selectInnerSx,
+  selectSx,
   wrapSx,
 } from '@/components/styles'
-import { FeedstockDetail, Link as DataLink } from '@/types/types'
+import { ExternalLink } from '@/components/external-link'
+import { FeedstockDetail, Store } from '@/types/types'
 import { inlineParts } from '@/utils/inline'
-import {
-  facetLabel,
-  hasMap,
-  mappedCopy,
-  nativeCopy,
-  memberName,
-  memberSpec,
-} from '@/utils/listing'
+import { facetLabel, hasMap, mappedCopy, nativeCopy } from '@/utils/listing'
+import { shapeLine } from '@/utils/cube'
+import { SITE } from '@/utils/json-ld'
 import { openSnippet, viewSnippet, type MapView } from '@/utils/snippet'
 import { openedFromList } from '@/utils/use-view'
+import { Select } from '@carbonplan/components'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ReactNode, useDeferredValue, useState } from 'react'
 import { DataViewer } from './data-viewer'
-import { ExternalLink, Facts, licenseOf } from './facts'
+import { Facts } from './facts'
 import { Variables } from './variables'
 
-const listSx = {
-  ...plainListSx,
-  display: 'grid',
-  gap: '7px',
-  fontSize: '14.5px',
+interface CodeTabProps {
+  pressed: boolean
+  onClick: () => void
+  children: ReactNode
 }
-const citeSx = {
-  m: 0,
-  px: 3,
-  py: '14px',
-  bg: 'hinted',
-  fontSize: '14.5px',
-  lineHeight: 1.4,
-  overflowWrap: 'anywhere',
-} as const
+
+// Joined to the code block below: the open tab has its fill.
+const CodeTab = ({ pressed, onClick, children }: CodeTabProps) => (
+  <button
+    type='button'
+    aria-pressed={pressed}
+    onClick={onClick}
+    sx={{
+      ...labelSx,
+      px: 3,
+      py: '10px',
+      border: '1px solid',
+      borderColor: pressed ? 'hinted' : 'line',
+      borderBottom: 0,
+      bg: pressed ? 'hinted' : 'background',
+      color: pressed ? 'text' : 'secondary',
+      boxShadow: pressed ? 'inset 0 2px 0 var(--theme-ui-colors-text)' : 'none',
+      cursor: 'pointer',
+      ':hover': { color: 'text' },
+    }}
+  >
+    {children}
+  </button>
+)
 
 const Section = ({
   title,
@@ -74,15 +86,17 @@ const withMarkdown = (text: string) =>
     ),
   )
 
-const LinkList = ({ links }: { links: DataLink[] }) => (
-  <ul sx={listSx}>
-    {links.map((l) => (
-      <li key={l.url}>
-        <ExternalLink href={l.url}>{l.label}</ExternalLink>
-      </li>
-    ))}
-  </ul>
-)
+const sourceLines = (feedstock: FeedstockDetail, store: Store) => {
+  const { title, slug, provenance, attribution, citations } = feedstock
+  return [
+    `Dataset: ${title}`,
+    `Page: ${SITE}/feedstock/${slug}`,
+    `Store: ${store.nativeUrl}${store.group ? ` (group ${store.group})` : ''}`,
+    `License: ${provenance.license || 'Not stated'}`,
+    ...(attribution ? [`Cite: ${attribution}`] : []),
+    ...citations.map((c) => `Cite: ${c.url}`),
+  ]
+}
 
 // Returns to the list as it was left; a plain link when the page was opened directly.
 const ListLink = () => {
@@ -104,9 +118,10 @@ const ListLink = () => {
 }
 
 export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
-  const { stores, related, citations, examples } = feedstock
+  const { stores, related } = feedstock
   const [storeId, setStoreId] = useState('')
   const [view, setView] = useState<MapView>()
+  const [forSeries, setForSeries] = useState(false)
   // Playback updates the view each frame; the snippet may lag a frame rather than hold up the map.
   const shownView = useDeferredValue(view)
   // Time-series stores are opened in the snippet of their web store, not picked on their own.
@@ -172,17 +187,36 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
           borderTop: '1px solid',
           borderColor: 'text',
           pt: '28px',
-          '@media (max-width: 940px)': {
+          [narrow]: {
             gridTemplateColumns: 'minmax(0, 1fr)',
             gap: '38px',
           },
         }}
       >
+        {/* First in the page, so one-column screens show it above the content. */}
+        <aside
+          aria-label='Dataset info'
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: 'minmax(0, 1fr)',
+            gridColumn: 2,
+            gridRow: 1,
+            [narrow]: { gridColumn: 1 },
+          }}
+        >
+          <Collapsible title='Dataset info' narrowOnly>
+            <Facts feedstock={feedstock} />
+          </Collapsible>
+        </aside>
+
         <div
           sx={{
             display: 'grid',
             gridTemplateColumns: 'minmax(0, 1fr)',
             gap: '38px',
+            gridColumn: 1,
+            gridRow: 1,
+            [narrow]: { gridRow: 2 },
           }}
         >
           <Section title='Open this dataset'>
@@ -195,21 +229,50 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                 }}
               >
                 <span sx={labelSx}>Store</span>
-                <select
+                <Select
+                  size='xs'
                   value={store.id}
                   onChange={(e) => pickStore(e.target.value)}
-                  sx={{ ...controlSx, justifySelf: 'start', maxWidth: '100%' }}
+                  sx={selectSx}
+                  sxSelect={selectInnerSx}
                 >
                   {picks.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
-            <CodeBlock code={openSnippet(store, timeseries)} />
-            {examples.length > 0 && <LinkList links={examples} />}
+            <div>
+              {timeseries && (
+                <div
+                  role='group'
+                  aria-label='Store layout'
+                  sx={{ display: 'flex' }}
+                >
+                  <CodeTab
+                    pressed={!forSeries}
+                    onClick={() => setForSeries(false)}
+                  >
+                    For maps
+                  </CodeTab>
+                  <CodeTab
+                    pressed={forSeries}
+                    onClick={() => setForSeries(true)}
+                  >
+                    For time series
+                  </CodeTab>
+                </div>
+              )}
+              <CodeBlock
+                code={
+                  timeseries && forSeries
+                    ? openSnippet(timeseries, 'ts')
+                    : openSnippet(store)
+                }
+              />
+            </div>
           </Section>
 
           {store.viewer && (
@@ -224,6 +287,7 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                 variables={feedstock.cubes[store.id]?.['cube:variables']}
                 onView={setView}
                 timeseries={timeseries?.url}
+                about={timeseries && sourceLines(feedstock, timeseries)}
                 seriesStore={
                   seriesPick && {
                     name: seriesPick.name ?? seriesPick.id,
@@ -240,7 +304,7 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                     mt: 3,
                   }}
                 >
-                  <span sx={labelSx}>Load what the map shows</span>
+                  <span sx={labelSx}>Load this map view in xarray</span>
                   <CodeBlock code={viewSnippet(shownView)} />
                 </div>
               )}
@@ -272,46 +336,13 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
             </p>
           </Section>
 
-          <Section title='Dimensions and variables'>
+          <Collapsible
+            title='Dimensions and variables'
+            closedNote={shapeLine(feedstock.cubes[store.id])}
+          >
             <Variables key={store.id} cube={feedstock.cubes[store.id]} />
-          </Section>
-
-          <Section title='License and citation'>
-            <p sx={{ m: 0, fontSize: 2 }}>{licenseOf(feedstock)}</p>
-            {feedstock.attribution && (
-              <p sx={citeSx}>{feedstock.attribution}</p>
-            )}
-            {citations.length > 0 && (
-              <div sx={citeSx}>
-                <p sx={{ m: 0, mb: 2 }}>If you use this dataset, cite:</p>
-                <LinkList links={citations} />
-              </div>
-            )}
-            {!feedstock.attribution && citations.length === 0 && (
-              <p sx={citeSx}>No citation found for this dataset.</p>
-            )}
-          </Section>
-
-          {related.length > 0 && (
-            <Section title={`Other ${feedstock.modelName} datasets`}>
-              <ul sx={listSx}>
-                {related.map((f) => (
-                  <li key={f.slug}>
-                    <Link href={`/feedstock/${f.slug}`} sx={{ color: 'text' }}>
-                      {memberName(f)}
-                    </Link>{' '}
-                    <span sx={specSx}>{memberSpec(f)}</span>{' '}
-                    {hasMap(f) && <MapBadge />}
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          )}
+          </Collapsible>
         </div>
-
-        <aside aria-label='Facts'>
-          <Facts feedstock={feedstock} />
-        </aside>
       </div>
     </div>
   )

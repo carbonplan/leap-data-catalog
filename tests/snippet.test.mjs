@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { openSnippet, viewSnippet } from '../utils/snippet.ts'
+import * as snippets from '../utils/snippet.ts'
+
+const { pyCall, viewSnippet } = snippets
+// Calls joined back on one line, so the tests below do not depend on where they break.
+const oneLine = (code) =>
+  code
+    .replace(/\(\n +/g, '(')
+    .replace(/,\n\)/g, ')')
+    .replace(/,\n +(?=[a-z_]+=)/g, ', ')
+const openSnippet = (...args) => oneLine(snippets.openSnippet(...args))
 
 const OSN = 'https://nyu1.osn.mghpcc.org'
 const osn = (key, extra) => ({
@@ -25,11 +34,11 @@ test('zarr opens through obstore with options per host and an explicit zarr_form
   )
   assert.match(
     osnSnip,
-    /open_zarr\(ObjectStore\(store, read_only=True\), zarr_format=3\)/,
+    /open_zarr\(ObjectStore\(store, read_only=True\), zarr_format=3, chunks='auto'\)/,
   )
   assert.match(
     zarr('https://b.s3.us-west-2.amazonaws.com/a.zarr', 's3://b/a.zarr', 2),
-    /from_url\('s3:\/\/b\/a\.zarr', region='us-west-2', skip_signature=True\)[\s\S]*zarr_format=2\)/,
+    /from_url\('s3:\/\/b\/a\.zarr', region='us-west-2', skip_signature=True\)[\s\S]*zarr_format=2, chunks='auto'\)/,
   )
   const gcs = zarr('https://storage.googleapis.com/cmip6/a', 'gs://cmip6/a')
   assert.match(gcs, /from_url\('gs:\/\/cmip6\/a', skip_signature=True\)/)
@@ -61,7 +70,7 @@ test('icechunk uses an endpoint on OSN, a region on AWS, http when https-only', 
 test('group and virtual', () => {
   assert.match(
     openSnippet(osn('c', { group: 'climatology/monthly' })),
-    /session\.store, group='climatology\/monthly'\)/,
+    /session = repo\.readonly_session\('main'\)\nds = xr\.open_zarr\(session\.store, group='climatology\/monthly', chunks='auto'\)/,
   )
   assert.doesNotMatch(openSnippet(osn('c')), /authorize_virtual|group=/)
   const v = openSnippet(
@@ -77,38 +86,33 @@ test('group and virtual', () => {
   )
   assert.doesNotMatch(v, /fetch_config/)
   // GRIB stores (NOAA, ECMWF buckets) need gribberish; NetCDF and Zarr ones do not.
-  assert.match(v, /^# pip install icechunk gribberish /)
+  assert.match(v, /^# pip install -U icechunk gribberish /)
   assert.match(
     openSnippet(
       osn('c', { virtual: true, containers: ['s3://noaa-hrrr-bdp-pds/'] }),
     ),
-    /^# pip install icechunk gribberish /,
+    /^# pip install -U icechunk gribberish /,
   )
   const nc = openSnippet(
     osn('c', { virtual: true, containers: ['s3://leap-pangeo-pipeline/'] }),
   )
   assert.doesNotMatch(nc, /gribberish/)
+  assert.match(
+    nc,
+    /credentials\(\{'s3:\/\/leap-pangeo-pipeline\/': icechunk\.s3_anonymous_credentials\(\)\}\)\n/,
+  )
 })
 
-test('pyramid level 0, with its time-series store', () => {
-  const s = openSnippet(
-    osn('arco/ostia.icechunk', { group: '0', pyramid: true }),
-    osn('arco/ostia-timeseries.icechunk', { timeseries: true }),
-  )
-  assert.match(
-    s,
-    /full-resolution level[^\n]*\nds = xr\.open_zarr\(session\.store, group='0'\)/,
-  )
-  assert.match(s, /# Chunked for maps/)
-  assert.match(
-    s,
-    /ts_repo = icechunk\.Repository\.open\(icechunk\.s3_storage\(bucket='leap-pangeo-pipeline', prefix='arco\/ostia-timeseries\.icechunk'/,
-  )
-  assert.match(
-    s,
-    /ts = xr\.open_zarr\(ts_repo\.readonly_session\('main'\)\.store\)/,
-  )
-  assert.doesNotMatch(openSnippet(osn('c')), /ts_repo|pyramid|Chunked for maps/)
+test('a time-series store opens as ts, so both stores can be open at once', () => {
+  const store = osn('arco/ostia-timeseries.icechunk', { timeseries: true })
+  assert.match(openSnippet(store, 'ts'), /\nts = xr\.open_zarr\(/)
+  assert.match(openSnippet(store), /\nds = xr\.open_zarr\(/)
+})
+
+test('long calls have one argument per line', () => {
+  assert.equal(pyCall('f', ['a=1', 'b=2']), 'f(a=1, b=2)')
+  const long = `prefix='${'x'.repeat(70)}'`
+  assert.equal(pyCall('f', [long, 'b=2']), `f(\n    ${long},\n    b=2,\n)`)
 })
 
 test('every snippet starts with an install line that includes cftime', () => {
@@ -119,8 +123,8 @@ test('every snippet starts with an install line that includes cftime', () => {
     nativeUrl: 'gs://cmip6/a',
     format: 'zarr',
   })
-  assert.match(ice, /^# pip install icechunk xarray zarr dask cftime\n/)
-  assert.match(zarr, /^# pip install obstore xarray zarr dask cftime\n/)
+  assert.match(ice, /^# pip install -U icechunk xarray zarr dask cftime\n/)
+  assert.match(zarr, /^# pip install -U obstore xarray zarr dask cftime\n/)
 })
 
 test('view snippet selects the shown step and clips to the visible area', () => {
@@ -133,28 +137,38 @@ test('view snippet selects the shown step and clips to the visible area', () => 
   }
   assert.equal(
     viewSnippet({ ...view, bounds: [-200, -95, 200, 95] }),
-    "da = ds['analysed_sst'].isel(time=54)  # 2019-07-01",
+    "# 2019-07-01\nda = ds['analysed_sst'].isel(time=54)",
   )
   // A whole-world map reports a hair under 360 degrees of longitude.
   assert.equal(
     viewSnippet({ ...view, bounds: [-179.9999, -95, 179.9999, 95] }),
-    "da = ds['analysed_sst'].isel(time=54)  # 2019-07-01",
+    "# 2019-07-01\nda = ds['analysed_sst'].isel(time=54)",
   )
-  const box = viewSnippet({ ...view, bounds: [-80.123, 30, -60, 50.456] })
-  assert.match(box, /\(da\.lat >= 30\) & \(da\.lat <= 50\.46\)/)
-  assert.match(
-    box,
-    /\(\(da\.lon % 360 >= 279\.88\) & \(da\.lon % 360 <= 300\)\)/,
-  )
-  // In 0..360 terms a box across the antimeridian is one range; one across the prime meridian wraps.
-  assert.match(
-    viewSnippet({ ...view, bounds: [170, -10, 190, 10] }),
-    /\(\(da\.lon % 360 >= 170\) & \(da\.lon % 360 <= 190\)\)/,
-  )
-  assert.match(
-    viewSnippet({ ...view, bounds: [-10, -10, 10, 10] }),
-    /\(\(da\.lon % 360 >= 350\) \| \(da\.lon % 360 <= 10\)\)/,
-  )
+  const area = (bounds, lonMax) =>
+    oneLine(viewSnippet({ ...view, bounds, lonMax }))
+      .split('\n')
+      .slice(2)
+  const atlantic = [-80.123, 30, -60, 50.456]
+  assert.deepEqual(area(atlantic, 179.75), [
+    "da = da.sortby('lat').sel(lat=slice(30, 50.46), lon=slice(-80.12, -60))",
+  ])
+  assert.deepEqual(area(atlantic, 359.5), [
+    "da = da.sortby('lat').sel(lat=slice(30, 50.46), lon=slice(279.88, 300))",
+  ])
+  // A view over the edge of the store's longitudes is two ranges: the antimeridian or the prime meridian.
+  assert.deepEqual(area([170, -90, 190, 90], 179.75), [
+    'da = da.where((da.lon >= 170) | (da.lon <= -170), drop=True)',
+  ])
+  assert.deepEqual(area([-10, -90, 10, 90], 359.5), [
+    'da = da.where((da.lon >= 350) | (da.lon <= 10), drop=True)',
+  ])
+  assert.deepEqual(area([0, -90, 180, 90], 179.75), [
+    "da = da.sortby('lat').sel(lon=slice(0, 180))",
+  ])
+  // No known longitudes: latitude only.
+  assert.deepEqual(area(atlantic), [
+    "da = da.sortby('lat').sel(lat=slice(30, 50.46))",
+  ])
   // Projected grids get no area filter; no labels, no comment.
   assert.equal(
     viewSnippet({ variable: 'sm', sel: { time: 0 }, labels: {} }),

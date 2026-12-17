@@ -1,6 +1,12 @@
 /** @jsxImportSource theme-ui */
 'use client'
-import { chipSx, controlSx, pressedSx } from '@/components/styles'
+import {
+  buttonSx,
+  headingSx,
+  selectInnerSx,
+  selectSx,
+} from '@/components/styles'
+import { ToggleTag } from '@/components/toggle-tag'
 import { theme } from '@/styles/theme'
 import { Cube, Feedstock } from '@/types/types'
 import { framesAhead, latestOnly } from '@/utils/frames'
@@ -22,10 +28,11 @@ import {
   type ArrayMeta,
 } from '@/utils/store-schema'
 import { useDark } from '@/utils/use-dark'
-import { Colorbar } from '@carbonplan/components'
+import { Button, Colorbar, Select } from '@carbonplan/components'
+import { Right, X as Close } from '@carbonplan/icons'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Box, Button, Flex, Slider, Text } from 'theme-ui'
+import { Box, Flex, Slider, Text } from 'theme-ui'
 import { PointSeries, seriesStatus, type SeriesStatus } from './point-series'
 
 const LAT = new Set(['lat', 'latitude', 'ylat'])
@@ -57,16 +64,30 @@ function defaultClim(v: ArrayMeta): [number, number] {
   return [0, 1]
 }
 
-// The picked cell: a ring in the text colour with a background halo, readable on any colormap in either mode.
-const ring = () => {
+const boxSx = {
+  px: '10px',
+  bg: 'background',
+  border: '1px solid',
+  borderColor: 'line',
+} as const
+const overlaySx = { ...boxSx, position: 'absolute' } as const
+const readoutSx = { ...boxSx, py: 1, fontSize: 0 } as const
+
+const variableOption = (v: ArrayMeta) => (
+  <option key={v.path} value={v.path}>
+    {v.name}
+  </option>
+)
+
+// The picked cell: a solid dot like the handle of CarbonPlan's map region picker, with a thin background edge to show on any colormap.
+const dot = () => {
   const el = document.createElement('div')
   Object.assign(el.style, {
-    width: '16px',
-    height: '16px',
+    width: '12px',
+    height: '12px',
     borderRadius: '50%',
-    border: '2px solid var(--theme-ui-colors-text, #1b1e23)',
-    boxShadow:
-      '0 0 0 2px var(--theme-ui-colors-background, #fff), inset 0 0 0 2px var(--theme-ui-colors-background, #fff)',
+    background: 'var(--theme-ui-colors-text, #1b1e23)',
+    boxShadow: '0 0 0 1.5px var(--theme-ui-colors-background, #fff)',
     pointerEvents: 'none',
   })
   return el
@@ -89,6 +110,8 @@ const MAX_AHEAD_CELLS = 16_000_000
 // Warmed frames remembered, so that reading ahead does not repeat the last steps' reads.
 const MAX_WARMED = 16
 const PLAY_INTERVAL_MS = 200
+// A wait shorter than this is not announced: a cached frame takes a moment too, and the message would flash at every step.
+const LOADING_DELAY_MS = 400
 
 const gridCells = (v: ArrayMeta) =>
   v.dims.reduce((n, d, i) => (isSpatial(d) ? n * v.shape[i] : n), 1)
@@ -128,6 +151,7 @@ const dryMask = (band: string) =>
     : undefined
 
 // Natural Earth 50m polygons drawn over the data in the background colour, loaded on first use.
+// The ocean is cut into pieces without holes: MapLibre fills one polygon with 1,400 islands in it wrongly.
 const MASKS = {
   land: '/land-50m.geojson',
   ocean: '/ocean-50m.geojson',
@@ -165,6 +189,12 @@ const registerGrib = (registry: Map<string, () => Promise<unknown>>) =>
     }
   })
 
+interface Cell {
+  v: number
+  lng: number
+  lat: number
+}
+
 interface ZarrMapViewerProps {
   url: string
   virtual?: boolean
@@ -180,6 +210,8 @@ interface ZarrMapViewerProps {
   /** URL of the same data chunked along time, for the series at a picked point. */
   timeseries?: string
   /** Another store of this dataset that has a time-series copy, offered when this one has none. */
+  /** Where the data is from, for the top of a CSV download. */
+  about?: string[]
   seriesStore?: { name: string; open: () => void }
 }
 
@@ -192,6 +224,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   variables,
   onView,
   timeseries,
+  about,
   seriesStore,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -202,6 +235,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const bg = BG[useDark() ? 'dark' : 'light']
   const bgRef = useRef(bg)
   const layerClassRef = useRef<any>(null)
+  const proj4Ref = useRef<any>(null)
   // A pyramid's levels are groups 0..N; the layer takes the bare variable name and picks the level per zoom.
   const pyramidRef = useRef(false)
   // Colour ranges precomputed at migration (2/98 percentiles), in the root's `zarr-layer` attrs.
@@ -213,6 +247,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const [arrays, setArrays] = useState<ArrayMeta[]>([])
   const [error, setError] = useState<string | null>(null)
   const [status, setStatus] = useState('Loading...')
+  const [slow, setSlow] = useState(false)
   const [mapReady, setMapReady] = useState(false)
   const [storeReady, setStoreReady] = useState(false)
   const [variable, setVariable] = useState('')
@@ -231,31 +266,24 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const [mask, setMask] = useState<Mask | null>(defaultMask ?? null)
   const [labels, setLabels] = useState<Record<string, string[]>>({})
   const [bounds, setBounds] = useState<MapView['bounds']>()
-  // Hover shows the value under the pointer; a click picks a cell, whose series loads only when asked for.
+  // Hover shows the value under the pointer; a click picks a cell and loads its series.
   const [hover, setHover] = useState<{
-    x: number
-    y: number
     lng: number
     lat: number
     v: number
-    /** How far across the map the pointer is, 0 to 1. */
-    across: number
   } | null>(null)
   const [pick, setPick] = useState<{ lng: number; lat: number } | null>(null)
-  const [pickValue, setPickValue] = useState<number>()
-  const [seriesOpen, setSeriesOpen] = useState(false)
+  // The picked grid cell: its centre and its value at the time step on the map.
+  const [cell, setCell] = useState<Cell>()
   const [seriesByVar, setSeriesByVar] = useState<Record<string, SeriesStatus>>(
     {},
   )
-  // Clicks open the time series unless turned off; a ref, for the click handler bound once at map load.
-  const [autoSeries, setAutoSeries] = useState(true)
-  const autoSeriesRef = useRef(true)
   const queryRef = useRef<
     | ((
         lng: number,
         lat: number,
         finest?: boolean,
-      ) => Promise<number | undefined>)
+      ) => Promise<Cell | undefined>)
     | null
   >(null)
   const markerRef = useRef<any>(null)
@@ -270,7 +298,6 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   // the one their native time-series store is sure to hold too.
   const selectVariable = useCallback((v: ArrayMeta) => {
     setVariable(v.path)
-    setSeriesOpen(false)
     climTouched.current = false
     setPlaying(null)
     setClim(
@@ -350,27 +377,25 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         map.on('moveend', readBounds)
 
         // Hover queries run one at a time; only the newest pointer position waits.
-        let next: { x: number; y: number; lng: number; lat: number } | null =
-          null
+        let next: { lng: number; lat: number } | null = null
         let busy = false
         let inside = false
         map.on('mousemove', (e: any) => {
           inside = true
-          next = { ...e.point, ...e.lngLat }
+          next = { lng: e.lngLat.lng, lat: e.lngLat.lat }
           if (busy) return
           busy = true
           void (async () => {
             while (next) {
               const at = next
               next = null
-              const v = await queryRef
-                .current?.(at.lng, at.lat)
-                .catch(() => undefined)
+              const v = (
+                await queryRef.current?.(at.lng, at.lat).catch(() => undefined)
+              )?.v
               if (cancelled) return
-              const across = at.x / map.getContainer().clientWidth
               setHover(
                 inside && v !== undefined && Number.isFinite(v)
-                  ? { ...at, v, across }
+                  ? { ...at, v }
                   : null,
               )
             }
@@ -385,10 +410,10 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         map.on('click', (e: any) => {
           const { lng, lat } = e.lngLat
           markerRef.current?.remove()
-          markerRef.current = new maplibregl.Marker({ element: ring() })
+          markerRef.current = new maplibregl.Marker({ element: dot() })
             .setLngLat([lng, lat])
             .addTo(map)
-          setSeriesOpen(autoSeriesRef.current)
+          setCell(undefined)
           setPick({ lng, lat })
         })
 
@@ -411,6 +436,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         if (cancelled) return
         storeRef.current = withFillValues(store)
         layerClassRef.current = ZarrLayer
+        proj4Ref.current = proj4.default
         // A pyramid's level group ('0') has no hints of its own: they sit on the root.
         const hints = (path: string) =>
           (store.getMetadata(path) as any)?.attributes?.['zarr-layer']
@@ -441,7 +467,9 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         // Dimensions without a readable coordinate keep their index.
         const used = new Set(found.filter(renderable).flatMap((v) => v.dims))
         for (const coord of found) {
-          if (!used.has(coord.name) || isSpatial(coord.name)) continue
+          // Longitudes are read for the snippet: whether they run -180 to 180 or 0 to 360.
+          if (!used.has(coord.name)) continue
+          if (isSpatial(coord.name) && !LON.has(coord.name)) continue
           if (coord.dims.length !== 1 || coord.dims[0] !== coord.name) continue
           coordLabels(store, coord)
             .then((l) => {
@@ -483,7 +511,11 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
       if (map.getLayer('zarr')) map.removeLayer('zarr')
       const layer = new layerClassRef.current({
         id: 'zarr',
-        store: group ? rootedAt(storeRef.current, group) : storeRef.current,
+        // A pyramid is opened at its root, where the layer finds its levels, even when the catalog names group 0.
+        store:
+          group && !pyramidRef.current
+            ? rootedAt(storeRef.current, group)
+            : storeRef.current,
         variable: layerVar,
         zarrVersion: 3,
         colormap: colormapFor(current.name),
@@ -525,11 +557,27 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
           toSelector(selRef.current),
           {
             signal: ac.signal,
-            includeSpatialCoordinates: false,
             level: finest ? 'finest' : 'current',
           },
         )
-        return (result[layerVar] as number[] | undefined)?.[0]
+        const v = (result[layerVar] as number[] | undefined)?.[0]
+        if (v === undefined) return undefined
+        const [y, x] = result.dimensions
+          .slice(-2)
+          .map((d: string) => result.coordinates[d][0])
+        // The cell's centre is in the store's CRS, resolved by the layer (private fields, so the point asked for is the fallback).
+        const { zarrStore } = layer
+        const crs =
+          zarrStore?.proj4 ?? layer.proj4 ?? zarrStore?.crs ?? layer.crs
+        const [east, north] = crs
+          ? proj4Ref.current(crs).inverse([x, y])
+          : [lng, lat]
+        // 0 to 360 longitudes go back to the side of the world that was asked for.
+        return {
+          v,
+          lng: east - 360 * Math.round((east - lng) / 360),
+          lat: north,
+        }
       }
       const ahead = pyramidRef.current
         ? MAX_AHEAD
@@ -626,7 +674,12 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
     for (const kind of Object.keys(MASKS) as Mask[]) {
       const id = `mask-${kind}`
       if (kind === mask && !map.getLayer(id)) {
-        map.addSource(id, { type: 'geojson', data: MASKS[kind] })
+        // Simplified outlines can cross themselves, which fills parts of the land.
+        map.addSource(id, {
+          type: 'geojson',
+          data: MASKS[kind],
+          tolerance: 0,
+        })
         map.addLayer(
           { id, type: 'fill', source: id, paint: { 'fill-color': bg } },
           'coast',
@@ -653,14 +706,18 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
     selRef.current = sel
     showRef.current?.(sel)
   }, [sel])
-  // The picked cell's value at the time step on the map.
+  // The picked cell, read at the time step on the map; the marker snaps to its centre.
   useEffect(() => {
     if (!pick) return
     let stale = false
     queryRef
       .current?.(pick.lng, pick.lat, true)
-      .then((v) => !stale && setPickValue(v))
-      .catch(() => !stale && setPickValue(undefined))
+      .then((found) => {
+        if (stale) return
+        setCell(found)
+        if (found) markerRef.current?.setLngLat([found.lng, found.lat])
+      })
+      .catch(() => !stale && setCell(undefined))
     return () => {
       stale = true
     }
@@ -680,17 +737,26 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   }, [timeseries, renderables])
   const seriesState = current && seriesByVar[current.name]
   const seriesOk = seriesState && seriesState === 'ok'
+  const hasSeries = (v: ArrayMeta) => seriesByVar[v.name] === 'ok'
+  const groups = (
+    [
+      ['With time series', renderables.filter(hasSeries)],
+      ['Map only', renderables.filter((v) => !hasSeries(v))],
+    ] as const
+  ).filter(([, vars]) => vars.length > 0)
   useEffect(() => {
     if (!current || !onView) return
     const lat = current.dims.find((d) => LAT.has(d))
     const lon = current.dims.find((d) => LON.has(d))
+    const lons = lon ? labels[lon] : undefined
+    const lonMax = lons && Math.max(Number(lons[0]), Number(lons.at(-1)))
     onView({
       variable: current.name,
       sel,
       labels: Object.fromEntries(
         Object.keys(sel).map((d) => [d, labels[d]?.[sel[d]]]),
       ),
-      ...(lat && lon && { lat, lon, bounds }),
+      ...(lat && lon && { lat, lon, bounds, lonMax }),
     })
   }, [current, sel, labels, bounds, onView])
 
@@ -721,7 +787,6 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const clearPick = () => {
     markerRef.current?.remove()
     setPick(null)
-    setSeriesOpen(false)
   }
   const units = String(
     (current && variables?.[current.name]?.unit) ??
@@ -729,10 +794,27 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
       '',
   )
   const unitsSuffix = units && units !== '1' ? ` ${units}` : ''
-  const stepLabel = extraDims
-    .map((d) => labels[d]?.[sel[d] ?? 0])
-    .filter(Boolean)
-    .join(', ')
+  const waiting = status === 'Loading...' || (!!current && shown !== sel)
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setTimeout(() => setSlow(true), LOADING_DELAY_MS)
+    return () => {
+      clearTimeout(timer)
+      setSlow(false)
+    }
+  }, [waiting])
+  const loading = waiting ? (slow ? 'Loading...' : '') : status
+  const prompt =
+    !current || pick
+      ? ''
+      : seriesOk
+        ? 'Click the map for a time series'
+        : 'Click the map for a value'
+  const hint = loading || prompt
+  const reset = () => {
+    mapRef.current?.fitBounds(mapBounds(bboxRef.current), { padding: 12 })
+    clearPick()
+  }
 
   if (error) {
     return (
@@ -748,70 +830,105 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         sx={{
           position: 'relative',
           width: '100%',
-          height: [300, 400, 480, 480],
+          height: [300, 380, 440, 440],
           overflow: 'hidden',
           border: '1px solid',
           borderColor: 'line',
         }}
       >
-        <Box ref={containerRef} sx={{ width: '100%', height: '100%' }} />
-        {hover && (
-          <Box
+        <Box
+          ref={containerRef}
+          sx={{
+            width: '100%',
+            height: '100%',
+            // A crosshair marks the exact cell; dragging keeps MapLibre's grabbing hand.
+            '.maplibregl-canvas-container.maplibregl-interactive:not(:active)':
+              { cursor: 'crosshair' },
+          }}
+        />
+        {current && (
+          <Flex
             sx={{
-              position: 'absolute',
-              width: 'max-content',
-              maxWidth: '100%',
-              pointerEvents: 'none',
-              bg: 'text',
-              color: 'background',
-              px: 2,
-              py: 1,
-              fontFamily: 'mono',
-              fontSize: 0,
-            }}
-            // Shifted left by the same share of its own width, so it never leaves the map.
-            style={{
-              left: hover.x,
-              top: hover.y < 48 ? hover.y + 14 : hover.y - 10,
-              transform: `translate(${-100 * hover.across}%, ${hover.y < 48 ? 0 : -100}%)`,
+              ...overlaySx,
+              top: 2,
+              left: 2,
+              // Clear of the zoom buttons.
+              maxWidth: 'calc(100% - 64px)',
+              flexWrap: 'wrap',
+              gap: '0 14px',
             }}
           >
-            {fmtCoord(hover.lat, hover.lng)} · {fmtVal(hover.v)}
-            {unitsSuffix}
-            {timeseries &&
-              seriesOk &&
-              autoSeries &&
-              !pick &&
-              ' · click for time series'}
-          </Box>
+            <ToggleTag pressed={globe} onClick={() => setGlobe(!globe)}>
+              Globe
+            </ToggleTag>
+            {(Object.keys(MASKS) as Mask[]).map((kind) => (
+              <ToggleTag
+                key={kind}
+                pressed={mask === kind}
+                onClick={() => setMask(mask === kind ? null : kind)}
+              >
+                Hide {kind}
+              </ToggleTag>
+            ))}
+            <Button
+              type='button'
+              onClick={reset}
+              sx={{ ...buttonSx, py: '6px' }}
+            >
+              Reset
+            </Button>
+          </Flex>
         )}
+        <Flex
+          sx={{
+            position: 'absolute',
+            bottom: 2,
+            left: 2,
+            right: 2,
+            gap: 1,
+            flexWrap: 'wrap-reverse',
+            justifyContent: 'space-between',
+            pointerEvents: 'none',
+          }}
+        >
+          {hint && <Text sx={readoutSx}>{hint}</Text>}
+          {hover && (
+            <Text sx={{ ...readoutSx, ml: 'auto', fontFamily: 'mono' }}>
+              {fmtCoord(hover.lat, hover.lng)} · {fmtVal(hover.v)}
+              {unitsSuffix}
+            </Text>
+          )}
+        </Flex>
       </Box>
 
-      <Flex sx={{ gap: 3, mt: 3, alignItems: 'center', flexWrap: 'wrap' }}>
+      <Flex
+        sx={{ gap: '4px 16px', mt: 2, alignItems: 'center', flexWrap: 'wrap' }}
+      >
         {renderables.length > 0 && (
-          <select
+          <Select
+            size='xs'
             aria-label='Variable'
+            title={current && variables?.[current.name]?.long_name}
             value={variable}
             onChange={(e) =>
               selectVariable(
                 renderables.find((v) => v.path === e.target.value)!,
               )
             }
-            sx={{
-              ...controlSx,
-              // native select sizes to its longest option; cap very long names
-              maxWidth: ['100%', 360],
-            }}
+            // native select sizes to its longest option; cap very long names
+            sx={{ ...selectSx, maxWidth: ['100%', 360] }}
+            sxSelect={selectInnerSx}
           >
-            {renderables.map((v) => {
-              const label = variables?.[v.name]?.long_name
-              return (
-                <option key={v.path} value={v.path}>
-                  {`${label ? `${v.name}: ${label}` : v.name}${seriesByVar[v.name] === 'ok' ? ' · time series' : ''}`}
-                </option>
-              )
-            })}
-          </select>
+            {groups.map(([label, vars]) =>
+              groups.length > 1 ? (
+                <optgroup key={label} label={label}>
+                  {vars.map(variableOption)}
+                </optgroup>
+              ) : (
+                vars.map(variableOption)
+              ),
+            )}
+          </Select>
         )}
         {current && (
           <Colorbar
@@ -835,109 +952,65 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         {units && units !== '1' && (
           <Text sx={{ fontSize: 0, fontFamily: 'mono' }}>{units}</Text>
         )}
-        <Flex sx={{ gap: 2 }}>
-          <Button
-            type='button'
-            aria-pressed={globe}
-            onClick={() => setGlobe(!globe)}
-            sx={{ ...chipSx, ...(globe && pressedSx) }}
-          >
-            Globe
-          </Button>
-          {(Object.keys(MASKS) as Mask[]).map((kind) => (
-            <Button
-              key={kind}
-              type='button'
-              aria-pressed={mask === kind}
-              onClick={() => setMask(mask === kind ? null : kind)}
-              sx={{ ...chipSx, ...(mask === kind && pressedSx) }}
-            >
-              Hide {kind}
-            </Button>
-          ))}
-        </Flex>
-        {/* Always laid out, so a wrapped status line showing and hiding each frame does not shift the page. */}
-        <Text
-          sx={{
-            fontSize: 0,
-            fontFamily: 'mono',
-            color: 'secondary',
-            visibility:
-              status || (current && shown !== sel) ? 'visible' : 'hidden',
-          }}
-        >
-          {status || 'Loading...'}
-        </Text>
       </Flex>
 
-      {extraDims.map((d) => {
-        const size = current!.shape[current!.dims.indexOf(d)] ?? 1
-        return (
-          <Box key={d} sx={{ mt: 3, maxWidth: 320 }}>
-            <Text
-              sx={{
-                fontSize: 0,
-                fontFamily: 'mono',
-                color: 'secondary',
-                textTransform: 'uppercase',
-                letterSpacing: 'mono',
-              }}
-            >
-              {d}: {labels[d]?.[sel[d] ?? 0] ?? `${sel[d] ?? 0} / ${size - 1}`}
-            </Text>
-            <Flex sx={{ gap: 2, mt: 1, alignItems: 'center' }}>
-              {size > 1 && (
-                <Button
-                  type='button'
-                  aria-label={`${playing === d ? 'Pause' : 'Play'} ${d}`}
-                  onClick={() => setPlaying(playing === d ? null : d)}
-                  sx={{ ...chipSx, flex: 'none', width: 64 }}
-                >
-                  {playing === d ? 'Pause' : 'Play'}
-                </Button>
-              )}
-              <Slider
-                aria-label={d}
-                min={0}
-                max={Math.max(0, size - 1)}
-                step={1}
-                value={sel[d] ?? 0}
-                onChange={(e) => {
-                  setPlaying(null)
-                  setSel((s) => ({ ...s, [d]: Number(e.target.value) }))
-                }}
-                sx={{ color: 'text' }}
-              />
-            </Flex>
-          </Box>
-        )
-      })}
-
-      {current && (!pick || seriesOk) && (
-        <Flex sx={{ mt: 3, gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
-          {!pick && (
-            <Text sx={{ fontSize: 0, color: 'secondary' }}>
-              {timeseries && seriesOk && autoSeries
-                ? 'Click the map for the value at a point and its time series.'
-                : !timeseries && seriesStore
-                  ? `Click the map for the value at a point. Time series at a point are on the ${seriesStore.name} store.`
-                  : 'Click the map for the value at a point.'}
-            </Text>
-          )}
-          {timeseries && seriesOk && (
-            <Button
-              type='button'
-              aria-pressed={autoSeries}
-              onClick={() => {
-                autoSeriesRef.current = !autoSeries
-                setAutoSeries(!autoSeries)
-              }}
-              sx={{ ...chipSx, ...(autoSeries && pressedSx) }}
-            >
-              Time series on click
-            </Button>
-          )}
-        </Flex>
+      {extraDims.length > 0 && (
+        <div
+          sx={{
+            display: 'grid',
+            gridTemplateColumns:
+              'repeat(auto-fit, minmax(min(100%, 340px), 1fr))',
+            gap: '0 24px',
+            mt: 1,
+          }}
+        >
+          {extraDims.map((d) => {
+            const size = current!.shape[current!.dims.indexOf(d)] ?? 1
+            const said = (i: number) => labels[d]?.[i] ?? `${i} / ${size - 1}`
+            // Room for the longest end, so the slider keeps its place while playing.
+            const room = Math.max(said(0).length, said(size - 1).length)
+            return (
+              <Flex
+                key={d}
+                sx={{ flexWrap: 'wrap', alignItems: 'center', gap: '0 12px' }}
+              >
+                {size > 1 && (
+                  <Button
+                    type='button'
+                    aria-label={`${playing === d ? 'Pause' : 'Play'} ${d}`}
+                    onClick={() => setPlaying(playing === d ? null : d)}
+                    sx={{ ...buttonSx, flex: 'none', width: 44 }}
+                  >
+                    {playing === d ? 'Pause' : 'Play'}
+                  </Button>
+                )}
+                <Text sx={{ fontSize: 0, fontFamily: 'mono' }}>
+                  <span sx={{ color: 'secondary' }}>{d} </span>
+                  <span
+                    sx={{ display: 'inline-block' }}
+                    style={{ minWidth: `${room}ch` }}
+                  >
+                    {said(sel[d] ?? 0)}
+                  </span>
+                </Text>
+                {size > 1 && (
+                  <Slider
+                    aria-label={d}
+                    min={0}
+                    max={size - 1}
+                    step={1}
+                    value={sel[d] ?? 0}
+                    onChange={(e) => {
+                      setPlaying(null)
+                      setSel((s) => ({ ...s, [d]: Number(e.target.value) }))
+                    }}
+                    sx={{ flex: '1 1 110px', width: 'auto', color: 'text' }}
+                  />
+                )}
+              </Flex>
+            )
+          })}
+        </div>
       )}
 
       {pick && (
@@ -949,7 +1022,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
             borderColor: 'line',
             display: 'grid',
             gridTemplateColumns: 'minmax(0, 1fr)',
-            gap: 3,
+            gap: 0,
           }}
         >
           <Flex
@@ -961,54 +1034,48 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
             }}
           >
             <Box>
-              <Text as='div' sx={{ fontSize: 2 }}>
-                {fmtCoord(pick.lat, pick.lng)}
-                {pickValue !== undefined && Number.isFinite(pickValue)
-                  ? ` · ${fmtVal(pickValue)}${unitsSuffix}`
+              <Text as='h3' sx={{ ...headingSx, fontSize: 3 }}>
+                {seriesOk && timeseries ? 'Time series' : 'Value'}
+              </Text>
+              <Text as='div' sx={{ fontSize: 1 }}>
+                {fmtCoord((cell ?? pick).lat, (cell ?? pick).lng)}
+                {cell && Number.isFinite(cell.v)
+                  ? ` · ${fmtVal(cell.v)}${unitsSuffix}`
                   : ''}
               </Text>
-              <Text
-                as='div'
-                sx={{ fontSize: 0, fontFamily: 'mono', color: 'secondary' }}
-              >
-                {current?.name}
-                {stepLabel && ` · ${stepLabel}`}
-              </Text>
             </Box>
-            <Flex sx={{ gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
-              {seriesOk ? (
+            <Flex
+              sx={{ gap: '4px 16px', alignItems: 'center', flexWrap: 'wrap' }}
+            >
+              {!timeseries && seriesStore ? (
                 <Button
                   type='button'
-                  aria-pressed={seriesOpen}
-                  onClick={() => setSeriesOpen(!seriesOpen)}
-                  sx={{ ...chipSx, ...(seriesOpen && pressedSx) }}
+                  onClick={seriesStore.open}
+                  suffix={<Right />}
+                  sx={buttonSx}
                 >
-                  {seriesOpen ? 'Hide time series' : 'Show time series'}
+                  Time series: {seriesStore.name} store
                 </Button>
-              ) : !timeseries && seriesStore ? (
-                <>
-                  <Text sx={{ fontSize: 0, color: 'secondary', maxWidth: 280 }}>
-                    Time series at a point are on the {seriesStore.name} store.
-                  </Text>
-                  <Button type='button' onClick={seriesStore.open} sx={chipSx}>
-                    Switch to {seriesStore.name}
-                  </Button>
-                </>
               ) : seriesOk === false || !timeseries ? (
                 <Text sx={{ fontSize: 0, color: 'secondary', maxWidth: 340 }}>
                   {seriesState === 'missing'
-                    ? 'No time series for this variable: it is only in the map store.'
+                    ? 'No time series for this variable.'
                     : timeseries
-                      ? 'The time-series copy of this variable is not chunked for point reads yet.'
-                      : 'No time-series copy of this store yet: use the Python snippet for a series at this point.'}
+                      ? 'No fast time series for this variable yet.'
+                      : 'No time series for this store yet.'}
                 </Text>
               ) : null}
-              <Button type='button' onClick={clearPick} sx={chipSx}>
+              <Button
+                type='button'
+                onClick={clearPick}
+                suffix={<Close />}
+                sx={buttonSx}
+              >
                 Clear
               </Button>
             </Flex>
           </Flex>
-          {seriesOpen && seriesOk && timeseries && current && (
+          {seriesOk && timeseries && current && (
             <PointSeries
               key={`${current.name}:${pick.lng}:${pick.lat}:${initLabel}`}
               url={timeseries}
@@ -1017,6 +1084,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
               lon={pick.lng}
               init={initLabel}
               units={units && units !== '1' ? units : undefined}
+              about={about}
               cursor={timeDim ? sel[timeDim] : undefined}
               onSeek={
                 timeDim

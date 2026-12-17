@@ -4,9 +4,10 @@ import {
   DatasetLink,
   GroupMembers,
   GroupToggle,
+  stretchSx,
 } from '@/components/entry-parts'
 import { DomainDot } from '@/components/filter-rail'
-import { headingSx, specSx } from '@/components/styles'
+import { headingSx, highlightSx, phone, specSx } from '@/components/styles'
 import { entrySpec, entrySummary } from '@/utils/listing'
 import type { Entry } from '@/utils/listing'
 
@@ -28,13 +29,17 @@ export const FeedstockRow: React.FC<FeedstockRowProps> = ({
   return (
     <li
       sx={{
+        ...highlightSx,
+        position: 'relative',
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 1fr) auto',
         gap: '4px 20px',
+        mx: '-12px',
+        px: '12px',
         py: '15px',
         borderBottom: '1px solid',
         borderColor: 'line',
-        '@media (max-width: 600px)': {
+        [phone]: {
           gridTemplateColumns: 'minmax(0, 1fr)',
         },
       }}
@@ -54,14 +59,23 @@ export const FeedstockRow: React.FC<FeedstockRowProps> = ({
           {group ? (
             entry.title
           ) : (
-            <DatasetLink feedstock={first}>{entry.title}</DatasetLink>
+            <DatasetLink feedstock={first} sx={stretchSx}>
+              {entry.title}
+            </DatasetLink>
           )}
         </h3>
         <p sx={{ m: 0, fontSize: '15px', lineHeight: 1.4, maxWidth: '78ch' }}>
           {entrySummary(entry)}
         </p>
         {spec && <p sx={specSx}>{spec}</p>}
-        {group && <GroupToggle entry={entry} open={open} onToggle={onToggle} />}
+        {group && (
+          <GroupToggle
+            entry={entry}
+            open={open}
+            onToggle={onToggle}
+            sx={stretchSx}
+          />
+        )}
         {group && <GroupMembers entry={entry} open={open} sideBySide />}
       </div>
       <div
@@ -72,7 +86,7 @@ export const FeedstockRow: React.FC<FeedstockRowProps> = ({
           gap: '6px',
         }}
       >
-        <Badges entry={entry} />
+        <Badges entry={entry} labelFeatured />
       </div>
     </li>
   )
