@@ -32,8 +32,8 @@ export const Footer = () => {
           gap: '16px 32px',
           [narrow]: {
             ...(wrapSx[narrow] as object),
-            flexDirection: 'column',
-            alignItems: 'flex-start',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
           },
         }}
       >
@@ -46,7 +46,14 @@ export const Footer = () => {
             <Logo width={120} height={27} alt='LEAP logo' />
           </Flex>
         </Link>
-        <Box sx={{ ml: 'auto', fontSize: 1, [narrow]: { ml: 0 } }}>
+        <Box
+          sx={{
+            ml: 'auto',
+            fontSize: 1,
+            // Below `narrow`: logos and icons share the top row, copyright drops beneath.
+            [narrow]: { ml: 0, order: 1, width: '100%' },
+          }}
+        >
           <Text>© {new Date().getFullYear()}, LEAP-STC</Text>
           <GitSHA />
         </Box>
