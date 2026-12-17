@@ -5,12 +5,9 @@ import {
   coverage,
   frequency,
   hasMap,
-  mappedCopy,
-  nativeCopy,
   resolution,
   timeRange,
 } from '@/utils/listing'
-import NextLink from 'next/link'
 import { ReactNode } from 'react'
 import { Cite } from './cite'
 
@@ -38,25 +35,14 @@ const formatsOf = (stores: Store[]) => [
 const FOR_MAPS = 'For maps: one time step over a wide area'
 const FOR_SERIES = 'For time series: long series over a small area'
 
-// From the store flags. dynamical.org keeps its two layouts as two datasets, so each links to the other.
-const chunkingOf = (feedstock: FeedstockDetail) => {
-  const { stores, related } = feedstock
-  const native = nativeCopy(feedstock, related)
-  const mapped = hasMap(feedstock) ? undefined : mappedCopy(feedstock, related)
-  const inCopy = (text: string, slug: string, name: string) => (
-    <>
-      {text}, in the <NextLink href={`/feedstock/${slug}`}>{name}</NextLink>
-    </>
-  )
-  return lines(
+// From the store flags.
+const chunkingOf = (feedstock: FeedstockDetail) =>
+  lines(
     [
       hasMap(feedstock) && FOR_MAPS,
-      mapped && inCopy(FOR_MAPS, mapped.slug, 'virtual copy'),
-      (stores.some((s) => s.timeseries) || mapped) && FOR_SERIES,
-      native && inCopy(FOR_SERIES, native.slug, 'native copy'),
+      feedstock.stores.some((s) => s.timeseries) && FOR_SERIES,
     ].filter(Boolean),
   )
-}
 
 export const Facts = ({ feedstock }: { feedstock: FeedstockDetail }) => {
   const { provenance, maintainers, source, docs } = feedstock

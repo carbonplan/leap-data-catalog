@@ -46,28 +46,6 @@ export const domainColor = (tags: string[]) =>
 
 export const hasMap = (f: Feedstock) => f.stores.some((s) => s.viewer)
 
-/** The virtual copy with a map of a dynamical.org dataset: `<slug>-virtual`, or one with a resolution in between (`<slug>-0-25-degree-virtual`). */
-export const mappedCopy = (f: Feedstock, related: Feedstock[]) => {
-  const copies = related.filter(
-    (r) =>
-      r.slug.startsWith(`${f.slug}-`) &&
-      r.slug.endsWith('-virtual') &&
-      hasMap(r),
-  )
-  return copies.find((r) => r.slug === `${f.slug}-virtual`) ?? copies[0]
-}
-
-/** The native store of a dynamical.org virtual copy, chunked for series at a point: the longest related slug that prefixes it. */
-export const nativeCopy = (f: Feedstock, related: Feedstock[]) =>
-  f.slug.endsWith('-virtual')
-    ? related
-        .filter(
-          (r) =>
-            !r.slug.endsWith('-virtual') && f.slug.startsWith(`${r.slug}-`),
-        )
-        .sort((a, b) => b.slug.length - a.slug.length)[0]
-    : undefined
-
 export const compareTitles = (a: { title: string }, b: { title: string }) =>
   a.title.localeCompare(b.title, 'en')
 
@@ -75,14 +53,17 @@ const capitalize = (s: string) => s && s[0].toUpperCase() + s.slice(1)
 
 /* Facets */
 
-export type Facet = 'domain' | 'kind' | 'source' | 'format' | 'map'
+export type Facet = 'domain' | 'kind' | 'source' | 'model' | 'format' | 'map'
 
-export const FACETS: { key: Facet; label: string; values: string[] }[] = [
+// A facet without values takes them from the datasets.
+export const FACETS: { key: Facet; label: string; values?: string[] }[] = [
   { key: 'domain', label: 'Domain', values: Object.keys(DOMAINS) },
   { key: 'kind', label: 'Kind', values: KINDS },
   { key: 'source', label: 'Source', values: Object.keys(SOURCES) },
   { key: 'format', label: 'Format', values: FORMATS },
   { key: 'map', label: 'Map', values: ['yes'] },
+  // Last: it is the longest.
+  { key: 'model', label: 'Model' },
 ]
 
 export const facetLabel = (facet: Facet, value: string) =>
@@ -96,6 +77,7 @@ const facetValues: Record<Facet, (f: Feedstock) => string[]> = {
   domain: (f) => domainsOf(f.tags ?? []),
   kind: (f) => KINDS.filter((k) => f.tags?.includes(k)),
   source: (f) => [f.origin],
+  model: (f) => (f.modelName ? [f.modelName] : []),
   format: (f) => FORMATS.filter((v) => f.stores.some((s) => s.format === v)),
   map: (f) => (hasMap(f) ? ['yes'] : []),
 }
@@ -105,30 +87,27 @@ const facetValues: Record<Facet, (f: Feedstock) => string[]> = {
 export interface View extends Record<Facet, string[]> {
   q: string
   sort: Sort
-  group: boolean
   layout: 'cards' | 'rows'
-  /** Model names of the expanded groups. */
-  open: string[]
 }
 
 export const parseView = (search: string): View => {
   const p = new URLSearchParams(search)
-  const picked = (facet: Facet) =>
-    FACETS.find((f) => f.key === facet)!.values.filter((v) =>
-      p.getAll(facet).includes(v),
-    )
+  const picked = (facet: Facet) => {
+    const values = FACETS.find((f) => f.key === facet)!.values
+    const asked = [...new Set(p.getAll(facet))]
+    return values ? values.filter((v) => asked.includes(v)) : asked
+  }
   const sort = p.get('sort') ?? ''
   return {
     q: p.get('q') ?? '',
     domain: picked('domain'),
     kind: picked('kind'),
     source: picked('source'),
+    model: picked('model'),
     format: picked('format'),
     map: picked('map'),
     sort: Object.hasOwn(SORTS, sort) ? (sort as Sort) : 'featured',
-    group: p.get('group') !== '0',
     layout: p.get('view') === 'rows' ? 'rows' : 'cards',
-    open: [...new Set(p.getAll('open'))],
   }
 }
 
@@ -137,9 +116,7 @@ export const formatView = (view: View): string => {
   if (view.q) p.set('q', view.q)
   for (const { key } of FACETS) view[key].forEach((v) => p.append(key, v))
   if (view.sort !== 'featured') p.set('sort', view.sort)
-  if (!view.group) p.set('group', '0')
   if (view.layout === 'rows') p.set('view', 'rows')
-  view.open.forEach((m) => p.append('open', m))
   const s = p.toString()
   return s && `?${s}`
 }
@@ -149,6 +126,7 @@ export const clearedFilters = {
   domain: [],
   kind: [],
   source: [],
+  model: [],
   format: [],
   map: [],
 }
@@ -260,71 +238,52 @@ export const facetCounts = (feedstocks: Feedstock[], view: View) =>
   ).map((facet) => {
     const of = facetValues[facet.key]
     const matched = feedstocks.filter((f) => matches(f, view, facet.key))
+    const all = feedstocks.flatMap(of)
+    const uses = (v: string) => all.filter((a) => a === v).length
+    // Values from the data come most-used first, in an order filtering does not change.
+    // A value only one dataset has (a model with one store) is no useful filter, unless picked.
+    const values =
+      facet.values?.filter((v) => all.includes(v)) ??
+      [...new Set(all)]
+        .filter((v) => uses(v) > 1 || view[facet.key].includes(v))
+        .sort((a, b) => uses(b) - uses(a) || a.localeCompare(b, 'en'))
     return {
       ...facet,
-      values: facet.values
-        .filter((v) => feedstocks.some((f) => of(f).includes(v)))
-        .map((value) => ({
-          value,
-          count: matched.filter((f) => of(f).includes(value)).length,
-        })),
+      values: values.map((value) => ({
+        value,
+        count: matched.filter((f) => of(f).includes(value)).length,
+      })),
     }
   })
 
-/* Entries: one dataset, or the datasets of one model */
+/* Order */
 
-export interface Entry {
-  title: string
-  items: Feedstock[]
-}
+const duration = (f: Feedstock) =>
+  f.start && f.end ? Date.parse(f.end) - Date.parse(f.start) : -1
 
-const duration = ({ items }: Entry) => {
-  const spans = items.filter((f) => f.start && f.end)
-  if (spans.length === 0) return -1
-  return (
-    Math.max(...spans.map((f) => Date.parse(f.end!))) -
-    Math.min(...spans.map((f) => Date.parse(f.start!)))
-  )
-}
+type Compare = (a: Feedstock, b: Feedstock) => number
 
-const sorters: Record<Sort, (view: View) => (a: Entry, b: Entry) => number> = {
+const sorters: Record<Sort, (view: View) => Compare> = {
   az: () => compareTitles,
   longest: () => (a, b) => duration(b) - duration(a) || compareTitles(a, b),
   featured: (view) => {
     // Featured datasets lead, in the order of catalog/featured.yaml.
     // Then LEAP, then other, then dynamical.org; inside each, map first, then data-map thumbnail.
-    const rank = ({ items }: Entry) =>
-      Math.min(
-        ...items.map(
-          (f) =>
-            f.featured ??
-            1e6 +
-              4 * ['leap', 'external', 'dynamical'].indexOf(f.origin) +
-              (hasMap(f) ? 0 : 2) +
-              (f.thumbnailIsMap ? 0 : 1),
-        ),
-      )
+    const rank = (f: Feedstock) =>
+      f.featured ??
+      1e6 +
+        4 * ['leap', 'external', 'dynamical'].indexOf(f.origin) +
+        (hasMap(f) ? 0 : 2) +
+        (f.thumbnailIsMap ? 0 : 1)
     // While searching, better matches come first; featured rank breaks ties.
-    const score = ({ items }: Entry) =>
-      Math.max(...items.map((f) => searchScore(f, view.q)))
+    const score = (f: Feedstock) => searchScore(f, view.q)
     return (a, b) =>
       score(b) - score(a) || rank(a) - rank(b) || compareTitles(a, b)
   },
 }
 
-export const toEntries = (feedstocks: Feedstock[], view: View): Entry[] => {
-  const groups = new Map<string, Feedstock[]>()
-  for (const f of feedstocks) {
-    const key = view.group && f.modelName ? `model ${f.modelName}` : f.slug
-    groups.set(key, [...(groups.get(key) ?? []), f])
-  }
-  return [...groups.values()]
-    .map((items) => ({
-      title: items.length > 1 ? items[0].modelName! : items[0].title,
-      items: items.sort(compareTitles),
-    }))
-    .sort(sorters[view.sort](view))
-}
+export const sortFeedstocks = (feedstocks: Feedstock[], view: View) =>
+  feedstocks.toSorted(sorters[view.sort](view))
 
 /* Text */
 
@@ -379,53 +338,5 @@ const line = (parts: string[]) =>
     .join('\u00a0· ')
 
 // line() must run once: it turns spaces inside parts into no-break spaces.
-export const memberSpec = (f: Feedstock, before: string[] = []) =>
-  line([...before, resolution(f), frequency(f), dates(f)])
-
-export const entrySpec = ({ items }: Entry): string => {
-  if (items.length === 1) return memberSpec(items[0], [coverage(items[0])])
-  const places = new Set(items.map(coverage))
-  const resolutions = [...new Set(items.map(resolution))].join(', ')
-  const years = items.flatMap((f) => f.start?.slice(0, 4) ?? []).sort()
-  return line([
-    `${items.length} datasets`,
-    places.size === 1 ? [...places][0] : '',
-    resolutions.length < 26 ? resolutions : '',
-    years.length ? `from ${years[0]}` : '',
-  ])
-}
-
-/** Title without the model name, for use under a heading that has it. */
-export const memberName = ({ title, modelName }: Feedstock): string => {
-  const rest =
-    modelName && title.startsWith(modelName) && title.slice(modelName.length)
-  return rest && /^[ ,]/.test(rest)
-    ? capitalize(rest.replace(/^[ ,]+/, ''))
-    : title
-}
-
-const PLURALS: Record<string, string> = {
-  analysis: 'analyses',
-  reanalysis: 'reanalyses',
-  forecast: 'forecasts',
-}
-
-/** A group's own summary when its members share one; otherwise what kinds of data it holds, not one member's summary. */
-export const entrySummary = ({ title, items }: Entry): string => {
-  const summaries = new Set(items.map((f) => f.summary))
-  if (summaries.size === 1) return items[0].summary
-  const kinds = KINDS.filter((k) => items.some((f) => f.tags?.includes(k))).map(
-    (k) => PLURALS[k] ?? k,
-  )
-  const what = kinds.length
-    ? kinds.length === 1
-      ? kinds[0]
-      : `${kinds.slice(0, -1).join(', ')} and ${kinds.at(-1)}`
-    : 'datasets'
-  // Members often share the model's full name: "... from the Global Forecast System (GFS) operated by NOAA NWS NCEP."
-  const first = items[0].summary
-  const tail = [...first.matchAll(/ from /g)]
-    .map((m) => first.slice(m.index))
-    .find((t) => items.every((f) => f.summary.endsWith(t)))
-  return `${capitalize(what)}${tail ?? ` from ${title}.`}`
-}
+export const cardSpec = (f: Feedstock) =>
+  line([coverage(f), resolution(f), frequency(f), dates(f)])

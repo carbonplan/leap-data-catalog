@@ -22,7 +22,8 @@ export const ToggleTag = ({ pressed, onClick, children }: ToggleTagProps) => (
       letterSpacing: 'smallcaps',
       fontSize: [0, 0, 0, 0],
       py: '6px',
-      whiteSpace: 'nowrap',
+      // Long store names wrap rather than overflow a narrow screen.
+      textAlign: 'left',
       color: pressed ? 'primary' : 'secondary',
       borderColor: pressed ? 'primary' : 'transparent',
       opacity: 1,

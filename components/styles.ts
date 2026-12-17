@@ -4,6 +4,10 @@ import { ThemeUICSSObject } from 'theme-ui'
 export const narrow = '@media (max-width: 940px)'
 export const phone = '@media (max-width: 600px)'
 
+export const TITLE_SIZE = 'clamp(30px, 4vw, 44px)'
+// Height of the catalog's sticky title and search: 36 + 20 + 44 + 12 px around the title line.
+export const STICKY_TOP = `calc(112px + 1.05 * ${TITLE_SIZE})`
+
 export const wrapSx: ThemeUICSSObject = {
   maxWidth: 1360,
   mx: 'auto',

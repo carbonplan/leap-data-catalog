@@ -3,24 +3,17 @@
 
 import { CodeBlock } from '@/components/code-block'
 import { Collapsible } from '@/components/collapsible'
+import { ToggleTag } from '@/components/toggle-tag'
 import { Badges, badgeSx } from '@/components/entry-parts'
-import {
-  headingSx,
-  labelSx,
-  narrow,
-  selectInnerSx,
-  selectSx,
-  wrapSx,
-} from '@/components/styles'
+import { headingSx, labelSx, narrow, wrapSx } from '@/components/styles'
 import { ExternalLink } from '@/components/external-link'
 import { FeedstockDetail, Store } from '@/types/types'
 import { inlineParts } from '@/utils/inline'
-import { facetLabel, hasMap, mappedCopy, nativeCopy } from '@/utils/listing'
+import { facetLabel } from '@/utils/listing'
 import { shapeLine } from '@/utils/cube'
 import { SITE } from '@/utils/json-ld'
 import { openSnippet, viewSnippet, type MapView } from '@/utils/snippet'
 import { openedFromList } from '@/utils/use-view'
-import { Select } from '@carbonplan/components'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ReactNode, useDeferredValue, useState } from 'react'
@@ -118,7 +111,7 @@ const ListLink = () => {
 }
 
 export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
-  const { stores, related } = feedstock
+  const { stores } = feedstock
   const [storeId, setStoreId] = useState('')
   const [view, setView] = useState<MapView>()
   const [forSeries, setForSeries] = useState(false)
@@ -127,12 +120,7 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
   // Time-series stores are opened in the snippet of their web store, not picked on their own.
   const picks = stores.filter((s) => !s.timeseries)
   const store = picks.find((s) => s.id === storeId) ?? picks[0]
-  // The same data with a map: dynamical.org's time-series stores have none, their virtual copies do.
-  const mapped = mappedCopy(feedstock, related)
-  // A dynamical.org virtual copy reads series at a point from its native store, chunked along lead time.
-  const timeseries =
-    stores.find((s) => s.id === `${store.id}-timeseries`) ??
-    nativeCopy(feedstock, related)?.stores[0]
+  const timeseries = stores.find((s) => s.id === `${store.id}-timeseries`)
   const hasSeries = (s: { id: string }) =>
     stores.some((t) => t.id === `${s.id}-timeseries`)
   const pickStore = (id: string) => {
@@ -151,13 +139,23 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
         sx={{ pt: '20px', pb: '12px', fontSize: 1, color: 'secondary' }}
       >
         <ListLink />
-        {feedstock.modelName && ` / ${feedstock.modelName}`}
+        {feedstock.modelName && (
+          <>
+            {' / '}
+            <Link
+              href={`/?${new URLSearchParams({ model: feedstock.modelName })}`}
+              sx={{ color: 'secondary', ':hover': { color: 'text' } }}
+            >
+              {feedstock.modelName}
+            </Link>
+          </>
+        )}
         {` / ${feedstock.title}`}
       </nav>
 
       <header sx={{ display: 'grid', gap: '12px', pb: '24px' }}>
         <div sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-          <Badges entry={{ title: feedstock.title, items: [feedstock] }} />
+          <Badges feedstock={feedstock} />
           {feedstock.tags?.map((tag) => (
             <span key={tag} sx={{ ...badgeSx, borderColor: 'line' }}>
               {facetLabel('kind', tag)}
@@ -221,28 +219,33 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
         >
           <Section title='Open this dataset'>
             {picks.length > 1 && (
-              <label
+              <div
                 sx={{
                   display: 'grid',
                   gridTemplateColumns: 'minmax(0, 1fr)',
                   gap: 1,
                 }}
               >
-                <span sx={labelSx}>Store</span>
-                <Select
-                  size='xs'
-                  value={store.id}
-                  onChange={(e) => pickStore(e.target.value)}
-                  sx={selectSx}
-                  sxSelect={selectInnerSx}
+                <span id='store-label' sx={labelSx}>
+                  Store
+                </span>
+                {/* Tags, not a select: the catalog has at most 5 stores a dataset, and a select's menu is the OS's. */}
+                <div
+                  role='group'
+                  aria-labelledby='store-label'
+                  sx={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px' }}
                 >
                   {picks.map((s) => (
-                    <option key={s.id} value={s.id}>
+                    <ToggleTag
+                      key={s.id}
+                      pressed={s.id === store.id}
+                      onClick={() => pickStore(s.id)}
+                    >
                       {s.name}
-                    </option>
+                    </ToggleTag>
                   ))}
-                </Select>
-              </label>
+                </div>
+              </div>
             )}
             <div>
               {timeseries && (
@@ -308,16 +311,6 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                   <CodeBlock code={viewSnippet(shownView)} />
                 </div>
               )}
-            </Section>
-          )}
-
-          {!hasMap(feedstock) && mapped && (
-            <Section title='Map'>
-              <p sx={{ m: 0, fontSize: 2 }}>
-                <Link href={`/feedstock/${mapped.slug}`}>
-                  See the map on the virtual copy of this dataset
-                </Link>
-              </p>
             </Section>
           )}
 

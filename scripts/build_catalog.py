@@ -414,6 +414,37 @@ def dynamical_entry(c: dict, now: str) -> dict:
     return entry
 
 
+def merge_virtual_copies(entries: list[dict]) -> list[dict]:
+    """A dynamical.org dataset and its virtual copy with a map become one item under the native id.
+
+    The copy is the map store; the native store, chunked along time, serves time series. A copy matches the
+    longest native id that prefixes it (`noaa-gefs-analysis` <- `noaa-gefs-analysis-0-25-degree-virtual`).
+    """
+    native_ids = [e['id'] for e in entries if e.get('source') == 'dynamical' and not e['id'].endswith('-virtual')]
+    by_id = {e['id']: e for e in entries}
+    copies: dict[str, dict] = {}
+    for v in entries:
+        if v.get('source') != 'dynamical' or not v['id'].endswith('-virtual') or not v['stores'][0].get('viewer'):
+            continue
+        if not (prefixes := [n for n in native_ids if v['id'].startswith(f'{n}-')]):
+            continue
+        native = max(prefixes, key=len)
+        if native in copies:
+            raise ValueError(f'{native}: two virtual copies, {copies[native]["id"]} and {v["id"]}')
+        copies[native] = v
+    for native, v in copies.items():
+        n = by_id[native]
+        n['stores'] = [v['stores'][0], n['stores'][0] | {'key': 'data-timeseries', 'timeseries': True}]
+        n['start'], n['end'] = min(n['start'], v['start']), max(n['end'], v['end'])
+        if v.get('ongoing'):
+            n['ongoing'] = True
+        if 'cube' in n:
+            # The copies hold the same variables; the map store keeps its own dimensions when it has them.
+            n['cube'] = {'data': v.get('cube', n['cube'])['data'], 'data-timeseries': n['cube']['data']}
+    merged = {v['id'] for v in copies.values()}
+    return [e for e in entries if e['id'] not in merged]
+
+
 def load_items(
     path: Path = DATASETS,
     collections: list[dict] | None = None,
@@ -426,6 +457,7 @@ def load_items(
     now = now or datetime.now(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')
     leap_ids = {e['id'] for e in entries}
     entries += [dynamical_entry(c, now) for c in collections or [] if c['id'] not in leap_ids]
+    entries = merge_virtual_copies(entries)
     by_id = {e['id']: e for e in entries}
     assert len(by_id) == len(entries), 'duplicate dataset ids'
     for rank, dataset_id in enumerate(featured or [], start=1):

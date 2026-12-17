@@ -7,13 +7,13 @@ import { FilterRail } from '@/components/filter-rail'
 import { SearchBox } from '@/components/search-box'
 import {
   buttonSx,
-  checkSx,
   gridSx,
   headingSx,
   narrow,
   plainListSx,
   selectInnerSx,
   selectSx,
+  TITLE_SIZE,
   wrapSx,
 } from '@/components/styles'
 import { ToggleTag } from '@/components/toggle-tag'
@@ -25,10 +25,10 @@ import {
   isNarrowed,
   matches,
   SORTS,
-  toEntries,
+  sortFeedstocks,
   toggle,
 } from '@/utils/listing'
-import type { Entry, Facet, Sort, View } from '@/utils/listing'
+import type { Facet, Sort, View } from '@/utils/listing'
 import { syncView, useView } from '@/utils/use-view'
 import { Button, Select } from '@carbonplan/components'
 import { Down, Up, X } from '@carbonplan/icons'
@@ -111,11 +111,11 @@ const Tools = ({ view, update }: ControlsProps) => (
 )
 
 interface ResultsProps extends ControlsProps {
-  entries: Entry[]
+  feedstocks: Feedstock[]
 }
 
-const Results = ({ entries, view, update }: ResultsProps) => {
-  if (entries.length === 0) {
+const Results = ({ feedstocks, view, update }: ResultsProps) => {
+  if (feedstocks.length === 0) {
     const query = view.q.trim()
     return (
       <div sx={{ display: 'grid', gap: 3, justifyItems: 'start', py: 6 }}>
@@ -137,25 +137,9 @@ const Results = ({ entries, view, update }: ResultsProps) => {
   const rows = view.layout === 'rows'
   const Item = rows ? FeedstockRow : FeedstockCard
   return (
-    <ul
-      sx={
-        rows
-          ? plainListSx
-          : {
-              ...gridSx,
-              mt: '20px',
-              // An open group must not stretch the cards beside it.
-              alignItems: view.open.length ? 'start' : 'stretch',
-            }
-      }
-    >
-      {entries.map((entry) => (
-        <Item
-          key={entry.items[0].slug}
-          entry={entry}
-          open={view.open.includes(entry.title)}
-          onToggle={() => update({ open: toggle(view.open, entry.title) })}
-        />
+    <ul sx={rows ? plainListSx : { ...gridSx, mt: '20px' }}>
+      {feedstocks.map((f) => (
+        <Item key={f.slug} feedstock={f} />
       ))}
     </ul>
   )
@@ -168,8 +152,10 @@ type CatalogProps = {
 export const Catalog = ({ feedstocks }: CatalogProps) => {
   const [view, update] = useView()
   const [railOpen, setRailOpen] = useState(false)
-  const found = feedstocks.filter((f) => matches(f, view))
-  const entries = toEntries(found, view)
+  const found = sortFeedstocks(
+    feedstocks.filter((f) => matches(f, view)),
+    view,
+  )
   const nFilters = FACETS.reduce((n, { key }) => n + view[key].length, 0)
 
   const toggleFilter = (facet: Facet, value: string) =>
@@ -180,25 +166,36 @@ export const Catalog = ({ feedstocks }: CatalogProps) => {
       <Suspense>
         <UrlWatcher />
       </Suspense>
-      <h1
+      {/* Title and search stay in view while the results scroll. */}
+      <div
         sx={{
-          ...headingSx,
-          pt: '36px',
-          pb: '20px',
-          fontSize: 'clamp(30px, 4vw, 44px)',
-          lineHeight: 1.05,
+          position: 'sticky',
+          top: 0,
+          zIndex: 2,
+          bg: 'background',
+          pb: '12px',
         }}
       >
-        LEAP Data Catalog
-      </h1>
-      <SearchBox search={view.q} setSearch={(q) => update({ q })} />
+        <h1
+          sx={{
+            ...headingSx,
+            pt: '36px',
+            pb: '20px',
+            fontSize: TITLE_SIZE,
+            lineHeight: 1.05,
+          }}
+        >
+          LEAP Data Catalog
+        </h1>
+        <SearchBox search={view.q} setSearch={(q) => update({ q })} />
+      </div>
 
       <div
         sx={{
           display: 'grid',
           gridTemplateColumns: '210px minmax(0, 1fr)',
           gap: '40px',
-          pt: '30px',
+          pt: '18px',
           [narrow]: {
             gridTemplateColumns: 'minmax(0, 1fr)',
             gap: '18px',
@@ -225,27 +222,9 @@ export const Catalog = ({ feedstocks }: CatalogProps) => {
               borderColor: 'text',
             }}
           >
-            <div
-              aria-live='polite'
-              sx={{ display: 'flex', alignItems: 'baseline', gap: 2 }}
-            >
-              <h2 sx={{ ...headingSx, fontSize: 3 }}>
-                {plural(found.length, 'dataset')}
-              </h2>
-              {entries.length < found.length && (
-                <span sx={{ fontSize: 1, color: 'secondary' }}>
-                  grouped into {entries.length}
-                </span>
-              )}
-            </div>
-            <label sx={checkSx}>
-              <input
-                type='checkbox'
-                checked={view.group}
-                onChange={() => update({ group: !view.group })}
-              />
-              Group by model
-            </label>
+            <h2 aria-live='polite' sx={{ ...headingSx, fontSize: 3 }}>
+              {plural(found.length, 'dataset')}
+            </h2>
             <Chips view={view} update={update} />
             <div
               sx={{
@@ -273,7 +252,7 @@ export const Catalog = ({ feedstocks }: CatalogProps) => {
               </Button>
             </div>
           </div>
-          <Results entries={entries} view={view} update={update} />
+          <Results feedstocks={found} view={view} update={update} />
         </div>
       </div>
     </div>

@@ -190,12 +190,6 @@ const toDetail = (
     citations: linksOf('cite-as'),
     docs: linksOf('about'),
     source: linksOf('via')[0],
-    related: all.filter(
-      (f) =>
-        feedstock.modelName &&
-        f.modelName === feedstock.modelName &&
-        f.slug !== feedstock.slug,
-    ),
   }
 }
 

@@ -108,6 +108,4 @@ export interface FeedstockDetail extends Feedstock {
   citations: Link[]
   docs: Link[]
   source?: Link
-  /** Other datasets of the same model. */
-  related: Feedstock[]
 }

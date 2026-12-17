@@ -1,7 +1,7 @@
 import { getFeedstockDetail, getFeedstocks } from '@/utils/get-feedstocks'
 import { jsonLd, SITE } from '@/utils/json-ld'
 import { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { DatasetPage } from './dataset-page'
 
 export const revalidate = 3600
@@ -37,6 +37,13 @@ export default async function FeedstockPage({ params }: Props) {
   const feedstock = await getFeedstockDetail(slug)
 
   if (!feedstock) {
+    // A dynamical.org virtual copy now lives in its native dataset: the longest slug that prefixes it.
+    const merged = slug.endsWith('-virtual')
+      ? (await getFeedstocks())
+          .filter((f) => slug.startsWith(`${f.slug}-`))
+          .sort((a, b) => b.slug.length - a.slug.length)[0]
+      : undefined
+    if (merged) permanentRedirect(`/feedstock/${merged.slug}`)
     notFound()
   }
 

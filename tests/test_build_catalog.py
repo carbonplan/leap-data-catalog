@@ -259,7 +259,7 @@ def test_dynamical_items(items: list[dict]) -> None:
     assert gfs['properties']['leap:source'] == 'dynamical'
     assert gfs['properties']['leap:model_name'] == 'NOAA GFS'
     assert gfs['properties']['leap:attribution'].startswith('NOAA NWS NCEP GFS data')
-    cube = json.loads(gfs['properties']['leap:cube'])['data']
+    cube = json.loads(gfs['properties']['leap:cube'])['data-timeseries']
     assert cube['cube:variables']['temperature_2m'] == {
         'dimensions': ['time', 'latitude', 'longitude'],
         'type': 'data',
@@ -269,13 +269,14 @@ def test_dynamical_items(items: list[dict]) -> None:
     assert gfs['properties']['end_datetime'] == NOW and gfs['properties']['leap:ongoing'] is True
     assert 'leap:ongoing' not in by_id['ostia']['properties']
     assert not {link['rel'] for link in gfs['links']} & bc.DYNAMICAL_TREE_RELS
-    data = gfs['assets']['data']
-    assert data['href'] == 'https://dynamical-noaa-gfs.s3.us-west-2.amazonaws.com/noaa-gfs-analysis/v0.1.0.icechunk'
-    assert data['alternate']['s3']['href'] == 's3://dynamical-noaa-gfs/noaa-gfs-analysis/v0.1.0.icechunk'
-    assert data['leap:virtual'] is False and by_id['noaa-gfs-analysis-virtual']['assets']['data']['leap:virtual']
-    assert data['leap:viewer'] is False and by_id['noaa-gfs-analysis-virtual']['assets']['data']['leap:viewer']
-    assert 'leap:containers' not in data
-    assert by_id['noaa-gfs-analysis-virtual']['assets']['data']['leap:containers'] == ['s3://noaa-gfs-bdp-pds/']
+    # The virtual copy merged in: it draws the map, the native store serves time series.
+    assert 'noaa-gfs-analysis-virtual' not in by_id
+    data, ts = gfs['assets']['data'], gfs['assets']['data-timeseries']
+    assert data['leap:virtual'] and data['leap:viewer'] and data['leap:containers'] == ['s3://noaa-gfs-bdp-pds/']
+    assert ts['href'] == 'https://dynamical-noaa-gfs.s3.us-west-2.amazonaws.com/noaa-gfs-analysis/v0.1.0.icechunk'
+    assert ts['alternate']['s3']['href'] == 's3://dynamical-noaa-gfs/noaa-gfs-analysis/v0.1.0.icechunk'
+    assert ts['leap:timeseries'] and ts['leap:virtual'] is False and 'leap:containers' not in ts
+    assert set(json.loads(gfs['properties']['leap:cube'])) == {'data', 'data-timeseries'}
     assert by_id['nex-gddp-cmip6-virtual']['assets']['ssp245']['leap:containers'] == ['s3://nex-gddp-cmip6/']
     wn = by_id['google-weathernext2-forecast-operational-virtual']
     assert wn['assets']['data']['href'].startswith('https://google-weathernext2.r2.dynamical.org/')
@@ -354,3 +355,13 @@ def test_thumbnail_assets_and_render() -> None:
 def test_cmap_names_roundtrip(mpl: str, render: str) -> None:
     assert bc.render_cmap(mpl) == render
     assert bc.matplotlib_cmap(render, ['RdYlBu_r', 'viridis', 'Greys_r']) == mpl
+
+
+def test_merge_needs_a_map_and_one_copy() -> None:
+    def entry(i: str, viewer: bool = False) -> dict:
+        return {'id': i, 'source': 'dynamical', 'start': 'a', 'end': 'b', 'stores': [{'key': 'data', 'viewer': viewer}]}
+
+    unmapped = bc.merge_virtual_copies([entry('x'), entry('x-virtual')])
+    assert [e['id'] for e in unmapped] == ['x', 'x-virtual']
+    with pytest.raises(ValueError, match='two virtual copies'):
+        bc.merge_virtual_copies([entry('x'), entry('x-virtual', True), entry('x-1-degree-virtual', True)])

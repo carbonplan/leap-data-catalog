@@ -2,14 +2,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   domainColor,
-  entrySpec,
+  cardSpec,
   facetCounts,
   formatView,
   isNarrowed,
   matches,
-  memberName,
   parseView,
-  toEntries,
+  sortFeedstocks,
 } from '../utils/listing.ts'
 
 const item = (slug, extra) => ({
@@ -29,15 +28,14 @@ const years = (a, b) => ({
   start: `${a}-01-01T00:00Z`,
   end: `${b}-12-31T00:00Z`,
 })
-const spec = (extra) =>
-  entrySpec({ title: '', items: [item('x', extra)] }).replaceAll('\u00a0', ' ')
+const spec = (extra) => cardSpec(item('x', extra)).replaceAll('\u00a0', ' ')
 const view = (search = '') => parseView(search)
 const titles = (items, search) =>
-  toEntries(items, view(search)).map((e) => e.title)
+  sortFeedstocks(items, view(search)).map((f) => f.title)
 
 test('view survives the url; defaults give no query; junk is dropped', () => {
   const s =
-    '?q=ocean+%28carbon&domain=ocean&domain=carbon&kind=ML-ready&source=leap&format=zarr&map=yes&sort=longest&group=0&view=rows&open=NOAA+GFS'
+    '?q=ocean+%28carbon&domain=ocean&domain=carbon&kind=ML-ready&source=leap&format=zarr&map=yes&model=NOAA+GFS&sort=longest&view=rows'
   assert.equal(formatView(view(s)), s)
   assert.equal(formatView(view()), '')
   assert.equal(formatView(view('?domain=x&sort=toString&view=y&utm=1')), '')
@@ -77,7 +75,7 @@ test('search: a name typed with a space matches the joined name', () => {
 
 test('a search or any filter narrows the list; sort and layout do not', () => {
   assert.ok(isNarrowed(view('?q=sst')) && isNarrowed(view('?map=yes')))
-  assert.ok(!isNarrowed(view('?q=+&sort=az&group=0&view=rows')))
+  assert.ok(!isNarrowed(view('?q=+&sort=az&view=rows')))
 })
 
 test('search ranks title over description over variables, then featured', () => {
@@ -169,20 +167,27 @@ test('default order: LEAP, then other, then dynamical; map and data thumbnail fi
   ])
 })
 
-test('grouping keeps every dataset; a group of one shows as itself', () => {
+test('model facet: values from the data, most datasets first', () => {
   const all = ['GFS b', 'GFS a', 'HRRR a'].map((t) =>
     item(t, { modelName: t.split(' ')[0], origin: 'dynamical' }),
   )
-  const entries = toEntries([...all, item('GFS')], view())
+  const v = view('?model=HRRR&model=GFS+old')
+  assert.deepEqual(v.model, ['HRRR', 'GFS old'])
   assert.deepEqual(
-    entries.map((e) => [e.title, e.items.length]),
-    [
-      ['GFS', 1],
-      ['GFS', 2],
-      ['HRRR a', 1],
-    ],
+    [...all, item('x')].filter((f) => matches(f, v)).map((f) => f.slug),
+    ['HRRR a'],
   )
-  assert.equal(toEntries(all, view('?group=0')).length, 3)
+  const model = facetCounts(all, v).find((f) => f.key === 'model')
+  assert.deepEqual(model.values, [
+    { value: 'GFS', count: 2 },
+    { value: 'HRRR', count: 1 },
+  ])
+  // A model with one dataset shows only while picked.
+  const unpicked = facetCounts(all, view()).find((f) => f.key === 'model')
+  assert.deepEqual(
+    unpicked.values.map((v) => v.value),
+    ['GFS'],
+  )
 })
 
 test('sorting', () => {
@@ -231,82 +236,17 @@ test('spec line leaves out what is missing', () => {
   )
 })
 
-test('names in a group drop the model only at a word break', () => {
-  const name = (title) => memberName({ title, modelName: 'NOAA RTMA' })
-  assert.equal(name('NOAA RTMA analysis, virtual'), 'Analysis, virtual')
-  assert.equal(name('NOAA RTMA-RU analysis'), 'NOAA RTMA-RU analysis')
-  assert.equal(name('NOAA RTMA'), 'NOAA RTMA')
-})
-
 test('first domain follows the fixed order', () => {
   assert.equal(domainColor(['carbon', 'ocean']), domainColor(['ocean']))
   assert.equal(domainColor(['x']), '#a9b4c4')
 })
 
 test('spec line wraps between parts and after commas, not inside parts', () => {
-  const s = entrySpec({
-    title: '',
-    items: [
-      item('x', {
-        spatialResolution: '0.1° ocean, 1° air',
-        ...years(120, 200),
-      }),
-    ],
-  })
+  const s = cardSpec(
+    item('x', { spatialResolution: '0.1° ocean, 1° air', ...years(120, 200) }),
+  )
   assert.ok(!s.includes(' · '), s)
   assert.ok(s.includes('ocean, 1°'), s)
-})
-
-test('mappedCopy finds the virtual copy with a map, exact slug first', async () => {
-  const { mappedCopy } = await import('../utils/listing.ts')
-  const map = { stores: [{ viewer: true }] }
-  const base = item('noaa-gefs-analysis')
-  const copy = item('noaa-gefs-analysis-0-25-degree-virtual', map)
-  assert.equal(mappedCopy(base, [copy]), copy)
-  const exact = item('noaa-gefs-analysis-virtual', map)
-  assert.equal(mappedCopy(base, [copy, exact]), exact)
-  assert.equal(
-    mappedCopy(base, [item('noaa-gefs-analysis-0-25-degree-virtual')]),
-    undefined,
-  )
-  assert.equal(
-    mappedCopy(item('noaa-gfs'), [item('noaa-gefs-x-virtual', map)]),
-    undefined,
-  )
-})
-
-test('entrySummary: shared summary, else the kinds the group holds', async () => {
-  const { entrySummary } = await import('../utils/listing.ts')
-  const a = item('a', { summary: 'Same.', tags: ['forecast'] })
-  const b = item('b', { summary: 'Same.', tags: ['analysis'] })
-  assert.equal(entrySummary({ title: 'NOAA GFS', items: [a, b] }), 'Same.')
-  const c = item('c', { summary: 'Other.', tags: ['forecast'] })
-  assert.equal(
-    entrySummary({ title: 'NOAA GFS', items: [a, b, c] }),
-    'Analyses and forecasts from NOAA GFS.',
-  )
-  assert.equal(
-    entrySummary({
-      title: 'X',
-      items: [item('d', { summary: '1' }), item('e', { summary: '2' })],
-    }),
-    'Datasets from X.',
-  )
-  const gfs = (id, summary, kind) => item(id, { summary, tags: [kind] })
-  assert.equal(
-    entrySummary({
-      title: 'NOAA GFS',
-      items: [
-        gfs(
-          'f',
-          'Weather forecasts from the GFS operated by NCEP.',
-          'forecast',
-        ),
-        gfs('g', 'Weather analysis from the GFS operated by NCEP.', 'analysis'),
-      ],
-    }),
-    'Analyses and forecasts from the GFS operated by NCEP.',
-  )
 })
 
 test('facet labels are capitalized, ML-ready kept', async () => {

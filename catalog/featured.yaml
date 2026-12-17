@@ -2,5 +2,5 @@
 # Two LEAP datasets with a map, one dynamical.org dataset with a map, one other external dataset with a map.
 - ostia
 - grace-tws
-- noaa-gfs-forecast-virtual
+- noaa-gfs-forecast
 - nex-gddp-cmip6-virtual

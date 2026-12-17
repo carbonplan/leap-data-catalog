@@ -1,14 +1,8 @@
 /** @jsxImportSource theme-ui */
-import {
-  Badges,
-  DatasetLink,
-  GroupMembers,
-  GroupToggle,
-  stretchSx,
-} from '@/components/entry-parts'
+import { Badges, DatasetLink, stretchSx } from '@/components/entry-parts'
 import { headingSx, highlightSx, specSx } from '@/components/styles'
-import { entrySpec, entrySummary } from '@/utils/listing'
-import type { Entry } from '@/utils/listing'
+import { Feedstock } from '@/types/types'
+import { cardSpec } from '@/utils/listing'
 import { sizedPhoto } from '@/utils/thumbnail'
 import { useDark } from '@/utils/use-dark'
 import { Image } from 'theme-ui'
@@ -20,21 +14,13 @@ const textSx = {
   p: '14px',
 } as const
 
-interface FeedstockCardProps {
-  entry: Entry
-  open?: boolean
-  onToggle?: () => void
-}
-
-export const FeedstockCard: React.FC<FeedstockCardProps> = ({
-  entry,
-  open = false,
-  onToggle,
+export const FeedstockCard = ({
+  feedstock: first,
+}: {
+  feedstock: Feedstock
 }) => {
-  const first = entry.items[0]
-  const group = entry.items.length > 1 && onToggle
   const dark = useDark()
-  const spec = entrySpec(entry)
+  const spec = cardSpec(first)
 
   return (
     <li
@@ -91,36 +77,19 @@ export const FeedstockCard: React.FC<FeedstockCardProps> = ({
         </div>
         <div sx={textSx}>
           <h3 sx={{ ...headingSx, fontSize: 3, lineHeight: 1.2 }}>
-            {group ? (
-              entry.title
-            ) : (
-              <DatasetLink feedstock={first} sx={stretchSx}>
-                {entry.title}
-              </DatasetLink>
-            )}
+            <DatasetLink feedstock={first} sx={stretchSx}>
+              {first.title}
+            </DatasetLink>
           </h3>
           <p sx={{ m: 0, fontSize: 1, lineHeight: 1.4, color: 'secondary' }}>
-            {entrySummary(entry)}
+            {first.summary}
           </p>
           {spec && <p sx={specSx}>{spec}</p>}
           <div sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-            <Badges entry={entry} labelFeatured />
+            <Badges feedstock={first} labelFeatured />
           </div>
-          {group && (
-            <GroupToggle
-              entry={entry}
-              open={open}
-              onToggle={onToggle}
-              sx={stretchSx}
-            />
-          )}
         </div>
       </div>
-      {group && (
-        <div sx={{ px: '14px', pb: open ? '14px' : 0 }}>
-          <GroupMembers entry={entry} open={open} />
-        </div>
-      )}
     </li>
   )
 }

@@ -1,30 +1,16 @@
 /** @jsxImportSource theme-ui */
-import {
-  Badges,
-  DatasetLink,
-  GroupMembers,
-  GroupToggle,
-  stretchSx,
-} from '@/components/entry-parts'
+import { Badges, DatasetLink, stretchSx } from '@/components/entry-parts'
 import { DomainDot } from '@/components/filter-rail'
 import { headingSx, highlightSx, phone, specSx } from '@/components/styles'
-import { entrySpec, entrySummary } from '@/utils/listing'
-import type { Entry } from '@/utils/listing'
+import { Feedstock } from '@/types/types'
+import { cardSpec } from '@/utils/listing'
 
-interface FeedstockRowProps {
-  entry: Entry
-  open: boolean
-  onToggle: () => void
-}
-
-export const FeedstockRow: React.FC<FeedstockRowProps> = ({
-  entry,
-  open,
-  onToggle,
+export const FeedstockRow = ({
+  feedstock: first,
+}: {
+  feedstock: Feedstock
 }) => {
-  const first = entry.items[0]
-  const group = entry.items.length > 1
-  const spec = entrySpec(entry)
+  const spec = cardSpec(first)
 
   return (
     <li
@@ -56,27 +42,14 @@ export const FeedstockRow: React.FC<FeedstockRowProps> = ({
           }}
         >
           <DomainDot color={first.color} />
-          {group ? (
-            entry.title
-          ) : (
-            <DatasetLink feedstock={first} sx={stretchSx}>
-              {entry.title}
-            </DatasetLink>
-          )}
+          <DatasetLink feedstock={first} sx={stretchSx}>
+            {first.title}
+          </DatasetLink>
         </h3>
         <p sx={{ m: 0, fontSize: '15px', lineHeight: 1.4, maxWidth: '78ch' }}>
-          {entrySummary(entry)}
+          {first.summary}
         </p>
         {spec && <p sx={specSx}>{spec}</p>}
-        {group && (
-          <GroupToggle
-            entry={entry}
-            open={open}
-            onToggle={onToggle}
-            sx={stretchSx}
-          />
-        )}
-        {group && <GroupMembers entry={entry} open={open} sideBySide />}
       </div>
       <div
         sx={{
@@ -86,7 +59,7 @@ export const FeedstockRow: React.FC<FeedstockRowProps> = ({
           gap: '6px',
         }}
       >
-        <Badges entry={entry} labelFeatured />
+        <Badges feedstock={first} labelFeatured />
       </div>
     </li>
   )

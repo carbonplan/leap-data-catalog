@@ -1,8 +1,6 @@
 /** @jsxImportSource theme-ui */
-import { phone, plainListSx, specSx } from '@/components/styles'
 import { Feedstock } from '@/types/types'
-import { hasMap, memberName, memberSpec, SOURCES } from '@/utils/listing'
-import type { Entry } from '@/utils/listing'
+import { hasMap, SOURCES } from '@/utils/listing'
 import { markOpened } from '@/utils/use-view'
 import Link from 'next/link'
 import { ReactNode } from 'react'
@@ -61,13 +59,13 @@ export const MapBadge = () => (
 )
 
 interface BadgesProps {
-  entry: Entry
+  feedstock: Feedstock
   /** In the list only; a dataset's own page leaves it out. */
   labelFeatured?: boolean
 }
 
-export const Badges = ({ entry, labelFeatured }: BadgesProps) => {
-  const { origin, provenance } = entry.items[0]
+export const Badges = ({ feedstock: f, labelFeatured }: BadgesProps) => {
+  const { origin, provenance } = f
   // Other sources are named by who hosts the data, so every card says where it comes from.
   const source =
     origin === 'external'
@@ -75,7 +73,7 @@ export const Badges = ({ entry, labelFeatured }: BadgesProps) => {
       : (SOURCES[origin] ?? origin)
   return (
     <>
-      {labelFeatured && entry.items.some((f) => f.featured !== undefined) && (
+      {labelFeatured && f.featured !== undefined && (
         <span
           sx={{
             ...badgeSx,
@@ -94,8 +92,8 @@ export const Badges = ({ entry, labelFeatured }: BadgesProps) => {
           {source}
         </span>
       )}
-      {entry.items.some(hasMap) && <MapBadge />}
-      {entry.items.some((f) => f.stores.some((s) => s.pyramid)) && (
+      {hasMap(f) && <MapBadge />}
+      {f.stores.some((s) => s.pyramid) && (
         <span
           title='Multiscale pyramid: lower-resolution copies for fast maps'
           sx={{ ...badgeSx, borderColor: 'line' }}
@@ -103,7 +101,7 @@ export const Badges = ({ entry, labelFeatured }: BadgesProps) => {
           Pyramid
         </span>
       )}
-      {entry.items.every((f) => f.stores.some((s) => s.virtual)) && (
+      {f.stores.some((s) => s.virtual) && (
         <span
           title='Virtual: opens like any Zarr or Icechunk store, but reads chunks from the original NetCDF or GRIB files'
           sx={{ ...badgeSx, borderColor: 'line' }}
@@ -114,84 +112,3 @@ export const Badges = ({ entry, labelFeatured }: BadgesProps) => {
     </>
   )
 }
-
-interface GroupToggleProps {
-  entry: Entry
-  open: boolean
-  onToggle: () => void
-  className?: string
-}
-
-export const GroupToggle = ({
-  entry,
-  open,
-  onToggle,
-  className,
-}: GroupToggleProps) => (
-  <button
-    type='button'
-    aria-expanded={open}
-    aria-controls={`group-${entry.items[0].slug}`}
-    aria-label={`${open ? 'Hide' : 'Show'} ${entry.items.length} datasets: ${entry.title}`}
-    onClick={onToggle}
-    className={className}
-    sx={{
-      p: 0,
-      border: 0,
-      bg: 'transparent',
-      color: 'text',
-      fontFamily: 'body',
-      fontSize: 1,
-      lineHeight: 1.4,
-      textAlign: 'left',
-      width: 'fit-content',
-      textDecoration: 'underline',
-      textUnderlineOffset: '3px',
-      cursor: 'pointer',
-    }}
-  >
-    <span aria-hidden sx={{ display: 'inline-block', mr: 1 }}>
-      {open ? '▾' : '▸'}
-    </span>
-    {open ? 'Hide' : 'Show'} {entry.items.length} datasets
-  </button>
-)
-
-export const GroupMembers = ({
-  entry,
-  open,
-  sideBySide,
-}: {
-  entry: Entry
-  open: boolean
-  sideBySide?: boolean
-}) => (
-  <ul
-    id={`group-${entry.items[0].slug}`}
-    hidden={!open}
-    // Above the stretched link of the card or row, so each dataset can be clicked.
-    sx={{ ...plainListSx, position: 'relative', zIndex: 1, mt: 2 }}
-  >
-    {entry.items.map((f) => (
-      <li
-        key={f.slug}
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr)',
-          gap: '2px 18px',
-          py: '6px',
-          borderTop: '1px solid',
-          borderColor: 'line',
-          fontSize: '14.5px',
-          ...(sideBySide && {
-            gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.1fr)',
-            [phone]: { gridTemplateColumns: 'minmax(0, 1fr)' },
-          }),
-        }}
-      >
-        <DatasetLink feedstock={f}>{memberName(f)}</DatasetLink>
-        <span sx={specSx}>{memberSpec(f)}</span>
-      </li>
-    ))}
-  </ul>
-)
