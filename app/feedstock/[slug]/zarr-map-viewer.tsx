@@ -1,5 +1,6 @@
 /** @jsxImportSource theme-ui */
 'use client'
+import { ExternalLink } from '@/components/external-link'
 import {
   buttonSx,
   headingSx,
@@ -150,11 +151,13 @@ const dryMask = (band: string) =>
 `
     : undefined
 
-// Natural Earth 50m polygons drawn over the data in the background colour, loaded on first use.
-// The ocean is cut into pieces without holes: MapLibre fills one polygon with 1,400 islands in it wrongly.
+// CarbonPlan's shared Protomaps basemap. Each tile has only the detail its zoom needs.
+const BASEMAP =
+  'pmtiles://https://carbonplan-maps.s3.us-west-2.amazonaws.com/basemaps/pmtiles/global.pmtiles'
+// Basemap polygons drawn over the data in the background colour.
 const MASKS = {
-  land: '/land-50m.geojson',
-  ocean: '/ocean-50m.geojson',
+  land: { 'source-layer': 'earth' },
+  ocean: { 'source-layer': 'water', filter: ['==', 'kind', 'ocean'] },
 } as const
 type Mask = keyof typeof MASKS
 // The page background of each colour mode, so the map follows the site's light/dark toggle.
@@ -331,7 +334,9 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
           new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url)
             .href,
         )
+        const { Protocol } = await import('pmtiles')
         if (cancelled || !containerRef.current) return
+        maplibregl.addProtocol('pmtiles', new Protocol().tile)
         const map = new maplibregl.Map({
           container: containerRef.current,
           style: {
@@ -359,14 +364,13 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
         ro.observe(containerRef.current)
         map.on('load', () => {
           if (cancelled) return
-          map.addSource('coast', {
-            type: 'geojson',
-            data: '/coastline-110m.geojson',
-          })
+          map.addSource('basemap', { type: 'vector', url: BASEMAP })
           map.addLayer({
             id: 'coast',
             type: 'line',
-            source: 'coast',
+            source: 'basemap',
+            'source-layer': 'water',
+            filter: ['==', '$type', 'Polygon'],
             paint: { 'line-color': '#808080', 'line-width': 0.8 },
           })
           setMapReady(true)
@@ -674,14 +678,14 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
     for (const kind of Object.keys(MASKS) as Mask[]) {
       const id = `mask-${kind}`
       if (kind === mask && !map.getLayer(id)) {
-        // Simplified outlines can cross themselves, which fills parts of the land.
-        map.addSource(id, {
-          type: 'geojson',
-          data: MASKS[kind],
-          tolerance: 0,
-        })
         map.addLayer(
-          { id, type: 'fill', source: id, paint: { 'fill-color': bg } },
+          {
+            id,
+            type: 'fill',
+            source: 'basemap',
+            ...MASKS[kind],
+            paint: { 'fill-color': bg },
+          },
           'coast',
         )
       }
@@ -900,6 +904,23 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
           )}
         </Flex>
       </Box>
+
+      <Text
+        as='p'
+        sx={{
+          m: 0,
+          mt: 1,
+          fontSize: 0,
+          color: 'secondary',
+          textAlign: 'right',
+        }}
+      >
+        Outlines:{' '}
+        <ExternalLink href='https://www.openstreetmap.org/copyright'>
+          © OpenStreetMap
+        </ExternalLink>
+        , <ExternalLink href='https://protomaps.com'>Protomaps</ExternalLink>
+      </Text>
 
       <Flex
         sx={{ gap: '4px 16px', mt: 2, alignItems: 'center', flexWrap: 'wrap' }}
