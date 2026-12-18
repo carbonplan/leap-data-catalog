@@ -5,7 +5,15 @@ import { CodeBlock } from '@/components/code-block'
 import { Collapsible } from '@/components/collapsible'
 import { ToggleTag } from '@/components/toggle-tag'
 import { Badges, badgeSx } from '@/components/entry-parts'
-import { headingSx, labelSx, narrow, wrapSx } from '@/components/styles'
+import {
+  headingSx,
+  labelSx,
+  narrow,
+  selectInnerSx,
+  selectSx,
+  wrapSx,
+} from '@/components/styles'
+import { Select } from '@carbonplan/components'
 import { ExternalLink } from '@/components/external-link'
 import { FeedstockDetail, Store } from '@/types/types'
 import { inlineParts } from '@/utils/inline'
@@ -16,7 +24,7 @@ import { openSnippet, viewSnippet, type MapView } from '@/utils/snippet'
 import { openedFromList } from '@/utils/use-view'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ReactNode, useDeferredValue, useState } from 'react'
+import { ReactNode, useDeferredValue, useEffect, useState } from 'react'
 import { DataViewer } from './data-viewer'
 import { Facts } from './facts'
 import { Variables } from './variables'
@@ -110,6 +118,32 @@ const ListLink = () => {
   )
 }
 
+/** Each group of an icechunk store and the names of its arrays, read from its snapshot on page open. */
+const useGroupArrays = (url: string | undefined) => {
+  const [groups, setGroups] = useState<Record<string, string[]>>()
+  useEffect(() => {
+    if (!url) return
+    let stale = false
+    import('icechunk-js')
+      .then(({ IcechunkStore }) => IcechunkStore.open(url))
+      .then((store) => {
+        const out: Record<string, string[]> = {}
+        for (const node of store.listNodes()) {
+          if (node.nodeData?.type !== 'array') continue
+          const parts = node.path.split('/').filter(Boolean)
+          ;(out[parts.slice(0, -1).join('/')] ??= []).push(parts.at(-1)!)
+        }
+        if (!stale) setGroups(out)
+      })
+      // The picker stays hidden and the catalog's model is shown.
+      .catch(() => {})
+    return () => {
+      stale = true
+    }
+  }, [url])
+  return groups
+}
+
 export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
   const { stores } = feedstock
   const [storeId, setStoreId] = useState('')
@@ -118,8 +152,37 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
   // Playback updates the view each frame; the snippet may lag a frame rather than hold up the map.
   const shownView = useDeferredValue(view)
   // Time-series stores are opened in the snippet of their web store, not picked on their own.
-  const picks = stores.filter((s) => !s.timeseries)
+  const all = stores.filter((s) => !s.timeseries)
+  // A store with model groups (NEX-GDDP-CMIP6) has a model picker; its stores are the scenarios, by group.
+  // Until the snapshot is read, the page shows the catalog's model.
+  const groups = useGroupArrays(feedstock.modelGroups ? all[0].url : undefined)
+  const models = [
+    ...new Set(
+      Object.keys(groups ?? {})
+        .filter((g) => g.includes('/'))
+        .map((g) => g.split('/')[0]),
+    ),
+  ].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+  const [model, setModel] = useState(all[0].group?.split('/')[0] ?? '')
+  const inModel = (s: Store): Store =>
+    groups && s.group
+      ? { ...s, group: `${model}/${s.group.split('/').pop()}` }
+      : s
+  const picks = all
+    .map(inModel)
+    .filter((s) => !groups || !!groups[s.group ?? ''])
   const store = picks.find((s) => s.id === storeId) ?? picks[0]
+  // The catalog describes one model's variables; another model's group keeps those it has.
+  const has = groups?.[store.group ?? '']
+  const fullCube = feedstock.cubes[store.id]
+  const cube = fullCube && {
+    ...fullCube,
+    'cube:variables': Object.fromEntries(
+      Object.entries(fullCube['cube:variables']).filter(
+        ([name]) => !has || has.includes(name),
+      ),
+    ),
+  }
   const timeseries = stores.find((s) => s.id === `${store.id}-timeseries`)
   const hasSeries = (s: { id: string }) =>
     stores.some((t) => t.id === `${s.id}-timeseries`)
@@ -218,6 +281,37 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
           }}
         >
           <Section title='Open this dataset'>
+            {models.length > 1 && (
+              <div
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: 'minmax(0, 1fr)',
+                  gap: 1,
+                  mb: 3,
+                }}
+              >
+                <span id='model-label' sx={labelSx}>
+                  Model
+                </span>
+                <Select
+                  size='xs'
+                  aria-labelledby='model-label'
+                  value={model}
+                  onChange={(e) => {
+                    setModel(e.target.value)
+                    setView(undefined)
+                  }}
+                  sx={{ ...selectSx, maxWidth: 240 }}
+                  sxSelect={selectInnerSx}
+                >
+                  {models.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            )}
             {picks.length > 1 && (
               <div
                 sx={{
@@ -227,7 +321,7 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
                 }}
               >
                 <span id='store-label' sx={labelSx}>
-                  Store
+                  {groups ? 'Scenario' : 'Store'}
                 </span>
                 {/* Tags, not a select: the catalog has at most 5 stores a dataset, and a select's menu is the OS's. */}
                 <div
@@ -281,13 +375,13 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
           {store.viewer && (
             <Section title='Map'>
               <DataViewer
-                key={store.id}
+                key={`${store.id}/${store.group}`}
                 url={store.url}
                 virtual={store.virtual}
                 group={store.group}
                 bbox={feedstock.bbox}
                 mask={feedstock.mask}
-                variables={feedstock.cubes[store.id]?.['cube:variables']}
+                variables={cube?.['cube:variables']}
                 onView={setView}
                 timeseries={timeseries?.url}
                 about={timeseries && sourceLines(feedstock, timeseries)}
@@ -331,9 +425,9 @@ export const DatasetPage = ({ feedstock }: { feedstock: FeedstockDetail }) => {
 
           <Collapsible
             title='Dimensions and variables'
-            closedNote={shapeLine(feedstock.cubes[store.id])}
+            closedNote={shapeLine(cube)}
           >
-            <Variables key={store.id} cube={feedstock.cubes[store.id]} />
+            <Variables key={`${store.id}/${store.group}`} cube={cube} />
           </Collapsible>
         </div>
       </div>

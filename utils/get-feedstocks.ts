@@ -54,6 +54,7 @@ interface StacItem {
   'leap:coverage'?: string | null
   'leap:spatial_domain'?: string | null
   'leap:mask'?: 'land' | 'ocean' | null
+  'leap:model_groups'?: boolean | null
   'leap:spatial_resolution'?: string | null
   'leap:time_resolution'?: string | null
   'leap:ongoing'?: boolean | null
@@ -142,6 +143,7 @@ function toFeedstock(
     coverage: item['leap:coverage'] ?? undefined,
     spatialDomain: item['leap:spatial_domain'] ?? undefined,
     mask: item['leap:mask'] ?? undefined,
+    modelGroups: item['leap:model_groups'] ?? false,
     spatialResolution: item['leap:spatial_resolution'] ?? undefined,
     timeResolution: item['leap:time_resolution'] ?? undefined,
     start: (known && item.start_datetime?.toISOString()) || undefined,

@@ -12,8 +12,10 @@ import { theme } from '@/styles/theme'
 import { Cube, Feedstock } from '@/types/types'
 import { framesAhead, latestOnly } from '@/utils/frames'
 import {
-  colormapFor,
+  COLORMAP_NAMES,
   colormapName,
+  type ColormapName,
+  colorsOf,
   colorRange,
   dataRange,
   mapBounds,
@@ -267,6 +269,8 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   }, [playing])
   const [globe, setGlobe] = useState(false)
   const [mask, setMask] = useState<Mask | null>(defaultMask ?? null)
+  // A colormap picked by hand; null is the variable's own.
+  const [cmap, setCmap] = useState<ColormapName | null>(null)
   const [labels, setLabels] = useState<Record<string, string[]>>({})
   const [bounds, setBounds] = useState<MapView['bounds']>()
   // Hover shows the value under the pointer; a click picks a cell and loads its series.
@@ -296,11 +300,13 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
 
   const renderables = useMemo(() => arrays.filter(renderable), [arrays])
   const current = renderables.find((v) => v.path === variable)
+  const colors = colorsOf(cmap ?? colormapName(current?.name ?? ''))
 
   // A new variable resets clim and the non-spatial selectors. Forecasts open on the latest init time:
   // the one their native time-series store is sure to hold too.
   const selectVariable = useCallback((v: ArrayMeta) => {
     setVariable(v.path)
+    setCmap(null)
     climTouched.current = false
     setPlaying(null)
     setClim(
@@ -522,7 +528,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
             : storeRef.current,
         variable: layerVar,
         zarrVersion: 3,
-        colormap: colormapFor(current.name),
+        colormap: colors,
         clim,
         selector: toSelector(sel),
         customFrag:
@@ -668,6 +674,11 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   useEffect(() => {
     layerRef.current?.setClim(clim)
   }, [clim])
+  useEffect(() => {
+    layerRef.current?.setColormap(colors)
+    // colors is a fresh array each render; cmap and the variable decide it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cmap])
   useEffect(() => {
     if (mapReady)
       mapRef.current?.setProjection({ type: globe ? 'globe' : 'mercator' })
@@ -818,6 +829,7 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
   const reset = () => {
     mapRef.current?.fitBounds(mapBounds(bboxRef.current), { padding: 12 })
     clearPick()
+    setCmap(null)
   }
 
   if (error) {
@@ -952,9 +964,25 @@ export const ZarrMapViewer: React.FC<ZarrMapViewerProps> = ({
           </Select>
         )}
         {current && (
+          <Select
+            size='xs'
+            aria-label='Colormap'
+            value={cmap ?? colormapName(current.name)}
+            onChange={(e) => setCmap(e.target.value as ColormapName)}
+            sx={selectSx}
+            sxSelect={selectInnerSx}
+          >
+            {COLORMAP_NAMES.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </Select>
+        )}
+        {current && (
           <Colorbar
             horizontal
-            colormap={colormapFor(current.name)}
+            colormap={colors}
             clim={clim}
             setClim={(next: React.SetStateAction<[number, number]>) => {
               climTouched.current = true

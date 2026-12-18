@@ -208,8 +208,14 @@ export const colormapName = (variable: string) => {
   return rule?.[1] ?? 'viridis'
 }
 
+export type ColormapName = keyof typeof COLORMAPS
+export const COLORMAP_NAMES = Object.keys(COLORMAPS) as ColormapName[]
+
+export const colorsOf = (name: ColormapName): string[] =>
+  COLORMAPS[name].split(' ').map((hex) => `#${hex}`)
+
 export const colormapFor = (variable: string): string[] =>
-  COLORMAPS[colormapName(variable)].split(' ').map((hex) => `#${hex}`)
+  colorsOf(colormapName(variable))
 
 /** The range to draw a variable with: centered on zero when its colormap is diverging, 0 to 360 when it is cyclic. */
 export const colorRange = (

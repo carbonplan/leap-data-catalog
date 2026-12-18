@@ -53,6 +53,8 @@ export interface Feedstock {
   spatialDomain?: string
   /** Drawn over the map by default. */
   mask?: 'land' | 'ocean'
+  // Its stores are scenario groups under one group per model (NEX-GDDP-CMIP6); the page offers the other models.
+  modelGroups?: boolean
   spatialResolution?: string
   timeResolution?: string
   /** ISO strings; unset when the dates are unknown. */

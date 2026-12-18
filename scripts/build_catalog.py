@@ -100,6 +100,7 @@ LEAP_PROPS = (
     'ongoing',
     'maintainers',
     'mask',
+    'model_groups',
 )
 DOMAINS = {'atmosphere', 'ocean', 'land', 'hydrology', 'carbon', 'cryosphere'}
 KINDS = {'observations', 'derived', 'reanalysis', 'analysis', 'simulation', 'forecast', 'ML-ready'}

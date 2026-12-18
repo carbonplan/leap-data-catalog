@@ -1337,6 +1337,7 @@
       format: icechunk
       timeseries: true
 - id: nex-gddp-cmip6-virtual
+  mask: ocean
   source: external
   title: NEX-GDDP-CMIP6 downscaled projections
   summary: >-
@@ -1347,8 +1348,7 @@
     to 90°N. Variables cover temperature, humidity, precipitation, radiation and wind, for historical runs and four
     emissions scenarios. Rather than copying the data, this Icechunk store references NASA's 38 TB of public NetCDF
     files, with one group per model and scenario, such as CESM2/ssp245. There are 35 model groups, and variables and
-    scenarios differ between models. The code on this page opens ACCESS-CM2; change the group name for another
-    model.
+    scenarios differ between models. Pick a model and scenario above the code to open that group.
   source_url: https://github.com/virtual-zarr/nex-gddp-cmip6
   coverage: global
   license: CC0-1.0
@@ -1386,37 +1386,39 @@
   labels:
     tas: Daily mean near-surface air temperature
     tasmin: Daily minimum near-surface air temperature
+  # One group per model and scenario; the page lists them from the store's snapshot.
+  model_groups: true
   stores:
     - key: historical
-      name: ACCESS-CM2, historical
+      name: Historical
       href: s3://us-west-2.opendata.source.coop/carbonplan/virtual-datasets/nex-gddp-cmip6/store.icechunk
       format: icechunk
       virtual: true
       viewer: true
       group: ACCESS-CM2/historical
     - key: ssp126
-      name: ACCESS-CM2, SSP1-2.6
+      name: SSP1-2.6
       href: s3://us-west-2.opendata.source.coop/carbonplan/virtual-datasets/nex-gddp-cmip6/store.icechunk
       format: icechunk
       virtual: true
       viewer: true
       group: ACCESS-CM2/ssp126
     - key: ssp245
-      name: ACCESS-CM2, SSP2-4.5
+      name: SSP2-4.5
       href: s3://us-west-2.opendata.source.coop/carbonplan/virtual-datasets/nex-gddp-cmip6/store.icechunk
       format: icechunk
       virtual: true
       viewer: true
       group: ACCESS-CM2/ssp245
     - key: ssp370
-      name: ACCESS-CM2, SSP3-7.0
+      name: SSP3-7.0
       href: s3://us-west-2.opendata.source.coop/carbonplan/virtual-datasets/nex-gddp-cmip6/store.icechunk
       format: icechunk
       virtual: true
       viewer: true
       group: ACCESS-CM2/ssp370
     - key: ssp585
-      name: ACCESS-CM2, SSP5-8.5
+      name: SSP5-8.5
       href: s3://us-west-2.opendata.source.coop/carbonplan/virtual-datasets/nex-gddp-cmip6/store.icechunk
       format: icechunk
       virtual: true
