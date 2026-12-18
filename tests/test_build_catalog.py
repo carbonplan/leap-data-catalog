@@ -276,6 +276,13 @@ def test_dynamical_items(items: list[dict]) -> None:
     assert ts['href'] == 'https://dynamical-noaa-gfs.s3.us-west-2.amazonaws.com/noaa-gfs-analysis/v0.1.0.icechunk'
     assert ts['alternate']['s3']['href'] == 's3://dynamical-noaa-gfs/noaa-gfs-analysis/v0.1.0.icechunk'
     assert ts['leap:timeseries'] and ts['leap:virtual'] is False and 'leap:containers' not in ts
+    assert (data['leap:dynamical_id'], ts['leap:dynamical_id']) == ('noaa-gfs-analysis-virtual', 'noaa-gfs-analysis')
+    assert not [
+        i['id']
+        for i in items
+        for a in i['assets'].values()
+        if i['properties']['leap:source'] != 'dynamical' and 'leap:dynamical_id' in a
+    ]
     assert set(json.loads(gfs['properties']['leap:cube'])) == {'data', 'data-timeseries'}
     assert by_id['nex-gddp-cmip6-virtual']['assets']['ssp245']['leap:containers'] == ['s3://nex-gddp-cmip6/']
     wn = by_id['google-weathernext2-forecast-operational-virtual']
@@ -297,14 +304,43 @@ def test_bad_input_fails_the_build(monkeypatch: pytest.MonkeyPatch) -> None:
     no_license_link = dict(DYNAMICAL[0], license='other', links=[])
     with pytest.raises(ValueError, match='license'):
         bc.dynamical_entry(no_license_link, NOW)
-    with pytest.raises(ValueError, match='unknown dataset nope'):
-        bc.load_items(featured=['nope'])
     with pytest.raises(ValueError, match='unknown domain or kind'):
         bc.keywords({'id': 'x', 'domain': ['space']})
     monkeypatch.setattr(bc, 'fetch_json', lambda url: {'links': []})
     with pytest.raises(ValueError, match='no child collections'):
         bc.dynamical_collections()
     monkeypatch.setattr(bc, 'fetch_json', lambda url: {'links': [{'rel': 'child', 'href': 'c'}], 'id': 'renamed'})
+    with pytest.raises(ValueError, match='DYNAMICAL_VIEWER ids'):
+        bc.dynamical_collections()
+
+
+def test_new_version_moves_the_store() -> None:
+    bumped = json.loads(json.dumps(DYNAMICAL).replace('noaa-gfs-analysis/v0.1.0', 'noaa-gfs-analysis/v0.2.0'))
+    [gfs] = [i for i in bc.load_items(collections=bumped, now=NOW) if i['id'] == 'noaa-gfs-analysis']
+    assert gfs['assets']['data-timeseries']['href'].endswith('/noaa-gfs-analysis/v0.2.0.icechunk')
+
+
+def test_drift_lists_hand_edits() -> None:
+    gone = 'noaa-gfs-forecast-virtual'
+    cs = [{'id': i} for i in (bc.DYNAMICAL_VIEWER - {gone}) | bc.DYNAMICAL_NO_MAP]
+    items = bc.load_items(collections=DYNAMICAL[:1], now=NOW, featured=['ostia', 'nope'])  # unknown id is skipped
+    [bare] = [i for i in items if i['properties']['leap:source'] == 'dynamical']
+    assert bc.drift([*cs, {'id': 'new-virtual'}], items, ['ostia', 'nope']) == [
+        f'`{gone}` is gone upstream: remove it from `DYNAMICAL_VIEWER`',
+        '`nope` is not in the catalog: remove it from `featured.yaml`',
+        '`new-virtual` is new: add it to `DYNAMICAL_VIEWER` or `DYNAMICAL_NO_MAP`',
+        f'`{bare["id"]}` has no thumbnail: run `build_thumbnails.py --only {bare["id"]}`',
+    ]
+    bare['assets']['thumbnail'] = {}
+    assert bc.drift([*cs, {'id': gone}], items, ['ostia']) == []
+
+
+def test_few_missing_viewer_ids_do_not_stop_the_build(monkeypatch: pytest.MonkeyPatch) -> None:
+    kept = sorted(bc.DYNAMICAL_VIEWER)[bc.MAX_MISSING :]
+    links = [{'rel': 'child', 'href': i} for i in kept]
+    monkeypatch.setattr(bc, 'fetch_json', lambda url: {'links': links} if url == bc.DYNAMICAL else {'id': url})
+    assert len(bc.dynamical_collections()) == len(kept)
+    links.pop()
     with pytest.raises(ValueError, match='DYNAMICAL_VIEWER ids'):
         bc.dynamical_collections()
 

@@ -1,4 +1,4 @@
-# Featured datasets, in order. LEAP and dynamical.org ids; the build fails on an unknown id.
+# Featured datasets, in order. LEAP and dynamical.org ids; the build warns about an unknown id.
 # Two LEAP datasets with a map, one dynamical.org dataset with a map, one other external dataset with a map.
 - ostia
 - grace-tws

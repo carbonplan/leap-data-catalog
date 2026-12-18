@@ -12,6 +12,8 @@ export interface Store {
   pyramid?: boolean
   timeseries?: boolean
   zarrFormat?: number
+  /** dynamical.org Collection id, which their Python client opens. */
+  dynamicalId?: string
 }
 
 export interface Link {

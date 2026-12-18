@@ -10,7 +10,7 @@ a datasets.yaml entry with the same id wins. Each asset has an https `href` for 
 for s3/gs stores, `alternate.<scheme>.href` with the native URI for Python.
 
 Usage:
-    uv run scripts/build_catalog.py --out catalog.parquet [--no-dynamical]
+    uv run scripts/build_catalog.py --out catalog.parquet [--no-dynamical] [--drift drift.md]
     Upload with scripts/upload_catalog.py.
 """
 
@@ -142,6 +142,17 @@ DYNAMICAL_VIEWER = frozenset(
         'google-weathernext3-forecast-48-hour-0-1-degree-virtual',
     }
 )
+# Virtual stores left without a map on purpose; `drift` reports one in neither list.
+DYNAMICAL_NO_MAP = frozenset(
+    {
+        'google-pardig-lr-analysis-virtual',
+        'google-pardig-nrt-analysis-virtual',
+        'google-weathernext3-forecast-15-day-0-05-degree-virtual',
+        'google-weathernext3-forecast-48-hour-0-05-degree-virtual',
+    }
+)
+# More viewer ids than this gone at once means a broken upstream catalog, not removed datasets.
+MAX_MISSING = 5
 
 
 def https_href(href: str) -> str:
@@ -179,7 +190,17 @@ def asset(store: dict) -> dict:
     scheme = href.partition('://')[0]
     if scheme in ('s3', 'gs'):
         out['alternate'] = {'s3' if scheme == 's3' else 'gcs': {'href': href}}
-    for k in ('group', 'virtual', 'containers', 'public', 'viewer', 'pyramid', 'timeseries', 'zarr_format'):
+    for k in (
+        'group',
+        'virtual',
+        'containers',
+        'public',
+        'viewer',
+        'pyramid',
+        'timeseries',
+        'zarr_format',
+        'dynamical_id',
+    ):
         if store.get(k, []) != []:  # a dynamical.org store with no virtual containers lists none
             out[f'leap:{k}'] = store[k]
     return out
@@ -361,9 +382,32 @@ def dynamical_collections(root: str = DYNAMICAL) -> list[dict]:
         raise ValueError(f'no child collections in {root}')  # else the upload would drop every dynamical item
     with ThreadPoolExecutor(8) as pool:
         collections = list(pool.map(fetch_json, children))
-    if missing := DYNAMICAL_VIEWER - {c['id'] for c in collections}:
+    missing = DYNAMICAL_VIEWER - {c['id'] for c in collections}
+    if len(missing) > MAX_MISSING:
         raise ValueError(f'DYNAMICAL_VIEWER ids not in the dynamical.org catalog: {sorted(missing)}')
     return collections
+
+
+def drift(collections: list[dict], items: list[dict], featured: list[str]) -> list[str]:
+    """Upstream changes the build cannot absorb: one markdown line per hand edit needed."""
+    ids = {c['id'] for c in collections}
+    virtual = {i for i in ids if i.endswith('-virtual')}
+    no_thumbnail = [
+        i['id'] for i in items if i['properties']['leap:source'] == 'dynamical' and 'thumbnail' not in i['assets']
+    ]
+    return [
+        *(f'`{i}` is gone upstream: remove it from `DYNAMICAL_VIEWER`' for i in sorted(DYNAMICAL_VIEWER - ids)),
+        *(
+            f'`{i}` is not in the catalog: remove it from `featured.yaml`'
+            for i in featured
+            if i not in {x['id'] for x in items}
+        ),
+        *(
+            f'`{i}` is new: add it to `DYNAMICAL_VIEWER` or `DYNAMICAL_NO_MAP`'
+            for i in sorted(virtual - DYNAMICAL_VIEWER - DYNAMICAL_NO_MAP)
+        ),
+        *(f'`{i}` has no thumbnail: run `build_thumbnails.py --only {i}`' for i in sorted(no_thumbnail)),
+    ]
 
 
 def dynamical_entry(c: dict, now: str) -> dict:
@@ -398,6 +442,7 @@ def dynamical_entry(c: dict, now: str) -> dict:
                 'virtual': 'icechunk:virtual_chunk_containers' in native,
                 'containers': [v['url_prefix'] for v in native.get('icechunk:virtual_chunk_containers', [])],
                 'viewer': c['id'] in DYNAMICAL_VIEWER,
+                'dynamical_id': c['id'],  # per store, as merged items hold two Collections
             }
         ],
     } | {k: summary[k] for k in ('spatial_domain', 'spatial_resolution', 'time_resolution') if k in summary}
@@ -462,9 +507,8 @@ def load_items(
     by_id = {e['id']: e for e in entries}
     assert len(by_id) == len(entries), 'duplicate dataset ids'
     for rank, dataset_id in enumerate(featured or [], start=1):
-        if dataset_id not in by_id:
-            raise ValueError(f'{FEATURED.name}: unknown dataset {dataset_id}')
-        by_id[dataset_id]['featured'] = rank
+        if dataset_id in by_id:  # `drift` reports the others
+            by_id[dataset_id]['featured'] = rank
     return [item(e, thumbnails) for e in entries]
 
 
@@ -479,16 +523,22 @@ async def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', type=Path, default=Path('catalog.parquet'))
     ap.add_argument('--no-dynamical', action='store_true', help='skip the dynamical.org crawl (offline builds)')
+    ap.add_argument('--drift', type=Path, help='write the hand edits upstream changes need, as a markdown list')
     args = ap.parse_args()
 
     thumbs = json.loads(THUMBNAILS_MANIFEST.read_text()) if THUMBNAILS_MANIFEST.exists() else {}
+    found: list[str] = []
     if args.no_dynamical:
         items = load_items(thumbnails=thumbs)  # the featured list names dynamical.org datasets too
     else:
-        items = load_items(
-            collections=dynamical_collections(), featured=yaml.safe_load(FEATURED.read_text()), thumbnails=thumbs
-        )
+        collections, featured = dynamical_collections(), yaml.safe_load(FEATURED.read_text())
+        items = load_items(collections=collections, featured=featured, thumbnails=thumbs)
+        found = drift(collections, items, featured)
     await write(items, args.out)
+    for line in found:
+        print(f'::warning::{line}')
+    if args.drift:
+        args.drift.write_text(''.join(f'- {line}\n' for line in found))
     n_thumbs = sum('thumbnail' in i['assets'] for i in items)
     print(
         f'wrote {len(items)} items ({sum(len(i["assets"]) for i in items)} assets, {n_thumbs} thumbnails) -> {args.out}'

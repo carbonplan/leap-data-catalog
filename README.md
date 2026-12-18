@@ -27,6 +27,8 @@ uv run scripts/build_catalog.py --out catalog.parquet
 
 The `build-catalog` workflow rebuilds and uploads `catalog.parquet` daily and on pushes to `catalog/`. After adding or changing a store, rerun `scripts/enrich_datasets.py` by hand to refresh `catalog/metadata.json`.
 
+Each build reads the dynamical.org datasets, versions and store paths from [their STAC catalog](https://stac.dynamical.org/catalog.json), so new ones appear by themselves. What needs a hand edit (a map or thumbnail for a new dataset, an id that is gone) is listed in one GitHub issue, which the daily run opens, updates and closes. The schedule runs only from `main`.
+
 ## search the catalog
 
 The site's [Search with Python](https://catalog.leap.columbia.edu/access) page has copy-paste snippets for rustac, DuckDB and pandas. A runnable version:

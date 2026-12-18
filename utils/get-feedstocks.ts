@@ -26,6 +26,7 @@ interface StacAsset {
   'leap:pyramid'?: boolean
   'leap:timeseries'?: boolean
   'leap:zarr_format'?: number
+  'leap:dynamical_id'?: string
 }
 
 interface StacLink {
@@ -86,6 +87,7 @@ function toStore(key: string, asset: Nullable<StacAsset>): Store {
     pyramid: asset['leap:pyramid'] ?? false,
     timeseries: asset['leap:timeseries'] ?? false,
     zarrFormat: asset['leap:zarr_format'] ?? undefined,
+    dynamicalId: asset['leap:dynamical_id'] ?? undefined,
   }
 }
 
@@ -96,7 +98,7 @@ const rank = (item: StacItem) =>
 const byRank = (a: StacItem, b: StacItem) =>
   (rank(a) ?? Infinity) - (rank(b) ?? Infinity) || compareTitles(a, b)
 
-// dynamical.org's note on its own Python client, which the snippets here do not use.
+// dynamical.org's note on minimum package versions, which the snippets' `pip install -U` line covers.
 const CLIENT_NOTE = /\s*Note: `dynamical-catalog[^\n]*/
 // Sentences about dynamical.org's notebooks, which the pages here do not link.
 const NOTEBOOK_NOTE =

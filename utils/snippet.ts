@@ -97,10 +97,25 @@ const credentials = (containers: string[]) => {
     : `${head}({\n${items.map((item) => `    ${item},\n`).join('')}})`
 }
 
+// The client looks up the current store, so copied code survives a new dataset version. -U skips dependencies
+// that still satisfy it, so gribberish is named.
+const dynamicalSnippet = (store: Store, name: string) =>
+  `${install(isGrib(store) ? 'dynamical-catalog gribberish' : 'dynamical-catalog')}# Needs Python 3.12 or later
+import dynamical_catalog
+
+${pyCall(`${name} = dynamical_catalog.open`, [
+  `'${store.dynamicalId}'`,
+  ...(store.group ? [`group='${store.group}'`] : []),
+  "chunks='auto'",
+])}
+`
+
 /** `name` is the variable the dataset is opened as. */
 export const openSnippet = (store: Store, name = 'ds') =>
-  store.format === 'icechunk'
-    ? `${install(isGrib(store) ? 'icechunk gribberish' : 'icechunk')}import icechunk
+  store.dynamicalId
+    ? dynamicalSnippet(store, name)
+    : store.format === 'icechunk'
+      ? `${install(isGrib(store) ? 'icechunk gribberish' : 'icechunk')}import icechunk
 import xarray as xr
 
 ${icechunkStorage(store)}
@@ -113,7 +128,7 @@ repo = icechunk.Repository.open(storage, authorize_virtual_chunk_access=creds)`
 session = repo.readonly_session('main')
 ${openZarr(name, 'session.store', store)}
 `
-    : zarrSnippet(store, name)
+      : zarrSnippet(store, name)
 
 /** What the map viewer is showing, for the snippet that loads the same slice. */
 export interface MapView {

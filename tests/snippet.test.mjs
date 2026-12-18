@@ -109,6 +109,32 @@ test('a time-series store opens as ts, so both stores can be open at once', () =
   assert.match(openSnippet(store), /\nds = xr\.open_zarr\(/)
 })
 
+test('dynamical.org stores open by id, with no versioned path', () => {
+  const store = {
+    id: 'data-timeseries',
+    url: 'https://b.s3.us-west-2.amazonaws.com/noaa-gfs-analysis/v0.1.0.icechunk',
+    nativeUrl: 's3://b/noaa-gfs-analysis/v0.1.0.icechunk',
+    format: 'icechunk',
+    dynamicalId: 'noaa-gfs-analysis',
+  }
+  assert.equal(
+    openSnippet(store, 'ts'),
+    `# pip install -U dynamical-catalog xarray zarr dask cftime
+# Needs Python 3.12 or later
+import dynamical_catalog
+
+ts = dynamical_catalog.open('noaa-gfs-analysis', chunks='auto')
+`,
+  )
+  const grib = { virtual: true, containers: ['s3://noaa-gfs-bdp-pds/'] }
+  assert.match(
+    openSnippet({ ...store, ...grib, group: 'pressure_level' }),
+    /^# pip install -U dynamical-catalog gribberish [\s\S]*open\('noaa-gfs-analysis', group='pressure_level', chunks='auto'\)/,
+  )
+  // A catalog built before `leap:dynamical_id` still gets the icechunk snippet.
+  assert.match(openSnippet({ ...store, dynamicalId: undefined }), /v0\.1\.0/)
+})
+
 test('long calls have one argument per line', () => {
   assert.equal(pyCall('f', ['a=1', 'b=2']), 'f(a=1, b=2)')
   const long = `prefix='${'x'.repeat(70)}'`
