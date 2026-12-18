@@ -98,6 +98,9 @@ const byRank = (a: StacItem, b: StacItem) =>
 
 // dynamical.org's note on its own Python client, which the snippets here do not use.
 const CLIENT_NOTE = /\s*Note: `dynamical-catalog[^\n]*/
+// Sentences about dynamical.org's notebooks, which the pages here do not link.
+const NOTEBOOK_NOTE =
+  /\s*The (example notebook|\[quickstart notebook\]).*?\.(?=\s|$)/g
 
 const toLink = (l: StacLink) => ({ label: l.title || l.rel, url: l.href })
 
@@ -136,7 +139,9 @@ function toFeedstock(
     slug: item.id,
     title: item.title,
     summary: item['leap:summary'] ?? item.description,
-    description: item.description.replace(CLIENT_NOTE, ''),
+    description: item.description
+      .replace(CLIENT_NOTE, '')
+      .replace(NOTEBOOK_NOTE, ''),
     origin: item['leap:source'],
     featured: rank(item),
     modelName: item['leap:model_name'] ?? undefined,

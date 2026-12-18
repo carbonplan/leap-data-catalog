@@ -93,7 +93,7 @@ for item in items:
         Datasets whose extent overlaps a bounding box and a date range.
       </p>
       <CodeBlock
-        code={`items = rustac.search_sync(
+        code={`nearby = rustac.search_sync(
     url,
     bbox=[-75, 35, -65, 45],  # west, south, east, north
     datetime='2020-01-01T00:00:00Z/2020-12-31T23:59:59Z',
@@ -134,6 +134,7 @@ gdf.drop(columns='geometry').to_csv('ocean.csv', index=False)
       <CodeBlock
         code={`import duckdb
 
+url = '${url}'
 df = duckdb.sql(f"""
     SELECT id, title, start_datetime, end_datetime
     FROM read_parquet('{url}')
