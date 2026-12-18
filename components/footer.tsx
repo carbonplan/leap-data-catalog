@@ -1,85 +1,77 @@
 import { GitSHA } from '@/components/git-sha'
-import { Column, Row } from '@carbonplan/components'
+import { Logo } from '@/components/logo'
+import { narrow, wrapSx } from '@/components/styles'
 import Image from 'next/image'
 import Link from 'next/link'
-import { FaGithub, FaGlobe, FaTwitter, FaYoutube } from 'react-icons/fa'
-import { Box, Container, Flex, IconButton, Text } from 'theme-ui'
+import { FaGithub, FaGlobe, FaYoutube } from 'react-icons/fa'
+import { FaXTwitter } from 'react-icons/fa6'
+import { Box, Flex, IconButton, Text } from 'theme-ui'
+
+const LINKS = [
+  { label: 'LEAP on X', href: 'https://x.com/LeapStc', Icon: FaXTwitter },
+  { label: 'GitHub', href: 'https://github.com/leap-stc', Icon: FaGithub },
+  {
+    label: 'YouTube',
+    href: 'https://www.youtube.com/@LEAP_STC',
+    Icon: FaYoutube,
+  },
+  {
+    label: 'LEAP website',
+    href: 'https://leap.columbia.edu/',
+    Icon: FaGlobe,
+  },
+]
 
 export const Footer = () => {
   return (
-    <Container as='footer' sx={{ bg: 'hinted', py: 4, mt: 4 }}>
-      <Row>
-        <Column start={[1, 1, 1, 1]} width={[3, 3, 3, 3]}>
-          <Link
-            href='https://leap.columbia.edu/'
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-            }}
-          >
-            <Flex sx={{ alignItems: 'center' }}>
-              <Image src={'/nsf.png'} height={36} width={36} alt='NSF Logo' />
-              {/* Vertical divider */}
-              <Box
-                sx={{
-                  mx: 2, // adjusts the spacing around the divider
-                  height: '30px', // match the height with the logo height or as desired
-                  width: '1px',
-                  bg: '#6e6e6e',
-                }}
-              />
-              <Image
-                src={'/Leap-Logo-Big.png'}
-                width={120}
-                height={30}
-                alt='LEAP Logo'
-              />
-            </Flex>
-          </Link>
-        </Column>
-        <Column start={[1, 5, 7, 7]} width={[6, 4, 5, 5]}>
-          <Box sx={{ mt: [3, 0, 0, 0] }}>
-            <Text>© {new Date().getFullYear()}, LEAP-STC. MIT Licensed.</Text>
-            <GitSHA />
-          </Box>
-
-          <Box sx={{ mt: [3] }}>
+    <Box as='footer' sx={{ bg: 'hinted', py: 4, mt: 6 }}>
+      <Flex
+        sx={{
+          ...wrapSx,
+          alignItems: 'center',
+          gap: '16px 32px',
+          [narrow]: {
+            ...(wrapSx[narrow] as object),
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+          },
+        }}
+      >
+        <Link href='https://leap.columbia.edu/'>
+          <Flex sx={{ alignItems: 'center' }}>
+            <Image src={'/nsf.png'} height={36} width={36} alt='NSF logo' />
+            <Box
+              sx={{ mx: 2, height: '30px', width: '1px', bg: 'secondary' }}
+            />
+            <Logo width={120} height={27} alt='LEAP logo' />
+          </Flex>
+        </Link>
+        <Box
+          sx={{
+            ml: 'auto',
+            fontSize: 1,
+            // Below `narrow`: logos and icons share the top row, copyright drops beneath.
+            [narrow]: { ml: 0, order: 1, width: '100%' },
+          }}
+        >
+          <Text>© {new Date().getFullYear()}, LEAP-STC</Text>
+          <GitSHA />
+        </Box>
+        {/* The buttons pad their icons by 4px; the margin lines the icons up with the page edge. */}
+        <Flex sx={{ gap: 2, mx: '-4px' }}>
+          {LINKS.map(({ label, href, Icon }) => (
             <IconButton
+              key={href}
               as='a'
+              aria-label={label}
               // @ts-ignore
-              href='https://twitter.com/LeapStc'
-              // sx={{ mx: 2 }}
+              href={href}
             >
-              <FaTwitter size={24} />
+              <Icon size={20} />
             </IconButton>
-            <IconButton
-              as='a'
-              // @ts-ignore
-              href='https://github.com/leap-stc'
-              sx={{ mx: 2 }}
-            >
-              <FaGithub size={24} />
-            </IconButton>
-            <IconButton
-              as='a'
-              // @ts-ignore
-              href='https://www.youtube.com/@LEAP_STC'
-              sx={{ mx: 2 }}
-            >
-              <FaYoutube size={24} />
-            </IconButton>
-
-            <IconButton
-              as='a'
-              // @ts-ignore
-              href='https://leap.columbia.edu/'
-              sx={{ mx: 2 }}
-            >
-              <FaGlobe size={24} />
-            </IconButton>
-          </Box>
-        </Column>
-      </Row>
-    </Container>
+          ))}
+        </Flex>
+      </Flex>
+    </Box>
   )
 }

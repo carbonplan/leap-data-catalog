@@ -1,0 +1,377 @@
+{
+  "casm": {
+    "variable": "CASM_soil_moisture",
+    "cmap": "YlGnBu",
+    "rescale": [0.03072, 0.5158]
+  },
+  "ceres-ebaf": {
+    "variable": "sfc_sw_down_all_mon",
+    "cmap": "cmo.solar",
+    "rescale": [10.82, 293.5]
+  },
+  "chirps-daily": {
+    "variable": "precip",
+    "cmap": "cmo.rain",
+    "rescale": [0.0, 53.36]
+  },
+  "cm26-control": {
+    "variable": "surface_temp",
+    "cmap": "cmo.thermal",
+    "rescale": [-1.818, 28.56]
+  },
+  "corrdiff-nyc": {
+    "variable": "2m_temperature",
+    "cmap": "RdYlBu_r",
+    "rescale": [274.0, 282.8]
+  },
+  "dwd-icon-eu-forecast-5-day": {
+    "variable": "pressure_reduced_to_mean_sea_level",
+    "cmap": "viridis",
+    "rescale": [98560.0, 102500.0]
+  },
+  "dwd-icon-eu-forecast-5-day-icosahedral": {
+    "variable": "pressure_reduced_to_mean_sea_level",
+    "cmap": "viridis",
+    "rescale": [98560.0, 102500.0]
+  },
+  "eccc-hrdps-forecast": {
+    "variable": "wind_speed_10m",
+    "cmap": "magma",
+    "rescale": [0.6094, 11.38]
+  },
+  "ecmwf-aifs-ens-forecast": {
+    "variable": "pressure_reduced_to_mean_sea_level",
+    "cmap": "viridis",
+    "rescale": [96930.0, 102900.0]
+  },
+  "ecmwf-aifs-ens-forecast-virtual": {
+    "variable": "pressure_reduced_to_mean_sea_level",
+    "cmap": "viridis",
+    "rescale": [96930.0, 102900.0]
+  },
+  "ecmwf-aifs-single-forecast": {
+    "variable": "pressure_reduced_to_mean_sea_level",
+    "cmap": "viridis",
+    "rescale": [96490.0, 103400.0]
+  },
+  "ecmwf-aifs-single-forecast-virtual": {
+    "variable": "pressure_reduced_to_mean_sea_level",
+    "cmap": "viridis",
+    "rescale": [96490.0, 103400.0]
+  },
+  "ecmwf-ifs-ens-forecast-15-day-0-1-degree-virtual": {
+    "variable": "wind_u_100m",
+    "cmap": "RdBu_r",
+    "rescale": [-15.01, 15.01]
+  },
+  "ecmwf-ifs-ens-forecast-15-day-0-25-degree": {
+    "variable": "wind_u_100m",
+    "cmap": "RdBu_r",
+    "rescale": [-17.01, 17.01]
+  },
+  "ecmwf-ifs-ens-forecast-15-day-0-25-degree-virtual": {
+    "variable": "wind_u_100m",
+    "cmap": "RdBu_r",
+    "rescale": [-17.01, 17.01]
+  },
+  "ecmwf-ifs-ens-forecast-46-day-6-hourly-1-5-degree": {
+    "variable": "maximum_temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [-49.0, 34.5]
+  },
+  "ecmwf-ifs-ens-forecast-46-day-daily-1-5-degree": {
+    "variable": "average_convective_available_potential_energy_surface",
+    "cmap": "viridis",
+    "rescale": [0.0, 2608.0]
+  },
+  "ecmwf-ifs-ens-forecast-6-day-0-1-degree-virtual": {
+    "variable": "wind_u_100m",
+    "cmap": "RdBu_r",
+    "rescale": [-15.01, 15.01]
+  },
+  "ecmwf-ifs-ens-forecast-6-day-0-25-degree-virtual": {
+    "variable": "wind_u_100m",
+    "cmap": "RdBu_r",
+    "rescale": [-17.01, 17.01]
+  },
+  "ecmwf-ifs-subs-forecast-46-day-6-hourly-1-5-degree": {
+    "variable": "wind_v_10m",
+    "cmap": "PRGn",
+    "rescale": [-10.0, 10.0]
+  },
+  "ecmwf-ifs-subs-forecast-46-day-daily-1-5-degree": {
+    "variable": "sea_surface_temperature",
+    "cmap": "cmo.thermal",
+    "rescale": [-1.688, 30.58]
+  },
+  "enatl60": {
+    "variable": "vosaline",
+    "cmap": "viridis",
+    "rescale": [0.0, 38.59]
+  },
+  "era5": {
+    "variable": "2m_temperature",
+    "cmap": "RdYlBu_r",
+    "rescale": [212.6, 301.5]
+  },
+  "glab-vod": {
+    "variable": "VOD",
+    "cmap": "YlGn",
+    "rescale": [-0.01571, 1.028]
+  },
+  "google-pardig-lr-analysis": {
+    "variable": "precipitation_rate_surface",
+    "cmap": "cmo.ice",
+    "rescale": [0.0, 0.0001286]
+  },
+  "google-pardig-lr-analysis-virtual": {
+    "variable": "precipitation_rate_surface",
+    "cmap": "cmo.ice",
+    "rescale": [0.0, 0.0001286]
+  },
+  "google-pardig-nrt-analysis": {
+    "variable": "precipitation_rate_surface",
+    "cmap": "cmo.ice",
+    "rescale": [0.0, 0.0001592]
+  },
+  "google-pardig-nrt-analysis-virtual": {
+    "variable": "precipitation_rate_surface",
+    "cmap": "cmo.ice",
+    "rescale": [0.0, 0.0001592]
+  },
+  "google-weathernext2-forecast-historical-virtual": {
+    "variable": "wind_u_100m",
+    "cmap": "RdBu_r",
+    "rescale": [-15.3, 15.3]
+  },
+  "google-weathernext2-forecast-operational-virtual": {
+    "variable": "wind_u_100m",
+    "cmap": "RdBu_r",
+    "rescale": [-14.79, 14.79]
+  },
+  "google-weathernext3-forecast-15-day-0-05-degree-virtual": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [-30.1, 29.29]
+  },
+  "google-weathernext3-forecast-15-day-0-1-degree-virtual": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [-30.89, 28.87]
+  },
+  "google-weathernext3-forecast-48-hour-0-05-degree-virtual": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [-30.1, 29.29]
+  },
+  "google-weathernext3-forecast-48-hour-0-1-degree-virtual": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [-30.89, 28.87]
+  },
+  "gpcp-daily": {
+    "variable": "precip",
+    "cmap": "cmo.rain",
+    "rescale": [0.0, 28.97]
+  },
+  "grace-tws": {
+    "variable": "lwe_thickness",
+    "cmap": "RdBu_r",
+    "rescale": [-0.367, 0.367]
+  },
+  "lcspp-avhrr": {
+    "variable": "lcspp_all_daily",
+    "cmap": "YlGn",
+    "rescale": [-0.01336, 0.2634]
+  },
+  "ldeo-hpd": {
+    "variable": "fgco2",
+    "cmap": "RdBu_r",
+    "rescale": [-1.183e-7, 1.183e-7]
+  },
+  "llc4320-agulhas": {
+    "variable": "Theta",
+    "cmap": "cmo.thermal",
+    "rescale": [4.549, 10.95]
+  },
+  "metaflux": {
+    "variable": "GPP",
+    "cmap": "YlGn",
+    "rescale": [1.489, 5.945]
+  },
+  "modis-lai": {
+    "variable": "lai",
+    "cmap": "YlGn",
+    "rescale": [0.0, 2.813]
+  },
+  "nasa-imerg-analysis-early": {
+    "variable": "precipitation_surface",
+    "cmap": "plasma",
+    "rescale": [0.0, 0.0002021]
+  },
+  "nasa-imerg-analysis-late": {
+    "variable": "precipitation_surface",
+    "cmap": "plasma",
+    "rescale": [0.0, 0.0001927]
+  },
+  "nex-gddp-cmip6-virtual": {
+    "variable": "tas",
+    "cmap": "RdYlBu_r",
+    "rescale": [229.5, 304.4]
+  },
+  "noaa-gefs-analysis": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [-51.72, 29.35]
+  },
+  "noaa-gefs-analysis-0-25-degree-virtual": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [-51.72, 29.35]
+  },
+  "noaa-gefs-forecast-10-day-0-25-degree-virtual": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [-51.72, 29.35]
+  },
+  "noaa-gefs-forecast-16-day-0-5-degree-virtual": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [-51.86, 29.35]
+  },
+  "noaa-gefs-forecast-35-day": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [-51.86, 29.35]
+  },
+  "noaa-gefs-forecast-35-day-0-5-degree-virtual": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [-51.86, 29.35]
+  },
+  "noaa-gfs-analysis": {
+    "variable": "precipitable_water_atmosphere",
+    "cmap": "YlGnBu",
+    "rescale": [0.2024, 56.25]
+  },
+  "noaa-gfs-analysis-virtual": {
+    "variable": "precipitable_water_atmosphere",
+    "cmap": "YlGnBu",
+    "rescale": [0.2024, 56.25]
+  },
+  "noaa-gfs-forecast": {
+    "variable": "precipitable_water_atmosphere",
+    "cmap": "YlGnBu",
+    "rescale": [0.2024, 56.25]
+  },
+  "noaa-gfs-forecast-virtual": {
+    "variable": "precipitable_water_atmosphere",
+    "cmap": "YlGnBu",
+    "rescale": [0.2024, 56.25]
+  },
+  "noaa-hrrr-analysis": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [4.847, 31.97]
+  },
+  "noaa-hrrr-analysis-virtual": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [4.847, 31.97]
+  },
+  "noaa-hrrr-forecast-18-hour-virtual": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [10.02, 29.34]
+  },
+  "noaa-hrrr-forecast-48-hour": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [10.02, 29.34]
+  },
+  "noaa-hrrr-forecast-48-hour-virtual": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [10.02, 29.34]
+  },
+  "noaa-mrms-conus-analysis-hourly": {
+    "variable": "precipitation_surface",
+    "cmap": "turbo",
+    "rescale": [4.444e-5, 0.0008612]
+  },
+  "noaa-refs-forecast-3-hourly-virtual": {
+    "variable": "total_precipitation_3_hour_surface",
+    "cmap": "cmo.rain",
+    "rescale": [0.0, 8.142]
+  },
+  "noaa-refs-forecast-hourly-virtual": {
+    "variable": "temperature_2m",
+    "cmap": "RdYlBu_r",
+    "rescale": [14.06, 35.69]
+  },
+  "noaa-rrfs-ens-forecast-virtual": {
+    "variable": "relative_humidity_2m",
+    "cmap": "YlGnBu",
+    "rescale": [12.3, 100.0]
+  },
+  "noaa-rrfs-forecast-18-hour-virtual": {
+    "variable": "wind_gust_surface",
+    "cmap": "magma",
+    "rescale": [1.5, 12.2]
+  },
+  "noaa-rrfs-forecast-84-hour-virtual": {
+    "variable": "wind_gust_surface",
+    "cmap": "magma",
+    "rescale": [1.5, 12.2]
+  },
+  "noaa-rrfs-forecast-sub-hourly-virtual": {
+    "variable": "wind_gust_surface",
+    "cmap": "magma",
+    "rescale": [1.4, 14.2]
+  },
+  "noaa-rtma-analysis-virtual": {
+    "variable": "dew_point_temperature_2m",
+    "cmap": "BrBG",
+    "rescale": [-9.63, 22.82]
+  },
+  "noaa-rtma-ru-analysis-virtual": {
+    "variable": "dew_point_temperature_2m",
+    "cmap": "BrBG",
+    "rescale": [-30.33, 19.43]
+  },
+  "noaa-urma-analysis-virtual": {
+    "variable": "wind_direction_10m",
+    "cmap": "twilight",
+    "rescale": [0.0, 360.0]
+  },
+  "ostia": {
+    "variable": "analysed_sst",
+    "cmap": "cmo.thermal",
+    "rescale": [271.3, 302.3]
+  },
+  "pco2-testbed": {
+    "variable": "pCO2",
+    "cmap": "viridis",
+    "rescale": [230.9, 415.0]
+  },
+  "pisco": {
+    "variable": "eo",
+    "cmap": "viridis",
+    "rescale": [2.71, 5.53]
+  },
+  "srtm-dem": {
+    "variable": "elevation",
+    "cmap": "cmo.topo",
+    "rescale": [97.0, 241.0]
+  },
+  "ucsb-chc-chirps-analysis-final": {
+    "variable": "precipitation_surface",
+    "cmap": "YlGnBu",
+    "rescale": [1.166e-7, 0.0001086]
+  },
+  "ucsb-chc-chirps-analysis-preliminary": {
+    "variable": "precipitation_surface",
+    "cmap": "YlGnBu",
+    "rescale": [2.888e-7, 0.0001157]
+  }
+}

@@ -1,106 +1,95 @@
-'use client'
-
-import { Thumbnail } from '@/components/feedstock'
+/** @jsxImportSource theme-ui */
+import { Badges, DatasetLink, stretchSx } from '@/components/entry-parts'
+import { headingSx, highlightSx, specSx } from '@/components/styles'
 import { Feedstock } from '@/types/types'
-import { alpha } from '@theme-ui/color'
-import Link from 'next/link'
-import { Box, Flex, Text } from 'theme-ui'
+import { cardSpec } from '@/utils/listing'
+import { sizedPhoto } from '@/utils/thumbnail'
+import { useDark } from '@/utils/use-dark'
+import { Image } from 'theme-ui'
 
-interface FeedstockCardProps {
+const textSx = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '7px',
+  p: '14px',
+} as const
+
+export const FeedstockCard = ({
+  feedstock: first,
+}: {
   feedstock: Feedstock
-  catalog?: string
-}
-
-export const FeedstockCard: React.FC<FeedstockCardProps> = ({
-  feedstock,
-  catalog,
 }) => {
-  const { slug, description, provenance, tags, thumbnail, color, title } =
-    feedstock
-
-  const truncateDescription = (text: string, maxLength: number) => {
-    if (text.length <= maxLength) {
-      return text
-    }
-    return text.slice(0, maxLength).trim() + '...'
-  }
-
-  const truncatedDescription = truncateDescription(description, 200)
+  const dark = useDark()
+  const spec = cardSpec(first)
 
   return (
-    <Link
-      href={
-        catalog ? `/feedstock/${slug}?catalog=${catalog}` : `/feedstock/${slug}`
-      }
-      passHref
-      legacyBehavior
+    <li
+      sx={{
+        ...highlightSx,
+        minWidth: 0,
+        border: '1px solid',
+        borderColor: 'line',
+      }}
     >
-      <Box
-        as='a'
+      <div
         sx={{
-          textDecoration: 'none',
-          color: 'inherit',
-          display: 'block',
-          height: '100%',
+          position: 'relative',
+          display: 'flex',
+          flexDirection: 'column',
         }}
       >
-        <Box
-          id={slug}
+        <div
           sx={{
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column',
             position: 'relative',
-            transition: 'all 0.3s ease',
-            m: -2,
-            p: 2,
-            ':hover': {
-              backgroundColor: alpha(color, 0.05),
-            },
+            height: 120,
+            overflow: 'hidden',
+            bg: 'hinted',
+            '::after': first.thumbnailIsMap
+              ? undefined
+              : {
+                  content: '""',
+                  position: 'absolute',
+                  inset: 0,
+                  bg: first.color,
+                  opacity: 0.42,
+                  mixBlendMode: 'multiply',
+                },
           }}
         >
-          <Box sx={{ flex: '0 0 auto', position: 'relative' }}>
-            <Thumbnail url={thumbnail} color={color} tags={tags} />
-          </Box>
-
-          <Flex
+          <Image
+            src={
+              first.thumbnailIsMap
+                ? (dark && first.thumbnailDark) || first.thumbnail
+                : sizedPhoto(first.thumbnail, 640)
+            }
+            alt=''
+            loading='lazy'
+            width={640}
+            height={240}
             sx={{
-              flexDirection: 'column',
-              flex: '1 1 auto',
-              justifyContent: 'space-between',
+              display: 'block',
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              filter: first.thumbnailIsMap ? undefined : 'grayscale(100%)',
             }}
-          >
-            <Box>
-              <Flex
-                sx={{
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  mt: 2,
-                  mb: 2,
-                }}
-              >
-                <Box
-                  sx={{
-                    fontSize: [3, 3, 3, 4],
-                    fontFamily: 'heading',
-                    mb: 2,
-                    pt: ['2px'],
-                    mt: 2,
-                  }}
-                >
-                  <Box>{title}</Box>
-                </Box>
-              </Flex>
-
-              <Box sx={{ mb: 2 }}>
-                <Text sx={{ fontSize: [2, 2, 2, 3] }}>
-                  {truncatedDescription}
-                </Text>
-              </Box>
-            </Box>
-          </Flex>
-        </Box>
-      </Box>
-    </Link>
+          />
+        </div>
+        <div sx={textSx}>
+          <h3 sx={{ ...headingSx, fontSize: 3, lineHeight: 1.2 }}>
+            <DatasetLink feedstock={first} sx={stretchSx}>
+              {first.title}
+            </DatasetLink>
+          </h3>
+          <p sx={{ m: 0, fontSize: 1, lineHeight: 1.4, color: 'secondary' }}>
+            {first.summary}
+          </p>
+          {spec && <p sx={specSx}>{spec}</p>}
+          <div sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+            <Badges feedstock={first} labelFeatured />
+          </div>
+        </div>
+      </div>
+    </li>
   )
 }

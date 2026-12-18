@@ -1,36 +1,51 @@
-import { Column, Row } from '@carbonplan/components'
-import Image from 'next/image'
+/** @jsxImportSource theme-ui */
+import { phone, wrapSx } from '@/components/styles'
+import { Logo } from '@/components/logo'
+import { Dimmer } from '@carbonplan/components'
 import Link from 'next/link'
-import { Container } from 'theme-ui'
+
+const linkSx = { color: 'text', ':hover': { color: 'secondary' } }
 
 export const Header = () => {
   return (
-    <Container
-      as='header'
-      sx={{
-        borderBottom: '1px solid #eee',
-        borderColor: 'muted',
-        py: 3,
-        position: 'fixed',
-        top: 0,
-        zIndex: 100,
-        width: '100%',
-        backdropFilter: 'saturate(180%) blur(5px)',
-        backgroundColor: 'background',
-      }}
-    >
-      <Row>
-        <Column start={[1, 1, 1, 1]}>
-          <Link href='/'>
-            <Image
-              src={'/Leap-Logo-Big.png'}
-              width={120}
-              height={30}
-              alt={'LEAP Logo'}
-            />
+    <header sx={{ borderBottom: '1px solid', borderColor: 'line' }}>
+      <div
+        sx={{
+          ...wrapSx,
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '12px 16px',
+          py: '14px',
+        }}
+      >
+        {/* The logo file has a transparent left edge, 6px at this size. */}
+        <Link href='/' sx={{ ml: '-6px' }}>
+          <Logo width={120} height={27} alt='LEAP Data Catalog home' />
+        </Link>
+        <nav
+          aria-label='Site'
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '20px',
+            fontSize: 1,
+            [phone]: { gap: '14px', fontSize: 0 },
+          }}
+        >
+          <Link href='/' sx={linkSx}>
+            Datasets
           </Link>
-        </Column>
-      </Row>
-    </Container>
+          <Link href='/access' sx={linkSx}>
+            Search with Python
+          </Link>
+          <a href='https://leap.columbia.edu/' sx={linkSx}>
+            About LEAP
+          </a>
+          <Dimmer />
+        </nav>
+      </div>
+    </header>
   )
 }

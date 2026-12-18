@@ -30,3 +30,15 @@ yarn-error.log*
 
 # vercel
 .vercel
+
+# python
+__pycache__/
+.venv/
+/catalog.parquet
+
+# claude worktrees
+.claude/worktrees/
+tsconfig.tsbuildinfo
+
+# build_thumbnails.py local previews; the real images live on OSN
+thumbnails/

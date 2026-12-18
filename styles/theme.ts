@@ -1,36 +1,25 @@
 import { Theme } from 'theme-ui'
 
 export const theme: Theme = {
-  alerts: {
-    primary: {
-      color: 'background',
-      bg: 'red',
-    },
-    muted: {
-      color: 'text',
-      bg: 'muted',
-    },
-  },
   space: [0, 4, 8, 16, 24, 32, 48, 64, 96, 128, 172, 256, 512],
   fonts: {
-    body: 'relative-book-pro, Roboto, system-ui, -apple-system, BlinkMacSystemFont',
-    faux: 'relative-faux-book-pro, Roboto, system-ui, -apple-system, BlinkMacSystemFont',
-    heading:
-      'relative-medium-pro, Roboto, system-ui, -apple-system, BlinkMacSystemFont',
-    mono: 'relative-mono-11-pitch-pro, Menlo, monospace',
+    body: 'Verdana, Geneva, "DejaVu Sans", sans-serif',
+    faux: 'Verdana, Geneva, "DejaVu Sans", sans-serif',
+    heading: 'var(--font-montserrat), Verdana, sans-serif',
+    mono: 'ui-monospace, Menlo, Consolas, monospace',
   },
   fontSizes: [12, 14, 16, 18, 24, 34, 48, 64, 80, 96, 128],
   letterSpacings: {
-    body: '0.01em',
-    mono: '0.07em',
+    body: 'normal',
+    mono: 'normal',
     faux: '0.05em',
     heading: '-0.015em',
     smallcaps: '0.07em',
   },
   fontWeights: {
     body: 400,
-    heading: 400,
-    bold: 400,
+    heading: 700,
+    bold: 700,
   },
   lineHeights: {
     body: 1.35,
@@ -43,7 +32,8 @@ export const theme: Theme = {
     text: '#1b1e23',
     background: '#FFFFFF',
     primary: '#1b1e23',
-    secondary: '#808080',
+    secondary: '#62676e',
+    line: '#dcdddd',
     muted: '#b9b9bb',
     hinted: '#f2f2f1',
     red: '#f07071',
@@ -55,20 +45,22 @@ export const theme: Theme = {
     purple: '#bc85d9',
     pink: '#e587b6',
     grey: '#a9b4c4',
+    // CarbonPlan dark palette
+    modes: {
+      dark: {
+        text: '#ebebec',
+        background: '#1b1e23',
+        primary: '#ebebec',
+        secondary: '#808080',
+        line: '#303439',
+        muted: '#4a4d52',
+        hinted: '#26292e',
+      },
+    },
   },
   layout: {
     container: {
       px: [3, 4, 5, 6],
-    },
-  },
-  text: {
-    paragraph: {
-      fontSize: [3],
-      fontFamily: 'body',
-      lineHeight: 'body',
-      fontWeight: 'body',
-      letterSpacing: 'body',
-      my: ['1em'],
     },
   },
   styles: {
@@ -76,8 +68,13 @@ export const theme: Theme = {
       fontFamily: 'body',
       lineHeight: 'body',
       fontWeight: 'body',
+      // Plain links follow the page; classes still override this.
+      a: { color: 'text' },
+      code: { fontFamily: 'mono' },
       letterSpacing: 'body',
       scrollBehavior: 'smooth',
+      // CarbonPlan's scrollbar colours, inherited by every scrolling box.
+      scrollbarColor: 'rgb(128, 128, 128, 0.5) transparent',
     },
     a: {
       color: 'text',
@@ -91,97 +88,6 @@ export const theme: Theme = {
       },
       textDecoration: 'underline',
       cursor: 'pointer',
-    },
-    hr: {
-      border: 'none',
-      borderStyle: 'solid',
-      borderWidth: '0px',
-      borderTopWidth: '1px',
-      borderColor: 'muted',
-    },
-    p: {
-      fontSize: [3, 3, 3, 4],
-      lineHeight: 'body',
-      fontFamily: 'body',
-      fontWeight: 'body',
-      letterSpacing: 'body',
-      my: ['1em'],
-    },
-    h1: {
-      fontSize: [6, 6, 7, 8],
-      fontFamily: 'heading',
-      letterSpacing: 'heading',
-      fontWeight: 'heading',
-      lineHeight: 'h1',
-      mt: [5, 7, 7],
-      mb: [5, 6, 6],
-    },
-    h2: {
-      fontSize: [5, 5, 5, 6],
-      fontFamily: 'heading',
-      fontWeight: 'heading',
-      lineHeight: 'h2',
-      mt: [5, 6, 6],
-      mb: [4, 5, 5],
-    },
-    h3: {
-      fontSize: [4, 4, 4, 5],
-      fontFamily: 'heading',
-      fontWeight: 'heading',
-      lineHeight: 'h3',
-      mt: [4, 5, 5],
-      mb: [3, 4, 4],
-    },
-    h4: {
-      fontSize: [4, 4, 4, 5],
-      fontFamily: 'heading',
-      fontWeight: 'heading',
-      lineHeight: 'h3',
-      mt: [4, 5, 5],
-      mb: [3, 4, 4],
-    },
-    h5: {
-      fontSize: [4, 4, 4, 5],
-      fontFamily: 'heading',
-      fontWeight: 'heading',
-      lineHeight: 'h3',
-      mt: [4, 5, 5],
-      mb: [3, 4, 4],
-    },
-    h6: {
-      fontSize: [4, 4, 4, 5],
-      fontFamily: 'heading',
-      fontWeight: 'heading',
-      lineHeight: 'h3',
-      mt: [4, 5, 5],
-      mb: [3, 4, 4],
-    },
-    blockquote: {
-      bg: 'hinted',
-      color: 'primary',
-      fontFamily: 'body',
-      lineHeight: '1.35',
-      fontSize: [3, 3, 3, 4],
-      borderRadius: '1px',
-      mx: [0],
-      my: [4, 4, 4, 5],
-      p: [3, 3, 3, 4],
-      '> p': {
-        m: [0],
-      },
-    },
-    ul: {
-      paddingInlineStart: ['20px', '20px', '20px', '24px'],
-      marginBlockStart: [-2, -2, -2, -3],
-      fontSize: [3, 3, 3, 4],
-    },
-    ol: {
-      paddingInlineStart: ['26px', '26px', '26px', '42px'],
-      marginBlockStart: [-2, -2, -2, -3],
-      fontSize: [3, 3, 3, 4],
-    },
-    thematicBreak: {
-      mt: [6, 6, 7, 7],
     },
     pre: {
       p: [3, 3, 3, 4],
@@ -211,23 +117,11 @@ export const theme: Theme = {
         color: 'secondary',
       },
     },
-    code: {
-      px: [1],
-      pb: ['3px'],
-      pt: ['1px'],
-      mx: ['1px'],
-      fontSize: [1, 1, 1, 2],
-      fontFamily: 'mono',
-      letterSpacing: 'mono',
-      bg: 'hinted',
-      color: 'primary',
-      borderRadius: '1px',
-    },
   },
   breakpoints: ['40em', '64em', '102em'],
   config: {
     initialColorModeName: 'light',
     printColorModeName: 'light',
-    useColorSchemeMediaQuery: false,
+    useColorSchemeMediaQuery: true,
   },
 }

@@ -1,12 +1,21 @@
 import Providers from '@/app/providers'
 import PageCard from '@/components/layouts/page-card'
 import { Metadata } from 'next'
+import { Montserrat } from 'next/font/google'
 
 import { GoogleAnalytics } from '@next/third-parties/google'
 
+const montserrat = Montserrat({
+  subsets: ['latin'],
+  variable: '--font-montserrat',
+})
+
+const description =
+  'Search, preview and open climate and weather datasets from LEAP (Learning the Earth with Artificial Intelligence and Physics) and dynamical.org.'
+
 export const metadata: Metadata = {
-  title: 'LEAP Data Catalog',
-  description: 'Explore and discover datasets from the LEAP project',
+  title: { default: 'LEAP Data Catalog', template: '%s | LEAP Data Catalog' },
+  description,
   icons: {
     icon: [
       {
@@ -25,8 +34,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'LEAP Data Catalog',
-    description:
-      'Explore and discover datasets from the the Earth with Artificial Intelligence and Physics (LEAP) project.',
+    description,
     url: 'https://catalog.leap.columbia.edu/',
     siteName: 'LEAP Data Catalog',
     images: [
@@ -42,7 +50,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'LEAP Data Catalog',
-    description: 'Explore and discover datasets from the LEAP project',
+    description,
     images: [
       'https://leap.columbia.edu/wp-content/uploads/2023/08/NSF-LEAP-joint-logo.png',
     ],
@@ -58,7 +66,12 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang='en'>
+    <html
+      lang='en'
+      className={montserrat.variable}
+      data-scroll-behavior='smooth'
+      suppressHydrationWarning
+    >
       <body>
         <Providers>
           <PageCard>{children}</PageCard>
